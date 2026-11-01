@@ -496,7 +496,7 @@ export default function GenericExamLearningArea({ moduleId, paperId, setId, acce
       </section>
     </div>
   </StudentExamAttemptShell>;
-  return <ReadingHighlightSession key={`${ownerKey}:${playable.id}:${playable.versionId}:${run.clientRunId}`} enabled={(moduleId === 'pet' && paperId === 'reading') || (moduleId === 'fce' && (paperId === 'reading' || paperId === 'reading-use-of-english'))}><StudentExamAttemptShell
+  return <ReadingHighlightSession key={`${ownerKey}:${playable.id}:${playable.versionId}:${run.clientRunId}`} sessionKey={`${playable.versionId}:${run.clientRunId}`} enabled={(moduleId === 'pet' && paperId === 'reading') || (moduleId === 'fce' && (paperId === 'reading' || paperId === 'reading-use-of-english'))}><StudentExamAttemptShell
     rootId="generic-exam-player"
     theme={moduleId === 'starter' ? 'starter' : undefined}
     background={moduleId !== 'writing' ? 'storybook' : undefined}

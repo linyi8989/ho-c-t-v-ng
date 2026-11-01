@@ -8,6 +8,7 @@ import {
   type ReadingTextSelection,
 } from './readingHighlightModel';
 import { collectReadingSelection, isReadingHighlightControl } from './readingHighlightSelection';
+import { resolveReadingHighlightRunStyle, type ReadingHighlightStyle } from './readingHighlightStyle';
 import './reading-highlight.css';
 
 const ReadingHighlightContext = createContext<ReadingHighlightState | null>(null);
@@ -18,13 +19,28 @@ interface SelectedReadingText {
 }
 
 /** Mount once for the current active attempt; no annotations are persisted anywhere. */
-export function ReadingHighlightSession({ children, enabled = true }: { children: ReactNode; enabled?: boolean; key?: string }) {
+export function ReadingHighlightSession({ children, enabled = true, sessionKey }: { children: ReactNode; enabled?: boolean; key?: string; sessionKey?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const styleRef = useRef<ReadingHighlightStyle | null>(null);
+  const [brushStyle, setBrushStyle] = useState<ReadingHighlightStyle | null>(null);
   const [highlights, setHighlights] = useState<ReadingHighlightState>(() => new Map());
   const [selected, setSelected] = useState<SelectedReadingText | null>(null);
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
+
+  useEffect(() => {
+    if (!enabled) return;
+    // Allocate after mount, once per run, including StrictMode effect replay.
+    if (styleRef.current === null) styleRef.current = resolveReadingHighlightRunStyle(sessionKey);
+    setBrushStyle(styleRef.current);
+    // Load just the selected texture while the student starts reading.
+    const view = rootRef.current?.ownerDocument.defaultView;
+    if (view) {
+      const texture = new view.Image();
+      texture.src = `/assets/reading-highlights/brush-${styleRef.current}.png`;
+    }
+  }, [enabled, sessionKey]);
 
   useEffect(() => {
     if (!enabled) {
@@ -126,7 +142,7 @@ export function ReadingHighlightSession({ children, enabled = true }: { children
   if (!enabled) return <>{children}</>;
 
   return <ReadingHighlightContext.Provider value={context}>
-    <div ref={rootRef} className="reading-highlight-session" data-reading-highlight-session={enabled ? 'active' : 'disabled'}>{children}</div>
+    <div ref={rootRef} className="reading-highlight-session" data-reading-highlight-session="active" data-reading-highlight-style={brushStyle || undefined}>{children}</div>
     {enabled && selected && typeof document !== 'undefined' && createPortal(
       <div ref={popupRef} data-reading-highlight-popup style={{ left: selected.position.left, top: selected.position.top }}>
         <button type="button" className="reading-highlight-action" onPointerDown={event => event.preventDefault()} onClick={apply}>Đánh dấu</button>

@@ -3,18 +3,46 @@
   user-select: text;
 }
 
+.reading-highlight-session[data-reading-highlight-style="1"] {
+  --reading-highlight-brush: url('/assets/reading-highlights/brush-1.png');
+  --reading-highlight-brush-size: 104% 137%;
+}
+
+.reading-highlight-session[data-reading-highlight-style="2"] {
+  --reading-highlight-brush: url('/assets/reading-highlights/brush-2.png');
+  --reading-highlight-brush-size: 102% 135%;
+}
+
+.reading-highlight-session[data-reading-highlight-style="3"] {
+  --reading-highlight-brush: url('/assets/reading-highlights/brush-3.png');
+  --reading-highlight-brush-size: 103% 129%;
+}
+
+.reading-highlight-session[data-reading-highlight-style="4"] {
+  --reading-highlight-brush: url('/assets/reading-highlights/brush-4.png');
+  --reading-highlight-brush-size: 102% 119%;
+}
+
 .reading-highlight-session mark[data-reading-highlight-mark] {
-  background: #ffeb3b !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
+  background: #fff200 !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
   opacity: 1 !important;
   font: inherit;
-  padding: 0;
+  /* Paint beyond the glyphs without advancing or enlarging the text lines. */
+  padding: .2em .14em;
+  margin-inline: -.14em;
   border: 0;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px #d6b600;
+  border-radius: 0;
+  box-shadow: none;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+.reading-highlight-session[data-reading-highlight-style] mark[data-reading-highlight-mark] {
+  background: transparent var(--reading-highlight-brush) center / var(--reading-highlight-brush-size) no-repeat !important;
+  /* Vivid yellow paint; pure black text is unchanged by these color filters. */
+  filter: brightness(1.2) saturate(2.2);
 }
 
 [data-reading-highlight-popup] {
