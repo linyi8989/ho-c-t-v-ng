@@ -29,6 +29,7 @@ import {
   isFixedPetReadingContent,
   PET_READING_VARIANTS,
   normalizeFixedPetReadingContent,
+  parsePetReadingPart3Passage,
 } from '../../features/exam-platform/petReadingMigration.js';
 import {
   isFixedPetListeningContent,
@@ -194,11 +195,14 @@ export function normalizeExamSmartImportPart(
   }
 
   const candidate = record(candidateValue);
-  let fceReadingPart3Passage: string | undefined;
+  let readingPart3Passage: string | undefined;
   const fceReadingPart3 = paperIdentity?.moduleId === 'fce' && paperIdentity.paperId === 'reading' && currentPart.part === 3;
-  if (fceReadingPart3) {
-    try { fceReadingPart3Passage = parseFceReadingPart3Passage(candidate.passage); }
-    catch (error) { return { part: currentPart, errors: [error instanceof Error ? error.message : 'FCE Reading Part 3: passage không hợp lệ.'], warnings }; }
+  const petReadingPart3 = paperIdentity?.moduleId === 'pet' && paperIdentity.paperId === 'reading'
+    && currentPart.part === 3 && currentPart.interaction?.variant === PET_READING_VARIANTS[2];
+  if (fceReadingPart3 || petReadingPart3) {
+    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
+    try { readingPart3Passage = parsePassage(candidate.passage); }
+    catch (error) { return { part: currentPart, errors: [error instanceof Error ? error.message : 'Reading Part 3: passage không hợp lệ.'], warnings }; }
   }
   const rawQuestions = Array.isArray(candidate.questions) ? candidate.questions : null;
   if (!rawQuestions) errors.push('Smart Import phải có mảng questions.');
@@ -326,8 +330,8 @@ export function normalizeExamSmartImportPart(
       part: currentPart.part,
       title: text(candidate.title, 240) || currentPart.title,
       instruction: text(candidate.instruction, 4_000) || currentPart.instruction,
-      ...(fceReadingPart3
-        ? fceReadingPart3Passage ? { passage: fceReadingPart3Passage } : {}
+      ...(fceReadingPart3 || petReadingPart3
+        ? readingPart3Passage ? { passage: readingPart3Passage } : {}
         : text(candidate.passage, 20_000) ? { passage: text(candidate.passage, 20_000) } : {}),
       ...(currentPart.imageAssetId ? { imageAssetId: currentPart.imageAssetId } : {}),
       ...(currentPart.imageUrl ? { imageUrl: currentPart.imageUrl } : {}),
@@ -799,7 +803,10 @@ function validatePetReadingPart(part: ExamPartContent, partIndex: number, errors
     if (selectedIndexes.some(index => index < 0) || new Set(selectedIndexes).size !== selectedIndexes.length) errors.push(`${label}: mỗi người phải ánh xạ tới một lựa chọn A–H khác nhau.`);
   }
   if (partNumber === 3) {
-    if (!text(part.imageAssetId, 180)) errors.push(`${label}: phải tải ảnh tình huống hiển thị bên trái.`);
+    let passage: string | undefined;
+    try { passage = parsePetReadingPart3Passage(part.passage); }
+    catch (error) { errors.push(error instanceof Error ? error.message : `${label}: passage không hợp lệ.`); }
+    if (!text(part.imageAssetId, 180) && !passage) errors.push(`${label}: cần văn bản hoặc ảnh bài đọc hiển thị bên trái.`);
     requireChoices(2, 'true-false');
     if (part.questions.some(question => question.options.map(option => text(option.text, 20).toLowerCase()).join('|') !== 'yes|no')) errors.push(`${label}: mỗi câu phải dùng đúng hai lựa chọn Yes/No.`);
   }

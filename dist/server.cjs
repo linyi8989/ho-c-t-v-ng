@@ -7818,6 +7818,7 @@ function normalizeFixedKetListeningContent(content) {
 // src/features/exam-platform/petReadingMigration.ts
 var PET_READING_TEMPLATE_VERSION = "pet-reading-5-v1";
 var PET_READING_DEFAULT_COUNTS = [5, 5, 10, 5, 10];
+var PET_READING_PART3_PASSAGE_MAX_LENGTH = 2e4;
 var PET_READING_VARIANTS = [
   "notice-image-choice",
   "people-text-matching",
@@ -7849,6 +7850,17 @@ var PET_READING_PART_HEADERS = [
 ];
 var makeId4 = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 var normalized4 = (value) => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase("en");
+function parsePetReadingPart3Passage(value) {
+  if (value === void 0) return void 0;
+  if (typeof value !== "string") throw new Error("PET Reading Part 3: passage ph\u1EA3i l\xE0 v\u0103n b\u1EA3n.");
+  if (value.length > PET_READING_PART3_PASSAGE_MAX_LENGTH) {
+    throw new Error(`PET Reading Part 3: passage kh\xF4ng \u0111\u01B0\u1EE3c v\u01B0\u1EE3t qu\xE1 ${PET_READING_PART3_PASSAGE_MAX_LENGTH} k\xFD t\u1EF1.`);
+  }
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new Error("PET Reading Part 3: passage ch\u1EE9a k\xFD t\u1EF1 \u0111i\u1EC1u khi\u1EC3n kh\xF4ng h\u1EE3p l\u1EC7.");
+  }
+  return value.trim() || void 0;
+}
 function createDefaultPetReadingExample(part2) {
   if (part2 === 1) {
     return {
@@ -7978,7 +7990,16 @@ function normalizePart4(part2, partNumber, startNumber) {
   if (partNumber === 5 && !next.passage) {
     next.passage = questions.map((question, index) => `[[${question.displayNumber || startNumber + index}]]`).join(" ");
   }
-  if (partNumber !== 4 && partNumber !== 5) delete next.passage;
+  if (partNumber === 3) {
+    const passage = Object.hasOwn(part2, "passage") ? part2.passage : source?.passage;
+    if (passage !== void 0) next.passage = passage;
+    else delete next.passage;
+    if (typeof next.passage === "string" && next.passage.trim()) {
+      next.interaction = { ...descriptor4(partNumber), importReadiness: "content-ready" };
+    }
+  } else if (partNumber !== 4 && partNumber !== 5) {
+    delete next.passage;
+  }
   if (partNumber !== 3) {
     delete next.imageAssetId;
     delete next.imageUrl;
@@ -14864,13 +14885,15 @@ function normalizeExamSmartImportPart(currentPart, candidateValue, definition, p
     };
   }
   const candidate = record(candidateValue);
-  let fceReadingPart3Passage;
+  let readingPart3Passage;
   const fceReadingPart3 = paperIdentity?.moduleId === "fce" && paperIdentity.paperId === "reading" && currentPart.part === 3;
-  if (fceReadingPart3) {
+  const petReadingPart3 = paperIdentity?.moduleId === "pet" && paperIdentity.paperId === "reading" && currentPart.part === 3 && currentPart.interaction?.variant === PET_READING_VARIANTS[2];
+  if (fceReadingPart3 || petReadingPart3) {
+    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
     try {
-      fceReadingPart3Passage = parseFceReadingPart3Passage(candidate.passage);
+      readingPart3Passage = parsePassage(candidate.passage);
     } catch (error) {
-      return { part: currentPart, errors: [error instanceof Error ? error.message : "FCE Reading Part 3: passage kh\xF4ng h\u1EE3p l\u1EC7."], warnings };
+      return { part: currentPart, errors: [error instanceof Error ? error.message : "Reading Part 3: passage kh\xF4ng h\u1EE3p l\u1EC7."], warnings };
     }
   }
   const rawQuestions = Array.isArray(candidate.questions) ? candidate.questions : null;
@@ -14976,7 +14999,7 @@ function normalizeExamSmartImportPart(currentPart, candidateValue, definition, p
       part: currentPart.part,
       title: text3(candidate.title, 240) || currentPart.title,
       instruction: text3(candidate.instruction, 4e3) || currentPart.instruction,
-      ...fceReadingPart3 ? fceReadingPart3Passage ? { passage: fceReadingPart3Passage } : {} : text3(candidate.passage, 2e4) ? { passage: text3(candidate.passage, 2e4) } : {},
+      ...fceReadingPart3 || petReadingPart3 ? readingPart3Passage ? { passage: readingPart3Passage } : {} : text3(candidate.passage, 2e4) ? { passage: text3(candidate.passage, 2e4) } : {},
       ...currentPart.imageAssetId ? { imageAssetId: currentPart.imageAssetId } : {},
       ...currentPart.imageUrl ? { imageUrl: currentPart.imageUrl } : {},
       ...currentPart.audioAssetId ? { audioAssetId: currentPart.audioAssetId } : {},
@@ -15403,7 +15426,13 @@ function validatePetReadingPart(part2, partIndex, errors) {
     if (selectedIndexes.some((index) => index < 0) || new Set(selectedIndexes).size !== selectedIndexes.length) errors.push(`${label}: m\u1ED7i ng\u01B0\u1EDDi ph\u1EA3i \xE1nh x\u1EA1 t\u1EDBi m\u1ED9t l\u1EF1a ch\u1ECDn A\u2013H kh\xE1c nhau.`);
   }
   if (partNumber === 3) {
-    if (!text3(part2.imageAssetId, 180)) errors.push(`${label}: ph\u1EA3i t\u1EA3i \u1EA3nh t\xECnh hu\u1ED1ng hi\u1EC3n th\u1ECB b\xEAn tr\xE1i.`);
+    let passage;
+    try {
+      passage = parsePetReadingPart3Passage(part2.passage);
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : `${label}: passage kh\xF4ng h\u1EE3p l\u1EC7.`);
+    }
+    if (!text3(part2.imageAssetId, 180) && !passage) errors.push(`${label}: c\u1EA7n v\u0103n b\u1EA3n ho\u1EB7c \u1EA3nh b\xE0i \u0111\u1ECDc hi\u1EC3n th\u1ECB b\xEAn tr\xE1i.`);
     requireChoices(2, "true-false");
     if (part2.questions.some((question) => question.options.map((option) => text3(option.text, 20).toLowerCase()).join("|") !== "yes|no")) errors.push(`${label}: m\u1ED7i c\xE2u ph\u1EA3i d\xF9ng \u0111\xFAng hai l\u1EF1a ch\u1ECDn Yes/No.`);
   }

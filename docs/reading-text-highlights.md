@@ -1,11 +1,12 @@
-# FCE Reading Part 3 text and temporary Reading highlights
+# Reading Part 3 source text and temporary highlights
 
 ## Scope
 
 - FCE B2 First Reading (`fce-reading-3-v1`) Part 3 accepts public source text as well as an optional teacher-owned image. Other FCE papers and Parts keep their existing authoring/validation contracts.
+- PET B1 Preliminary Reading (`pet-reading-5-v1`) Part 3 also accepts source text or an optional teacher-owned image, retaining its flexible Yes/No statements. Earlier unversioned six-Part PET papers use their existing adapter.
 - PET Reading and FCE Reading, including the released combined FCE Reading & Use of English player, support temporary yellow highlights in registered reading text regions. The reusable renderer can support IELTS later; IELTS is not enabled in this release. Listening and Writing are not enabled.
 
-## Authoring Part 3
+## Authoring FCE Reading Part 3
 
 The whole-paper and focused-Part ChatGPT prompts request a complete, source-faithful transcription in `blocks[0].content.passage`, preserving headings, names, A–D labels, paragraph order and line breaks. Question rows, official answer-key provenance and private explanations retain their existing contracts. ChatGPT must not return media URLs, asset IDs, HTML, answer-key content inside the passage, or invent unreadable source text.
 
@@ -38,6 +39,16 @@ Display order is **selected image first; otherwise nonblank text**. JSON import 
 
 Desktop shows the source at left and the fifteen A–D input rows at right. Mobile stacks source above questions. Long desktop text scrolls inside its source frame. The result viewer uses the same image/text fallback. Old published image-only papers continue to work and are not rewritten.
 
+## Authoring PET Reading Part 3
+
+The whole-paper and focused-Part ChatGPT prompts request the complete original title and article in `blocks[0].content.passage`, preserving paragraph order and line breaks. Each printed statement stays in `questions` with its existing Yes/No options, official answer key and private explanation. Question counts follow the source paper. An unreadable source can leave the passage empty and return bounded Part `warnings` for teacher review; the importer includes these warnings in its existing report.
+
+The PET normalizer lifts first-block text into `part.passage` and retains explicit editor text, including trailing paragraph breaks, across save/reopen/publish. The JSON and Smart Import paths reject malformed, oversized or control-character text before coercion or truncation. The optional string limit is20,000 characters, matching FCE. Importing older image-only JSON remains supported and retains the selected teacher image. The existing field and `exam-bundle-import-v2` envelope are reused.
+
+The editor provides “Nội dung bài đọc Part 3”, an optional image picker and “Gỡ ảnh khỏi Part này để dùng văn bản”. A selected image takes display priority; otherwise the article appears in a text frame at left, beside the Yes/No rows. On mobile, the article appears above the statements. The text uses the existing temporary highlight renderer. Post-submit visual review uses the same source presentation.
+
+Publication requires nonblank valid text or a managed image. Attached images continue through ownership/status/kind checks even when source text is also present. Missing both sources produces a validation error. Removing an image reference affects only that Part and retains the library asset. Teachers can add source text to an existing image-based draft, remove the Part image reference and republish on the existing set URL. Old attempts retain their immutable version and original source.
+
 ## Student highlight behavior
 
 1. Select reading text with the normal browser selection gesture.
@@ -58,4 +69,4 @@ Evidence and disposable test artifacts: `.data/reading-text-highlight-qa`. Nativ
 
 Required regression cases include whole/focused import; malformed/oversized text; repeated normalization/save/publish; text-only/image-only/both/empty; managed-image ownership; immutable attempts/review/History; exact repeated phrases; overlapping highlights; selection across gaps and near text margins; Part navigation; refresh/submission/retry clearing; desktop/mobile layout and computed contrast.
 
-Deploy the canonical client build and `dist/server.cjs`, then restart Node/Passenger. A push alone does not update a running process. Rollback to a server that requires a Part 3 image would make new text-only drafts unpublishable and older client renderers would not show their text: keep this fallback/validation when rolling back unrelated features, or restore a matching release before publishing text-only papers. Existing published versions and answers are never bulk-migrated.
+Deploy the canonical client build and `dist/server.cjs`, then restart Node/Passenger. A push alone does not update a running process. Rollback to a server that requires a PET/FCE Part 3 image would make new text-only drafts unpublishable and older client renderers would not show their text: keep the corresponding fallback/validation when rolling back unrelated features, or restore a matching release before publishing text-only papers. Existing published versions and answers are never bulk-migrated.

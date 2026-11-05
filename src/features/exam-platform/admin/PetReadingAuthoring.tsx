@@ -2,7 +2,7 @@ import { ListeningAssetPicker } from '../../listening/admin/ListeningAssetPicker
 import { listeningApi } from '../../listening/api';
 import type { ListeningAsset, ListeningAssetKind } from '../../listening/types';
 import PetNoticeFrame from '../PetNoticeFrame';
-import { createDefaultPetReadingExample } from '../petReadingMigration';
+import { createDefaultPetReadingExample, PET_READING_PART3_PASSAGE_MAX_LENGTH } from '../petReadingMigration';
 import type { ExamDisplayExample, ExamOption, ExamPartContent, ExamQuestion } from '../types';
 
 interface Props {
@@ -158,9 +158,20 @@ function PartTwo({ part, onChange }: Props) {
 
 function PartThree({ token, part, assets, onAssets, onChange }: Props) {
   const update = (index: number, question: ExamQuestion) => onChange({ ...part, questions: part.questions.map((item, itemIndex) => itemIndex === index ? question : item) });
+  const removeImage = () => {
+    const next = { ...part };
+    delete next.imageAssetId;
+    delete next.imageUrl;
+    onChange(next);
+  };
   return <div className="space-y-4" data-pet-reading-part3-authoring>
     <CountControls count={part.questions.length} label="nhận định Yes/No" onAdd={() => onChange({ ...part, questions: [...part.questions, yesNoQuestion(part)] })} onRemove={() => onChange({ ...part, questions: part.questions.slice(0, -1) })} />
-    <ImagePicker label="Ảnh tình huống duy nhất · hiển thị bên trái" value={part.imageAssetId} assets={assets} token={token} onAssets={onAssets} onChange={asset => onChange({ ...part, imageAssetId: asset?.id, imageUrl: asset?.url })} />
+    <label className="block text-xs font-black text-slate-700">Nội dung bài đọc Part 3
+      <textarea data-pet-reading-part3-passage value={typeof part.passage === 'string' ? part.passage : ''} maxLength={PET_READING_PART3_PASSAGE_MAX_LENGTH} onChange={event => onChange({ ...part, passage: event.target.value })} placeholder="Dán đầy đủ tiêu đề và bài đọc từ JSON ChatGPT hoặc nhập trực tiếp." className={`mt-1 min-h-80 leading-7 ${fieldClass}`} />
+    </label>
+    <p className="text-xs font-semibold leading-6 text-slate-700">Có ảnh thì hiển thị ảnh bên trái. Khi không chọn ảnh, học sinh đọc văn bản đã nhập. Để chuyển đề đang có ảnh sang văn bản, gỡ ảnh khỏi Part này.</p>
+    <ImagePicker label="Ảnh bài đọc Part 3 · tùy chọn" value={part.imageAssetId} assets={assets} token={token} onAssets={onAssets} onChange={asset => onChange({ ...part, imageAssetId: asset?.id, imageUrl: asset?.url })} />
+    {(part.imageAssetId || part.imageUrl) && <button type="button" data-pet-reading-part3-remove-image onClick={removeImage} className="rounded-xl border-2 border-rose-300 bg-white px-4 py-2 text-sm font-black text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600">Gỡ ảnh khỏi Part này để dùng văn bản</button>}
     <div className="space-y-3">{part.questions.map((question, index) => <article key={question.id} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[110px_minmax(0,1fr)_180px]"><DisplayNumber question={question} onChange={next => update(index, next)} /><label className="text-xs font-black text-slate-700">Nhận định {index + 1}<textarea value={question.prompt} onChange={event => update(index, { ...question, prompt: event.target.value })} className={`mt-1 min-h-20 ${fieldClass}`} /></label><div className="flex items-end gap-2">{question.options.slice(0, 2).map(option => <label key={option.id} className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-black uppercase ${question.correctOptionIds.includes(option.id) ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-50 text-slate-700'}`}><input type="radio" name={`pet-reading-yes-no-${question.id}`} checked={question.correctOptionIds.includes(option.id)} onChange={() => update(index, { ...question, correctOptionIds: [option.id] })} />{option.text}</label>)}</div></article>)}</div>
   </div>;
 }

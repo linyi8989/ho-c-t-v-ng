@@ -18,7 +18,7 @@ import { FLYER_NAME_REGION_HEIGHT, FLYER_NAME_REGION_WIDTH } from './flyerListen
 import { normalizeFixedFlyerReadingWritingContent } from './flyerReadingWritingMigration';
 import { normalizeFixedKetReadingWritingContent } from './ketReadingWritingMigration';
 import { isFixedKetListeningContent, normalizeFixedKetListeningContent } from './ketListeningMigration';
-import { isFixedPetReadingContent, normalizeFixedPetReadingContent } from './petReadingMigration';
+import { isFixedPetReadingContent, normalizeFixedPetReadingContent, parsePetReadingPart3Passage } from './petReadingMigration';
 import { isFixedPetListeningContent, normalizeFixedPetListeningContent } from './petListeningMigration';
 import { isFixedPetWritingContent, normalizeFixedPetWritingContent } from './petWritingMigration';
 import { FCE_READING_DEFAULT_COUNTS, isFixedFceReadingContent, normalizeFixedFceReadingContent, parseFceReadingPart3Passage } from './fceReadingMigration';
@@ -432,15 +432,22 @@ function buildPart(partValue: unknown, partIndex: number, current: ExamPartConte
   if (!rawBlocks?.length) throw new Error(`Part ${partNumber} phải có ít nhất một block.`);
   if (rawBlocks.length > MAX_BLOCKS_PER_PART) throw new Error(`Part ${partNumber} vượt quá ${MAX_BLOCKS_PER_PART} block.`);
   const fceReadingPart3 = readingContent && isFixedFceReadingContent(readingContent) && partNumber === 3;
-  if (fceReadingPart3) {
-    parseFceReadingPart3Passage(source.passage);
+  const petReadingPart3 = readingContent && isFixedPetReadingContent(readingContent) && partNumber === 3;
+  if (fceReadingPart3 || petReadingPart3) {
+    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
+    parsePassage(source.passage);
     rawBlocks.forEach((value: unknown) => {
       const block = row(value);
-      parseFceReadingPart3Passage(block.passage);
-      parseFceReadingPart3Passage(row(block.content).passage);
+      parsePassage(block.passage);
+      parsePassage(row(block.content).passage);
     });
   }
   const warnings: string[] = [];
+  if (petReadingPart3 && Array.isArray(source.warnings)) {
+    for (const warning of source.warnings.slice(0, 20)) {
+      if (typeof warning === 'string' && warning.trim()) warnings.push(cleanText(warning, 1_000));
+    }
+  }
   const questions: ExamQuestion[] = [];
   const ketListeningPictures = fixedKetListening && partNumber === 1;
   const ketListeningExamples = fixedKetListening && (partNumber === 1 || partNumber === 3);

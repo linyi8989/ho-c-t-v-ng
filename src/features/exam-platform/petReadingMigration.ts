@@ -10,6 +10,7 @@ import { EXAM_CONTENT_SCHEMA_VERSION } from './types';
 
 export const PET_READING_TEMPLATE_VERSION = 'pet-reading-5-v1';
 export const PET_READING_DEFAULT_COUNTS = [5, 5, 10, 5, 10] as const;
+export const PET_READING_PART3_PASSAGE_MAX_LENGTH = 20_000;
 export const PET_READING_VARIANTS = [
   'notice-image-choice',
   'people-text-matching',
@@ -43,6 +44,19 @@ export const PET_READING_PART_HEADERS = [
 
 const makeId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const normalized = (value: unknown) => String(value ?? '').trim().normalize('NFKC').toLocaleLowerCase('en');
+
+/** Optional public source text; released image-only papers can omit it. */
+export function parsePetReadingPart3Passage(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw new Error('PET Reading Part 3: passage phải là văn bản.');
+  if (value.length > PET_READING_PART3_PASSAGE_MAX_LENGTH) {
+    throw new Error(`PET Reading Part 3: passage không được vượt quá ${PET_READING_PART3_PASSAGE_MAX_LENGTH} ký tự.`);
+  }
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new Error('PET Reading Part 3: passage chứa ký tự điều khiển không hợp lệ.');
+  }
+  return value.trim() || undefined;
+}
 
 export function createDefaultPetReadingExample(part: 1 | 5): ExamDisplayExample {
   if (part === 1) {
@@ -193,7 +207,17 @@ function normalizePart(part: ExamPartContent, partNumber: number, startNumber: n
   if (partNumber === 5 && !next.passage) {
     next.passage = questions.map((question, index) => `[[${question.displayNumber || startNumber + index}]]`).join(' ');
   }
-  if (partNumber !== 4 && partNumber !== 5) delete next.passage;
+  if (partNumber === 3) {
+    const passage = Object.hasOwn(part, 'passage') ? part.passage : source?.passage;
+    // Keep editor line breaks and invalid saved values for publish validation.
+    if (passage !== undefined) next.passage = passage;
+    else delete next.passage;
+    if (typeof next.passage === 'string' && next.passage.trim()) {
+      next.interaction = { ...descriptor(partNumber), importReadiness: 'content-ready' };
+    }
+  } else if (partNumber !== 4 && partNumber !== 5) {
+    delete next.passage;
+  }
   if (partNumber !== 3) {
     delete next.imageAssetId;
     delete next.imageUrl;
