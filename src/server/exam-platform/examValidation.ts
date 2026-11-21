@@ -13,6 +13,7 @@ import { FLYER_NAME_REGION_HEIGHT, FLYER_NAME_REGION_WIDTH, normalizeFixedFlyerL
 import {
   FLYER_READING_WRITING_VARIANTS,
   normalizeFixedFlyerReadingWritingContent,
+  parseFlyerReadingPart5Passage,
 } from '../../features/exam-platform/flyerReadingWritingMigration.js';
 import {
   isFixedKetReadingWritingContent,
@@ -199,8 +200,9 @@ export function normalizeExamSmartImportPart(
   const fceReadingPart3 = paperIdentity?.moduleId === 'fce' && paperIdentity.paperId === 'reading' && currentPart.part === 3;
   const petReadingPart3 = paperIdentity?.moduleId === 'pet' && paperIdentity.paperId === 'reading'
     && currentPart.part === 3 && currentPart.interaction?.variant === PET_READING_VARIANTS[2];
-  if (fceReadingPart3 || petReadingPart3) {
-    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
+  const flyerReadingPart5 = paperIdentity?.moduleId === 'flyer' && paperIdentity.paperId === 'reading-writing' && currentPart.part === 5;
+  if (fceReadingPart3 || petReadingPart3 || flyerReadingPart5) {
+    const parsePassage = flyerReadingPart5 ? parseFlyerReadingPart5Passage : petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
     try { readingPart3Passage = parsePassage(candidate.passage); }
     catch (error) { return { part: currentPart, errors: [error instanceof Error ? error.message : 'Reading Part 3: passage không hợp lệ.'], warnings }; }
   }
@@ -330,7 +332,7 @@ export function normalizeExamSmartImportPart(
       part: currentPart.part,
       title: text(candidate.title, 240) || currentPart.title,
       instruction: text(candidate.instruction, 4_000) || currentPart.instruction,
-      ...(fceReadingPart3 || petReadingPart3
+      ...(fceReadingPart3 || petReadingPart3 || flyerReadingPart5
         ? readingPart3Passage ? { passage: readingPart3Passage } : {}
         : text(candidate.passage, 20_000) ? { passage: text(candidate.passage, 20_000) } : {}),
       ...(currentPart.imageAssetId ? { imageAssetId: currentPart.imageAssetId } : {}),
@@ -561,7 +563,10 @@ function validateFlyerReadingWritingPart(part: ExamPartContent, partIndex: numbe
     if (!titleQuestion || titleQuestion.type !== 'single-choice' || titleQuestion.options.length !== 3) errors.push('Flyers Reading & Writing Part 4: câu cuối phải chọn đúng một trong ba tiêu đề A/B/C.');
   }
   if (partNumber === 5) {
-    if (!text(unit.imageAssetId, 180)) errors.push('Flyers Reading & Writing Part 5: phải tải ảnh truyện hiển thị cho học sinh.');
+    let passage: string | undefined;
+    try { passage = parseFlyerReadingPart5Passage(unit.passage); }
+    catch (error) { errors.push(error instanceof Error ? error.message : 'Flyers Reading & Writing Part 5: passage không hợp lệ.'); }
+    if (!text(unit.imageAssetId, 180) && !passage) errors.push('Flyers Reading & Writing Part 5: cần văn bản hoặc ảnh truyện hiển thị cho học sinh.');
     if ((unit.examples || []).length !== 2) errors.push('Flyers Reading & Writing Part 5: phải có đúng hai example không chấm điểm.');
     if (unit.questions.some(question => question.type !== 'short-answer' || (question.maxWords || 4) > 4)) errors.push('Flyers Reading & Writing Part 5: mỗi câu phải là dạng hoàn thành câu với tối đa bốn từ.');
   }

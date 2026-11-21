@@ -156,15 +156,15 @@ test('Listening and Writing import pipelines keep ignoring unrecognized explanat
   assert.equal(importUniversalExamPart(ket, 8, JSON.stringify(part9)).part.questions[0].explanation, undefined);
 });
 
-test('non-Reading whole/Part prompts retain their baseline except the intentional young Listening Part2 upgrades', () => {
-  // Original Reading-upgrade baseline; only Starters/Flyers Listening digests were
-  // refreshed for their independently requested Part2 printed hints/input variants.
+test('unrelated whole/Part prompts retain their baseline alongside the reviewed young-learner upgrades', () => {
+  // Only Starters/Flyers Listening Part2 and Flyers Reading Part5 were refreshed
+  // for their requested printed hints/input variants and source-story import.
   const hashes: Record<string, string> = {
     'writing:writing': '7b54502a7f3fd309dafa5935f45d41516bd2dd49ce2b3545ac541f03a674ae8c',
     'starter:listening': '3a9e7b500e004e86efd7a491ab2e09a233d55ee9b4066cde937d010d6efe1fb5',
     'starter:reading-writing': 'bd78baf1d6ea7017d1dbd4f74f0c8f62a25004ba308050cb4c06f8445135b0d7',
     'flyer:listening': '46af7b372fe02547b3f67faa9405b8aadeccd1b45fff1df909d47bcd3b685abe',
-    'flyer:reading-writing': '2c825568fdb967a927c2cc90d623f8c36dd9b3a36d15a29e0abc689c2ccd09a7',
+    'flyer:reading-writing': '2d3477864c727bc2496b5e8ead64ea51eb5fe9ab15f6d74421d9ea0ca03db742',
     'ket:listening': 'f80ae14879a8d6546b5efa5a7f6e11a532139b609e4b22757dd1299262fccd46',
     'pet:writing': 'bbefd59eadba80cbdfe6e62730686360ae1eccf21182e418b50e9fcfd3c2d509',
     'pet:listening': '7baa23c6ce558b1e2b749d2fca3eac67f6801cd0af64b24e2bdf1cfe7df44694',

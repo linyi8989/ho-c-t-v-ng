@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { grammarDisplayMode } from '../../lib/grammarPassages';
 import { sanitizeGrammarBlocks } from '../../lib/grammarBlocks';
+import { safeGrammarImage } from '../../lib/grammarImages';
 import type {
   LearningAttemptDetailWrite,
   LearningAttemptProjection,
@@ -453,6 +454,7 @@ export function projectGrammarAttempt(
           questionType: question?.questionType === 'rewrite' ? 'rewrite' : question?.questionType === 'bank_select' ? 'bank_select' : 'multiple_choice',
           ...(question?.blankNumber !== undefined ? { blankNumber: question.blankNumber } : {}),
           questionText: text(question?.questionSnapshot, 4_000),
+          ...(safeGrammarImage(question?.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {}),
           explanation: text(question?.explanationSnapshot, 4_000),
           correctOptionId: text(question?.correctOptionId, 200),
           correctAnswer: text(question?.correctAnswerSnapshot, 4_000),
@@ -480,6 +482,7 @@ export function projectGrammarAttempt(
                 id: question.id, questionId: question.questionId, blockId: question.blockId,
                 questionType: question.questionType, blankNumber: question.blankNumber,
                 questionSnapshot: question.questionSnapshot, explanationSnapshot: question.explanationSnapshot,
+                ...(safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {}),
                 correctOptionId: question.correctOptionId, scoreSnapshot: question.scoreSnapshot,
                 displayPosition: question.displayPosition, optionOrder: question.optionOrder || [],
                 optionsSnapshot: (question.optionsSnapshot || []).map((option: any) => ({ id: option.id, text: option.text, originalPosition: option.originalPosition })),

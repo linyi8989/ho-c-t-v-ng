@@ -1,5 +1,6 @@
 import type { GrammarAttempt, GrammarBlock, GrammarBlockType, GrammarDisplayMode, GrammarQuestion, GrammarWordToken } from '../types';
 import { grammarTokenText, validateGrammarPassage, type GrammarPassagePresentation } from './grammarPassages';
+import { safeGrammarImage } from './grammarImages';
 
 export const GRAMMAR_MIXED_FORMAT = 'grammar-mixed-v1';
 export const GRAMMAR_BLOCK_TYPES: readonly GrammarBlockType[] = ['multiple_choice', 'passage_drag_drop', 'reading_comprehension'];
@@ -95,6 +96,7 @@ export function grammarMixedPreview(blocks: GrammarBlock[], questions: GrammarQu
   return { contentVersion: 2, displayMode: 'mixed', blocksSnapshot: sanitizeGrammarBlocks(blocks), answers: [], questions: questions.map(question => ({
     id: question.id, questionId: question.id, blockId: question.blockId, questionType: question.questionType,
     questionSnapshot: question.questionText, optionsSnapshot: question.options, blankNumber: question.blankNumber,
+    ...(safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {}),
     displayPosition: question.position, scoreSnapshot: question.score, optionOrder: question.options.map(option => option.id),
   })) };
 }

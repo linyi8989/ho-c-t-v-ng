@@ -252,7 +252,7 @@ function flyerReadingWritingPrompt(content: ExamPaperContent, focusedPart?: numb
       partNumber: 5,
       title: 'Read the story and complete the sentences',
       instruction: 'Write some words to complete the sentences about the story.',
-      blocks: [{ blockNumber: 1, title: 'Story sentence completion', interaction: { family: 'text-entry', subtype: 'story-sentence-completion', variant: 'story-sentence-completion', schemaVersion: 1 }, content: { examples: [{ prompt: 'Printed example 1 ____', answer: 'example answer' }, { prompt: 'Printed example 2 ____', answer: 'example answer' }], questions: Array.from({ length: 7 }, (_, index) => ({ questionNumber: index + 1, prompt: `Sentence ${index + 1}: ____`, type: 'short-answer', maxWords: 4, ...officialAnswer([`answer ${index + 1}`]) })) } }],
+      blocks: [{ blockNumber: 1, title: 'Story sentence completion', interaction: { family: 'text-entry', subtype: 'story-sentence-completion', variant: 'story-sentence-completion', schemaVersion: 1 }, content: { passage: 'THE STORY TITLE\n\nCopy the complete original story here, preserving every paragraph in source order.', examples: [{ prompt: 'Printed example 1 ____', answer: 'example answer' }, { prompt: 'Printed example 2 ____', answer: 'example answer' }], questions: Array.from({ length: 7 }, (_, index) => ({ questionNumber: index + 1, prompt: `Sentence ${index + 1}: ____`, type: 'short-answer', maxWords: 4, ...officialAnswer([`answer ${index + 1}`]) })) } }],
     },
     6: {
       partNumber: 6,
@@ -277,7 +277,7 @@ MỤC TIÊU CỐ ĐỊNH
 - Part 2 giống Movers Reading & Writing Part 2: ảnh tình huống bên trái, example và các câu Yes/No bên phải.
 - Part 3 là hội thoại có các ô điền chữ A-H: đúng 1 example không chấm điểm, các câu hội thoại chấm điểm, và danh sách A-H có đáp án nhiễu không dùng. Hai trang/ảnh được giáo viên tải riêng.
 - Part 4 là bài đọc có word box: các ô điền từ là câu chấm điểm, sau đó thêm đúng 1 câu tick chọn tiêu đề A/B/C. Số marker bằng số ô điền, không tính câu tiêu đề.
-- Part 5 dùng một ảnh đầy đủ chứa cả truyện và câu hỏi ở bên trái; JSON chỉ trả đúng 2 examples không chấm điểm và các câu hoàn thành ở bên phải, không chép/generate lại toàn bộ truyện; mỗi đáp án có thể từ 1 đến 4 từ.
+- Part 5: ảnh minh họa ở trên và toàn bộ truyện dạng chữ ngay bên dưới ảnh ở cột trái; các câu hoàn thành và ô trả lời nằm bên phải. Trả đúng 2 examples không chấm điểm; mỗi đáp án có thể từ 1 đến 4 từ.
 - Part 6 dùng đúng cấu trúc Movers Reading & Writing Part 6 dạng ảnh: một ảnh đầy đủ chứa passage, example và số câu ở bên trái; bên phải là các hàng đáp án, mỗi hàng gồm số câu và đúng ba lựa chọn từ/cụm từ A/B/C. Không chép/generate lại passage.
 - Part 7 là open cloze: đúng 1 example không chấm điểm; mỗi ô chỉ điền đúng một từ. Ảnh hiển thị có thể có hoặc không.
 
@@ -287,7 +287,8 @@ QUY TẮC DỮ LIỆU
 - Part 2: mỗi câu đúng hai options YES/NO và đúng một correctOptionLabels.
 - Part 3: acceptedAnswers của mỗi câu chỉ là đúng một chữ A-H; giữ nguyên các câu hội thoại, không biến các đáp án nhiễu thành câu hỏi; không sinh tọa độ/crop.
 - Part 4: nếu có N ô điền, content.passage chứa đúng một lần từng marker [[1]] đến [[N]]; N questions đầu là short-answer, question cuối có đúng ba options A/B/C để chọn tiêu đề.
-- Part 5: không trả content.passage; đúng 2 examples; questions là các câu hoàn thành câu và đều là short-answer, maxWords 4. Ảnh hiển thị do giáo viên tải riêng.
+- Part 5: blocks[0].content.passage phải chứa nguyên văn tiêu đề truyện và TOÀN BỘ truyện từ ảnh/PDF nguồn, đúng thứ tự trang, đoạn văn, tên riêng và dấu câu; không tóm tắt, dịch, viết lại hoặc tự sáng tác. Dùng \\n\\n để tách đoạn trong JSON string. Văn bản tối đa 20.000 ký tự, không HTML/Markdown. Ảnh/PDF là nguồn để chép chữ vào JSON; ảnh hiển thị do giáo viên tải riêng và không thay thế trường passage.
+- Part 5: chỉ đưa truyện vào passage; không chép hướng dẫn, examples, câu hỏi hoặc answer key vào đó. Giữ đúng 2 examples riêng; questions là các câu hoàn thành câu và đều là short-answer, maxWords 4. Không chèn marker [[n]] vào truyện. Nếu nguồn không đọc rõ, không đoán; chỉ chép phần đọc chắc chắn và thêm warnings ở cấp Part để giáo viên kiểm tra; nếu không đọc được thì để passage trống và báo rõ.
 - Part 6: không trả content.passage hay marker; mỗi question chỉ cần questionNumber, prompt ngắn để quản trị, đúng ba options chữ A/B/C và đúng một đáp án chính thức. Ảnh hiển thị do giáo viên tải riêng.
 - Part 7: content.passage có đúng một marker cho mỗi câu; mỗi question là short-answer, maxWords 1.
 - Ảnh do giáo viên tải/dán trong editor, không đặt dữ liệu ảnh vào JSON. Part 7 cho phép không có ảnh. Không trả asset ID, URL, base64 hoặc đường dẫn file.

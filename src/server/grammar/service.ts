@@ -5,6 +5,7 @@ interface GrammarLibraryServiceOptions {
   getVisibility: (set: any) => string;
   sanitizeForStudent: (set: any) => any;
   normalizeForSave: (set: any, existing: any, actor: any) => any;
+  resolveImages?: (set: any, actor: any, source: any) => Promise<any>;
   makeId: (prefix: string) => string;
   enrichStudentNames: (records: any[]) => Promise<any[]>;
   logAudit: (userId: string, userName: string, userEmail: string, action: string, details: string) => Promise<void>;
@@ -67,7 +68,8 @@ export function createGrammarLibraryService(options: GrammarLibraryServiceOption
   const createSet = async (actorValue: any, payload: any) => {
     const actor = requireActor(actorValue);
     const id = options.makeId('grammar-set');
-    const set = options.normalizeForSave({ ...payload, id }, {}, actor);
+    let set = options.normalizeForSave({ ...payload, id }, {}, actor);
+    if (options.resolveImages) set = await options.resolveImages(set, actor, {});
     await options.repository.saveSet(set);
     await options.logAudit(actor.id, actor.name, actor.email, 'CREATE_GRAMMAR_SET',
       `Đã tạo bài ngữ pháp: "${set.title}" (${set.questions.length} câu)`);
@@ -78,7 +80,8 @@ export function createGrammarLibraryService(options: GrammarLibraryServiceOption
     const actor = requireActor(actorValue);
     const existing = await getExisting(id);
     if (!options.canManageSet(actor, existing)) throw grammarHttpError(403, 'Bạn không có quyền sửa bài này.');
-    const set = options.normalizeForSave({ ...payload, id }, existing, actor);
+    let set = options.normalizeForSave({ ...payload, id }, existing, actor);
+    if (options.resolveImages) set = await options.resolveImages(set, actor, existing);
     await options.repository.saveSet(set);
     await options.logAudit(actor.id, actor.name, actor.email, 'UPDATE_GRAMMAR_SET',
       `Đã cập nhật bài ngữ pháp: "${set.title}"`);
@@ -100,13 +103,14 @@ export function createGrammarLibraryService(options: GrammarLibraryServiceOption
     const existing = await getExisting(id);
     if (!options.canViewSet(actor, existing)) throw grammarHttpError(403, 'Ban khong co quyen nhan ban bai nay.');
     const cloneId = options.makeId('grammar-set');
-    const clone = options.normalizeForSave({
+    let clone = options.normalizeForSave({
       ...existing,
       id: cloneId,
       title: `${existing.title} (Bản sao)`,
       visibility: 'draft',
       questions: existing.questions,
     }, {}, actor);
+    if (options.resolveImages) clone = await options.resolveImages(clone, actor, existing);
     await options.repository.saveSet(clone);
     return clone;
   };

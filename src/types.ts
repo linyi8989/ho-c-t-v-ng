@@ -154,11 +154,18 @@ export interface GrammarOption {
   originalPosition: number;
 }
 
+export interface GrammarQuestionImage {
+  assetId: string;
+  url: string;
+  alt?: string;
+}
+
 export interface GrammarQuestion {
   id: string;
   blockId?: string;
   questionType?: GrammarQuestionType;
   questionText: string;
+  image?: GrammarQuestionImage;
   options: GrammarOption[];
   correctOptionId: string;
   correctAnswer?: string;
@@ -216,6 +223,7 @@ export interface GrammarAttemptQuestion {
   displayPosition: number;
   optionOrder: string[];
   questionSnapshot: string;
+  imageSnapshot?: GrammarQuestionImage;
   explanationSnapshot?: string;
   scoreSnapshot: number;
   optionsSnapshot: GrammarOption[];

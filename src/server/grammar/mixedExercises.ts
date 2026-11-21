@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { GrammarAttempt, GrammarAttemptAnswer, GrammarBlock, GrammarQuestion, GrammarWordToken } from '../../types';
 import { sanitizeGrammarBlocks, validateGrammarBlocks } from '../../lib/grammarBlocks';
 import { normalizePassageExercise, updateBankAnswers } from './passageExercises';
+import { parseGrammarImage } from '../../lib/grammarImages';
 
 const fail = (status: number, message: string): never => { throw Object.assign(new Error(message), { status }); };
 function text(value: unknown, max: number, label: string): string {
@@ -60,6 +61,7 @@ export function normalizeMixedExercise(payload: Record<string, any>, makeId: (pr
         return {
           id: questionId, questionType: 'multiple_choice',
           questionText: text(question.questionText, 4000, 'Câu hỏi'),
+          ...(question.image !== undefined ? { image: parseGrammarImage(question.image) } : {}),
           options: question.options.map((option: any, optionIndex: number) => {
             if (!option || typeof option !== 'object') return fail(400, 'Lựa chọn không hợp lệ.');
             return { id: identifier(option.id, 'Lựa chọn'), text: text(option.text, 1000, 'Lựa chọn'), originalPosition: optionIndex + 1 };

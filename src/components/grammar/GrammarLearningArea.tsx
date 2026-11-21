@@ -16,6 +16,7 @@ import { readGrammarPassageRun, storeGrammarPassageRun } from '../../lib/grammar
 import GrammarPassageRun from './GrammarPassageRun';
 import GrammarPassageView from './GrammarPassageView';
 import GrammarMixedView from './GrammarMixedView';
+import GrammarQuestionImage from './GrammarQuestionImage';
 import './GrammarLearningTheme.css';
 
 interface GrammarLearningAreaProps {
@@ -633,6 +634,7 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
             </div>
             <div className="grammar-question rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center">
               <p className="text-xl font-black text-gray-900">{currentQuestion.questionSnapshot}</p>
+              <GrammarQuestionImage image={currentQuestion.imageSnapshot} />
             </div>
             {currentQuestionIsRewrite ? (
               <div className="grammar-rewrite space-y-3">
@@ -768,6 +770,7 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                   <div key={question.id} className="grammar-review-question rounded-2xl border border-gray-200 overflow-hidden">
                     <div className="bg-gray-50 p-4 border-b border-gray-200">
                       <p className="text-sm font-black text-gray-900">Câu {index + 1}: {question.questionSnapshot}</p>
+                      <GrammarQuestionImage image={question.imageSnapshot} />
                     </div>
                     <div className="p-4 space-y-2">
                       {isRewrite ? (

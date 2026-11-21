@@ -700,7 +700,7 @@ test('Flyers Reading & Writing keeps seven Part while preserving the scored coun
   assert.match(prompt, /10–7–5–6–7–10–5/);
   assert.match(prompt, /Example không tính là câu chấm điểm/);
   assert.match(prompt, /Part 7.*ảnh hiển thị có thể có hoặc không/i);
-  assert.match(prompt, /Part 5: không trả content\.passage/);
+  assert.match(prompt, /Part 5: blocks\[0\]\.content\.passage phải chứa nguyên văn/);
   assert.match(prompt, /Part 6: không trả content\.passage hay marker/);
 
   const shortQuestions = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => ({

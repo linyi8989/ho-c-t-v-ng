@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { grammarImageInUse } from '../grammar/images.js';
 import type {
   ListeningAnswers,
   ListeningAsset,
@@ -603,7 +604,7 @@ export function createListeningRouter(dependencies: ListeningRouterDependencies)
       const competitionUsage = process.env.STORAGE_MODE === 'sqlite'
         ? await db.collection('competition_asset_usages').where('assetId', '==', asset.id).get()
         : null;
-      if (!usage.empty || !readingUsage.empty || !examUsage.empty || (competitionUsage && !competitionUsage.empty)) throw apiError(409, 'Media đang được một phiên bản đã xuất bản sử dụng.');
+      if (!usage.empty || !readingUsage.empty || !examUsage.empty || (competitionUsage && !competitionUsage.empty) || await grammarImageInUse(db, asset.id)) throw apiError(409, 'Media đang được bài học hoặc lượt làm bài sử dụng.');
       await document.ref.update({ status: 'archived', updatedAt: nowIso() });
       res.json({ success: true });
     } catch (error) {

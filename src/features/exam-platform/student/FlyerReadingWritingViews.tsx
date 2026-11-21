@@ -4,6 +4,7 @@ import type { ExamAnswerValue, ExamAnswers, ExamPartContent, ExamQuestion } from
 import ExamImageViewer from './ExamImageViewer';
 import { FlyerLetterMatchingView } from './FlyerListeningViews';
 import StudentUnderlineInput from './StudentUnderlineInput';
+import FlyerStoryCompletionLayout from './FlyerStoryCompletionLayout';
 
 interface Props {
   part: ExamPartContent;
@@ -73,7 +74,7 @@ function StoryTitle({ unit, answers, onAnswer }: { unit: ExamPartContent; answer
 }
 
 function StoryCompletion({ unit, answers, onAnswer }: { unit: ExamPartContent; answers: ExamAnswers; onAnswer: Props['onAnswer'] }) {
-  return <TwoColumn imageUrl={unit.imageUrl}><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">{unit.questions.map((question, index) => <InlineQuestion key={question.id} question={question} index={index} value={stringAnswer(answers[question.id])} onChange={value => onAnswer(question.id, value)} />)}</div></TwoColumn>;
+  return <FlyerStoryCompletionLayout unit={unit}><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">{unit.questions.map((question, index) => <InlineQuestion key={question.id} question={question} index={index} value={stringAnswer(answers[question.id])} onChange={value => onAnswer(question.id, value)} />)}</div></FlyerStoryCompletionLayout>;
 }
 
 function MarkerPassage({ unit, answers, onAnswer }: { unit: ExamPartContent; answers: ExamAnswers; onAnswer: Props['onAnswer'] }) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import GrammarPassageView from '../grammar/GrammarPassageView';
 import GrammarMixedView from '../grammar/GrammarMixedView';
+import GrammarQuestionImage from '../grammar/GrammarQuestionImage';
 import { isGrammarMixedReview } from '../../lib/grammarBlocks';
 import { isGrammarPassageReview } from '../../lib/grammarPassages';
 import {
@@ -209,6 +210,7 @@ function DetailEntry({
             {sourceType === 'vocabulary' ? 'Từ / câu hỏi' : 'Câu hỏi'}
           </dt>
           <dd className="mt-1 break-words font-bold text-slate-900">{displayedPrompt}</dd>
+          {sourceType === 'grammar' && <dd><GrammarQuestionImage image={data.imageSnapshot} /></dd>}
         </div>
         {(ipa !== undefined || meaning !== undefined) && (
           <div className="grid gap-3 sm:grid-cols-2">

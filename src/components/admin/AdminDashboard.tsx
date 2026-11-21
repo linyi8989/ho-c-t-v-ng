@@ -47,6 +47,7 @@ import AdminResultsPanel from './results/AdminResultsPanel';
 import DashboardOverviewPanel from './dashboard/DashboardOverviewPanel';
 import GrammarLibraryPanel from './grammar/GrammarLibraryPanel';
 import GrammarEditorPanel from './grammar/GrammarEditorPanel';
+import GrammarQuestionImage from '../grammar/GrammarQuestionImage';
 
 const ListeningLibraryAdmin = React.lazy(() => import('../../features/listening-library/admin/ListeningLibraryAdmin'));
 const WritingLibraryAdmin = React.lazy(() => import('../../features/writing-library/admin/WritingLibraryAdmin'));
@@ -289,6 +290,7 @@ function grammarAttemptToActivity(attempt: any, set?: GrammarSet | null): GameSe
         questionIndex: index,
         wordId: question.questionId,
         questionText: question.questionSnapshot,
+        imageSnapshot: question.imageSnapshot,
         selectedAnswer: userAnswer,
         userAnswer,
         correctAnswer,
@@ -2669,6 +2671,7 @@ export default function AdminDashboard({ onViewAsStudent, onViewGrammarAsStudent
                               {selectedActivity.sourceType !== 'listening' && detail.wordId && (
                                 <p className="text-[10px] font-mono text-gray-400">{detail.wordId}</p>
                               )}
+                              {selectedActivity.sourceType === 'grammar' && <GrammarQuestionImage image={detail.imageSnapshot} />}
                               {Array.isArray(detail.options) && detail.options.length > 0 && (
                                 <p className="mt-1 text-[10px] text-gray-500">Lựa chọn: {detail.options.filter(Boolean).join(' | ')}</p>
                               )}
@@ -2893,6 +2896,7 @@ export default function AdminDashboard({ onViewAsStudent, onViewGrammarAsStudent
         {/* ==================================================================== */}
         {activeTab === 'grammar-editor' && (
           <GrammarEditorPanel
+            token={token || ''}
             controller={{
               editingGrammarSetId,
               grammarQuestionType,

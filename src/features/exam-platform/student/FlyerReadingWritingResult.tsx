@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { examPartUnits } from '../examStructure';
 import type { ExamAttemptReview, ExamCompletedAttempt, ExamPartContent, ExamPlayableSet, ExamQuestionResult } from '../types';
 import ExamImageViewer from './ExamImageViewer';
+import FlyerStoryCompletionLayout from './FlyerStoryCompletionLayout';
 
 type State = 'correct' | 'incorrect' | 'unanswered';
 const stateOf = (result?: ExamQuestionResult): State => !result || result.unanswered ? 'unanswered' : result.correct ? 'correct' : 'incorrect';
@@ -66,7 +67,7 @@ function StoryPart({ unit, results }: { unit: ExamPartContent; results: ExamQues
 }
 
 function StoryCompletionPart({ unit, results }: { unit: ExamPartContent; results: ExamQuestionResult[] }) {
-  return <TwoColumn imageUrl={unit.imageUrl}><div className="grid gap-3">{unit.questions.map((question, index) => { const result = results.find(item => item.questionId === question.id); return result ? <ResultCard key={question.id} result={result} index={index + 1} /> : null; })}</div></TwoColumn>;
+  return <FlyerStoryCompletionLayout unit={unit}><div className="grid gap-3">{unit.questions.map((question, index) => { const result = results.find(item => item.questionId === question.id); return result ? <ResultCard key={question.id} result={result} index={index + 1} /> : null; })}</div></FlyerStoryCompletionLayout>;
 }
 
 function MarkerPart({ unit, results }: { unit: ExamPartContent; results: ExamQuestionResult[] }) {

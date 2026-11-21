@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useCallback, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import type { GrammarBlock, GrammarDisplayMode, GrammarQuestion, GrammarQuestionType, GrammarWordToken } from '../../../types';
 import { grammarPassageTemplate } from '../../../lib/grammarPassageImport';
@@ -6,6 +7,7 @@ import { grammarMixedTemplate } from '../../../lib/grammarMixedImport';
 import { grammarOptionLabel } from '../../../lib/grammarPassages';
 import GrammarPassageEditor from './GrammarPassageEditor';
 import GrammarMixedEditor from './GrammarMixedEditor';
+import GrammarQuestionImageEditor from './GrammarQuestionImageEditor';
 
 type GrammarVisibility = 'public' | 'assignment' | 'draft';
 type CopiedBulkPrompt = 'vocabulary' | 'grammar-multiple-choice' | 'grammar-rewrite' | 'grammar-passage-drag-drop' | 'grammar-reading-comprehension' | 'grammar-mixed' | null;
@@ -67,9 +69,13 @@ export interface GrammarEditorController {
 
 export default function GrammarEditorPanel({
   controller,
+  token = '',
 }: {
   controller: GrammarEditorController;
+  token?: string;
 }) {
+  const [imageUploads, setImageUploads] = useState<Set<string>>(new Set());
+  const imageBusy = useCallback((id: string, busy: boolean) => setImageUploads(previous => { const next = new Set(previous); if (busy) next.add(id); else next.delete(id); return next; }), []);
   const {
     editingGrammarSetId,
     grammarQuestionType,
@@ -138,7 +144,7 @@ export default function GrammarEditorPanel({
                     : mixedMode ? 'Kết hợp trắc nghiệm, kéo thả và đọc hiểu trong một bài, dùng chung một đường link.' : 'Soạn nội dung bài ngữ pháp và xem trước cách hiển thị cho học sinh.'}
                 </p>
               </div>
-              <button type="button" id="grammar-save-btn" onClick={handleSaveGrammarSet} className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md">
+              <button type="button" id="grammar-save-btn" disabled={imageUploads.size > 0} onClick={handleSaveGrammarSet} className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md">
                 {grammarQuestionType === 'rewrite' ? 'Lưu bài tự luận' : 'Lưu bài ngữ pháp'}
               </button>
             </div>
@@ -246,7 +252,7 @@ export default function GrammarEditorPanel({
             </div>
 
             {passageMode && <GrammarPassageEditor mode={grammarDisplayMode} passage={grammarPassage} instruction={grammarInstruction} bank={grammarWordBank} questions={grammarQuestions} onPassage={setGrammarPassage} onInstruction={setGrammarInstruction} onBank={setGrammarWordBank} />}
-            {mixedMode && <GrammarMixedEditor blocks={grammarBlocks} questions={grammarQuestions} onChange={updateGrammarMixedContent} />}
+            {mixedMode && <GrammarMixedEditor blocks={grammarBlocks} questions={grammarQuestions} onChange={updateGrammarMixedContent} renderImageEditor={question => <GrammarQuestionImageEditor token={token} questionId={question.id} image={question.image} onChange={image => updateGrammarQuestion(question.id, { image })} onBusyChange={imageBusy} />} />}
 
             {!mixedMode && <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
@@ -264,6 +270,7 @@ export default function GrammarEditorPanel({
                       </div>
                     </div>
                     {bankMode ? <div className="flex flex-wrap gap-3"><label className="text-sm font-bold text-gray-800">Số ô trống<input type="number" min={1} value={question.blankNumber || ''} onChange={e => { const number = Number(e.target.value); if (!Number.isSafeInteger(number) || number < 1) return; setGrammarPassage(grammarPassage.replace(`[[${question.blankNumber}]]`, `[[${number}]]`)); updateGrammarQuestion(question.id, { blankNumber: number, questionText: `Ô trống ${number}` }); }} className="ml-2 w-20 rounded-xl border border-gray-300 p-2" /></label><label className="text-sm font-bold text-gray-800">Đáp án đúng<select aria-label={`Đáp án ô ${question.blankNumber}`} value={question.correctOptionId} onChange={e => updateGrammarQuestion(question.id, { correctOptionId: e.target.value })} className="ml-2 rounded-xl border border-gray-300 p-2"><option value="">Chọn thẻ từ</option>{grammarWordBank.map((token, i) => <option key={token.id} value={token.id}>{token.text || '(thẻ trống)'} · thẻ {i + 1}</option>)}</select></label></div> : <textarea value={question.questionText} onChange={e => updateGrammarQuestion(question.id, { questionText: e.target.value })} className="w-full p-3 rounded-xl border border-gray-200 text-sm font-bold text-gray-900" placeholder="Câu hỏi" />}
+                    {!bankMode && !passageMode && <GrammarQuestionImageEditor token={token} questionId={question.id} image={question.image} onChange={image => updateGrammarQuestion(question.id, { image })} onBusyChange={imageBusy} />}
                     {bankMode ? null : grammarQuestionType === 'rewrite' ? (
                       <div className="space-y-2">
                         <textarea

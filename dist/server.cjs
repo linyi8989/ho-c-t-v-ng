@@ -7267,6 +7267,7 @@ function normalizeFixedFlyerListeningContent(content) {
 
 // src/features/exam-platform/flyerReadingWritingMigration.ts
 var FLYER_READING_WRITING_DEFAULT_COUNTS = [10, 7, 5, 6, 7, 10, 5];
+var FLYER_READING_PART5_PASSAGE_MAX_LENGTH = 2e4;
 var FLYER_READING_WRITING_VARIANTS = [
   "inline-definitions",
   "yes-no",
@@ -7278,6 +7279,17 @@ var FLYER_READING_WRITING_VARIANTS = [
 ];
 var makeId = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 var normalized = (value) => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase("en");
+function parseFlyerReadingPart5Passage(value) {
+  if (value === void 0) return void 0;
+  if (typeof value !== "string") throw new Error("Flyers Reading & Writing Part 5: passage ph\u1EA3i l\xE0 v\u0103n b\u1EA3n.");
+  if (value.length > FLYER_READING_PART5_PASSAGE_MAX_LENGTH) {
+    throw new Error(`Flyers Reading & Writing Part 5: passage kh\xF4ng \u0111\u01B0\u1EE3c v\u01B0\u1EE3t qu\xE1 ${FLYER_READING_PART5_PASSAGE_MAX_LENGTH} k\xFD t\u1EF1.`);
+  }
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new Error("Flyers Reading & Writing Part 5: passage ch\u1EE9a k\xFD t\u1EF1 \u0111i\u1EC1u khi\u1EC3n kh\xF4ng h\u1EE3p l\u1EC7.");
+  }
+  return value.trim() || void 0;
+}
 function descriptor(part2) {
   if (part2 === 2) return { family: "choice", subtype: "single", variant: "yes-no", schemaVersion: 1, importReadiness: "needs-assets" };
   if (part2 === 3) return { family: "text-entry", subtype: "letter-matching", variant: "two-image-letter-input", schemaVersion: 1, importReadiness: "needs-assets" };
@@ -7374,7 +7386,12 @@ function normalizePart(part2, partNumber, startNumber) {
     next.passage = next.passage || Array.from({ length: gapCount }, (_, index) => `[[${index + 1}]]`).join(" ");
   }
   if (partNumber === 5) {
-    delete next.passage;
+    const story = Object.hasOwn(part2, "passage") ? part2.passage : unit?.passage;
+    if (story !== void 0) next.passage = story;
+    else delete next.passage;
+    if (typeof story === "string" && story.trim()) {
+      next.interaction = { ...descriptor(partNumber), importReadiness: "content-ready" };
+    }
   }
   if (partNumber === 6) {
     delete next.passage;
@@ -11064,6 +11081,61 @@ var import_express4 = __toESM(require("express"), 1);
 var import_fs3 = __toESM(require("fs"), 1);
 var import_path3 = __toESM(require("path"), 1);
 
+// src/lib/grammarImages.ts
+var GRAMMAR_IMAGE_URL = /^\/listening-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif)$/i;
+var invalidImage = (message) => {
+  throw Object.assign(new Error(message), { status: 400 });
+};
+function parseGrammarImage(value) {
+  if (value === void 0) return void 0;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalidImage("\u1EA2nh c\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
+  const image = value;
+  if (typeof image.assetId !== "string" || !/^[\w-]{1,200}$/.test(image.assetId)) return invalidImage("M\xE3 \u1EA3nh c\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (image.url !== void 0 && image.url !== "" && (typeof image.url !== "string" || !GRAMMAR_IMAGE_URL.test(image.url))) return invalidImage("\u1EA2nh c\xE2u h\u1ECFi ph\u1EA3i d\xF9ng \u1EA3nh \u0111\xE3 t\u1EA3i l\xEAn h\u1EC7 th\u1ED1ng.");
+  if (image.alt !== void 0 && (typeof image.alt !== "string" || image.alt.length > 300 || /[\u0000-\u001f\u007f]/.test(image.alt))) return invalidImage("M\xF4 t\u1EA3 \u1EA3nh kh\xF4ng h\u1EE3p l\u1EC7 ho\u1EB7c v\u01B0\u1EE3t qu\xE1 300 k\xFD t\u1EF1.");
+  return { assetId: image.assetId, url: typeof image.url === "string" ? image.url : "", ...typeof image.alt === "string" && image.alt.trim() ? { alt: image.alt.trim() } : {} };
+}
+function safeGrammarImage(value) {
+  try {
+    const image = parseGrammarImage(value);
+    return image && GRAMMAR_IMAGE_URL.test(image.url) ? image : void 0;
+  } catch {
+    return void 0;
+  }
+}
+
+// src/server/grammar/images.ts
+var fail2 = (status, message) => {
+  throw Object.assign(new Error(message), { status });
+};
+async function resolveGrammarQuestionImages(db, set, actor, source = {}) {
+  const inherited = new Set((source.questions || []).map((question) => question.image?.assetId).filter(Boolean));
+  const assets = /* @__PURE__ */ new Map();
+  const questions = await Promise.all((set.questions || []).map(async (question) => {
+    const image = parseGrammarImage(question.image);
+    const { image: _image, ...withoutImage } = question;
+    if (!image) return withoutImage;
+    if (!assets.has(image.assetId)) assets.set(image.assetId, db.collection("listening_assets").doc(image.assetId).get());
+    const doc = await assets.get(image.assetId);
+    const asset = doc.exists ? doc.data() : null;
+    if (!asset || asset.kind !== "image" || asset.status !== "active" || !GRAMMAR_IMAGE_URL.test(asset.url || "")) fail2(400, "\u1EA2nh c\xE2u h\u1ECFi kh\xF4ng c\xF2n kh\u1EA3 d\u1EE5ng. H\xE3y ch\u1ECDn l\u1EA1i \u1EA3nh.");
+    if (actor.role !== "super_admin" && asset.ownerId !== actor.id && !inherited.has(image.assetId)) fail2(403, "B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n d\xF9ng \u1EA3nh n\xE0y cho c\xE2u h\u1ECFi.");
+    return { ...withoutImage, image: { ...image, url: asset.url } };
+  }));
+  return { ...set, questions };
+}
+async function grammarImageInUse(db, assetId) {
+  for (const collection of ["grammar_sets", "grammar_attempts"]) {
+    const snapshot = await db.collection(collection).get();
+    let found = false;
+    snapshot.forEach((document) => {
+      if ((document.data().questions || []).some((question) => question.image?.assetId === assetId || question.imageSnapshot?.assetId === assetId)) found = true;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
 // src/features/listening/part2AnswerVariants.ts
 var LISTENING_PART2_INPUT_VARIANTS_MAX_COUNT = 20;
 var LISTENING_PART2_INPUT_VARIANT_MAX_LENGTH = 200;
@@ -13840,7 +13912,7 @@ function createListeningRouter(dependencies) {
       const readingUsage = await db.collection("mover_reading_asset_usages").where("assetId", "==", asset.id).get();
       const examUsage = await db.collection("exam_asset_usages").where("assetId", "==", asset.id).get();
       const competitionUsage = process.env.STORAGE_MODE === "sqlite" ? await db.collection("competition_asset_usages").where("assetId", "==", asset.id).get() : null;
-      if (!usage.empty || !readingUsage.empty || !examUsage.empty || competitionUsage && !competitionUsage.empty) throw apiError(409, "Media \u0111ang \u0111\u01B0\u1EE3c m\u1ED9t phi\xEAn b\u1EA3n \u0111\xE3 xu\u1EA5t b\u1EA3n s\u1EED d\u1EE5ng.");
+      if (!usage.empty || !readingUsage.empty || !examUsage.empty || competitionUsage && !competitionUsage.empty || await grammarImageInUse(db, asset.id)) throw apiError(409, "Media \u0111ang \u0111\u01B0\u1EE3c b\xE0i h\u1ECDc ho\u1EB7c l\u01B0\u1EE3t l\xE0m b\xE0i s\u1EED d\u1EE5ng.");
       await document.ref.update({ status: "archived", updatedAt: nowIso2() });
       res.json({ success: true });
     } catch (error) {
@@ -14888,8 +14960,9 @@ function normalizeExamSmartImportPart(currentPart, candidateValue, definition, p
   let readingPart3Passage;
   const fceReadingPart3 = paperIdentity?.moduleId === "fce" && paperIdentity.paperId === "reading" && currentPart.part === 3;
   const petReadingPart3 = paperIdentity?.moduleId === "pet" && paperIdentity.paperId === "reading" && currentPart.part === 3 && currentPart.interaction?.variant === PET_READING_VARIANTS[2];
-  if (fceReadingPart3 || petReadingPart3) {
-    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
+  const flyerReadingPart5 = paperIdentity?.moduleId === "flyer" && paperIdentity.paperId === "reading-writing" && currentPart.part === 5;
+  if (fceReadingPart3 || petReadingPart3 || flyerReadingPart5) {
+    const parsePassage = flyerReadingPart5 ? parseFlyerReadingPart5Passage : petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
     try {
       readingPart3Passage = parsePassage(candidate.passage);
     } catch (error) {
@@ -14999,7 +15072,7 @@ function normalizeExamSmartImportPart(currentPart, candidateValue, definition, p
       part: currentPart.part,
       title: text3(candidate.title, 240) || currentPart.title,
       instruction: text3(candidate.instruction, 4e3) || currentPart.instruction,
-      ...fceReadingPart3 || petReadingPart3 ? readingPart3Passage ? { passage: readingPart3Passage } : {} : text3(candidate.passage, 2e4) ? { passage: text3(candidate.passage, 2e4) } : {},
+      ...fceReadingPart3 || petReadingPart3 || flyerReadingPart5 ? readingPart3Passage ? { passage: readingPart3Passage } : {} : text3(candidate.passage, 2e4) ? { passage: text3(candidate.passage, 2e4) } : {},
       ...currentPart.imageAssetId ? { imageAssetId: currentPart.imageAssetId } : {},
       ...currentPart.imageUrl ? { imageUrl: currentPart.imageUrl } : {},
       ...currentPart.audioAssetId ? { audioAssetId: currentPart.audioAssetId } : {},
@@ -15205,7 +15278,13 @@ function validateFlyerReadingWritingPart(part2, partIndex, errors) {
     if (!titleQuestion || titleQuestion.type !== "single-choice" || titleQuestion.options.length !== 3) errors.push("Flyers Reading & Writing Part 4: c\xE2u cu\u1ED1i ph\u1EA3i ch\u1ECDn \u0111\xFAng m\u1ED9t trong ba ti\xEAu \u0111\u1EC1 A/B/C.");
   }
   if (partNumber === 5) {
-    if (!text3(unit.imageAssetId, 180)) errors.push("Flyers Reading & Writing Part 5: ph\u1EA3i t\u1EA3i \u1EA3nh truy\u1EC7n hi\u1EC3n th\u1ECB cho h\u1ECDc sinh.");
+    let passage;
+    try {
+      passage = parseFlyerReadingPart5Passage(unit.passage);
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : "Flyers Reading & Writing Part 5: passage kh\xF4ng h\u1EE3p l\u1EC7.");
+    }
+    if (!text3(unit.imageAssetId, 180) && !passage) errors.push("Flyers Reading & Writing Part 5: c\u1EA7n v\u0103n b\u1EA3n ho\u1EB7c \u1EA3nh truy\u1EC7n hi\u1EC3n th\u1ECB cho h\u1ECDc sinh.");
     if ((unit.examples || []).length !== 2) errors.push("Flyers Reading & Writing Part 5: ph\u1EA3i c\xF3 \u0111\xFAng hai example kh\xF4ng ch\u1EA5m \u0111i\u1EC3m.");
     if (unit.questions.some((question) => question.type !== "short-answer" || (question.maxWords || 4) > 4)) errors.push("Flyers Reading & Writing Part 5: m\u1ED7i c\xE2u ph\u1EA3i l\xE0 d\u1EA1ng ho\xE0n th\xE0nh c\xE2u v\u1EDBi t\u1ED1i \u0111a b\u1ED1n t\u1EEB.");
   }
@@ -16694,33 +16773,33 @@ var CHATGPT_COPYABLE_JSON_OUTPUT_INSTRUCTION = [
 var schemaId = (part2) => `mover-rw-part${part2}-external-v${part2 === 6 ? 3 : part2 === 1 || part2 === 5 ? 2 : 1}`;
 var isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 var cleanText2 = (value, max = 2e4) => typeof value === "string" ? value.normalize("NFKC").replace(/\r\n?/g, "\n").trim().slice(0, max) : "";
-function fail2(message) {
+function fail3(message) {
   const error = new Error(message);
   error.status = 400;
   throw error;
 }
 function objectAt(value, label) {
-  if (!isObject(value)) fail2(`${label} ph\u1EA3i l\xE0 object JSON.`);
+  if (!isObject(value)) fail3(`${label} ph\u1EA3i l\xE0 object JSON.`);
   return value;
 }
 function assertKeys(value, allowed, label) {
   const extras = Object.keys(value).filter((key2) => !allowed.includes(key2));
-  if (extras.length) fail2(`${label} c\xF3 tr\u01B0\u1EDDng kh\xF4ng \u0111\u01B0\u1EE3c h\u1ED7 tr\u1EE3: ${extras.join(", ")}.`);
+  if (extras.length) fail3(`${label} c\xF3 tr\u01B0\u1EDDng kh\xF4ng \u0111\u01B0\u1EE3c h\u1ED7 tr\u1EE3: ${extras.join(", ")}.`);
   if (Object.keys(value).some((key2) => /(^id$|Id$|uuid|database|technical)/i.test(key2))) {
-    fail2(`${label} kh\xF4ng \u0111\u01B0\u1EE3c ch\u1EE9a ID k\u1EF9 thu\u1EADt.`);
+    fail3(`${label} kh\xF4ng \u0111\u01B0\u1EE3c ch\u1EE9a ID k\u1EF9 thu\u1EADt.`);
   }
 }
 function arrayAt(value, label) {
-  if (!Array.isArray(value)) fail2(`${label} ph\u1EA3i l\xE0 m\u1EA3ng JSON.`);
+  if (!Array.isArray(value)) fail3(`${label} ph\u1EA3i l\xE0 m\u1EA3ng JSON.`);
   return value;
 }
 function exactNumbered(rows, count, label) {
   const numbers = rows.map((row) => row.questionNumber);
   const expected = Array.from({ length: count }, (_, index) => index + 1);
   if (numbers.length !== count || numbers.some((number2) => !Number.isInteger(number2)) || new Set(numbers).size !== count) {
-    fail2(`${label} ph\u1EA3i c\xF3 \u0111\xFAng ${count} s\u1ED1 th\u1EE9 t\u1EF1 kh\xF4ng tr\xF9ng.`);
+    fail3(`${label} ph\u1EA3i c\xF3 \u0111\xFAng ${count} s\u1ED1 th\u1EE9 t\u1EF1 kh\xF4ng tr\xF9ng.`);
   }
-  if (expected.some((number2) => !numbers.includes(number2))) fail2(`${label} ph\u1EA3i \u0111\xE1nh s\u1ED1 li\xEAn t\u1EE5c t\u1EEB 1 \u0111\u1EBFn ${count}.`);
+  if (expected.some((number2) => !numbers.includes(number2))) fail3(`${label} ph\u1EA3i \u0111\xE1nh s\u1ED1 li\xEAn t\u1EE5c t\u1EEB 1 \u0111\u1EBFn ${count}.`);
   return [...rows].sort((first, second) => first.questionNumber - second.questionNumber);
 }
 function answersAt(value, label, warnings, maxWords) {
@@ -16728,7 +16807,7 @@ function answersAt(value, label, warnings, maxWords) {
   const answers = [...new Set(rows)];
   if (!answers.length) warnings.push(`${label}: ch\u01B0a \u0111\u1ECDc \u0111\u01B0\u1EE3c \u0111\xE1p \xE1n; d\u1EEF li\u1EC7u hi\u1EC7n c\xF3 s\u1EBD \u0111\u01B0\u1EE3c gi\u1EEF nguy\xEAn.`);
   if (maxWords && answers.some((answer) => answer.split(/\s+/).filter(Boolean).length > maxWords)) {
-    fail2(`${label}: m\u1ED7i \u0111\xE1p \xE1n t\u1ED1i \u0111a ${maxWords} t\u1EEB.`);
+    fail3(`${label}: m\u1ED7i \u0111\xE1p \xE1n t\u1ED1i \u0111a ${maxWords} t\u1EEB.`);
   }
   return answers;
 }
@@ -16767,7 +16846,7 @@ function choiceQuestionAt(value, label, warnings, withNumber) {
   if (withNumber) allowed.unshift("questionNumber");
   assertKeys(row, allowed, label);
   const rawOptions = arrayAt(row.options, `${label} l\u1EF1a ch\u1ECDn`);
-  if (rawOptions.length !== 3) fail2(`${label} ph\u1EA3i c\xF3 \u0111\xFAng ba l\u1EF1a ch\u1ECDn A/B/C.`);
+  if (rawOptions.length !== 3) fail3(`${label} ph\u1EA3i c\xF3 \u0111\xFAng ba l\u1EF1a ch\u1ECDn A/B/C.`);
   const options2 = rawOptions.map((option) => cleanText2(option, 500));
   if (options2.some((option) => !option)) warnings.push(`${label}: c\xF3 l\u1EF1a ch\u1ECDn ch\u01B0a \u0111\u1ECDc \u0111\u01B0\u1EE3c; n\u1ED9i dung hi\u1EC7n c\xF3 s\u1EBD \u0111\u01B0\u1EE3c gi\u1EEF nguy\xEAn.`);
   const result = {
@@ -16783,20 +16862,20 @@ function choiceQuestionAt(value, label, warnings, withNumber) {
 function validateQuestionMarker(template, number2, label) {
   const markers = [...template.matchAll(/\[\[([^\]]+)\]\]/g)].map((match) => match[1].trim());
   if (markers.length !== 1 || markers[0] !== String(number2)) {
-    fail2(`${label} ph\u1EA3i ch\u1EE9a \u0111\xFAng m\u1ED9t marker [[${number2}]].`);
+    fail3(`${label} ph\u1EA3i ch\u1EE9a \u0111\xFAng m\u1ED9t marker [[${number2}]].`);
   }
 }
 function validateMarkers(template, count, label) {
   const allMarkers = [...template.matchAll(/\[\[([^\]]+)\]\]/g)].map((match) => match[1].trim());
   const found = [...template.matchAll(/\[\[(\d+)\]\]/g)].map((match) => Number(match[1]));
   const expected = Array.from({ length: count }, (_, index) => index + 1);
-  if (allMarkers.length !== found.length || found.length !== count || new Set(found).size !== count || expected.some((number2) => !found.includes(number2))) fail2(`${label} ph\u1EA3i ch\u1EE9a \u0111\xFAng m\u1ED9t l\u1EA7n c\xE1c marker [[1]] \u0111\u1EBFn [[${count}]].`);
+  if (allMarkers.length !== found.length || found.length !== count || new Set(found).size !== count || expected.some((number2) => !found.includes(number2))) fail3(`${label} ph\u1EA3i ch\u1EE9a \u0111\xFAng m\u1ED9t l\u1EA7n c\xE1c marker [[1]] \u0111\u1EBFn [[${count}]].`);
 }
 function rootAt(part2, value, allowed) {
   const root = objectAt(value, `JSON Part ${part2}`);
   assertKeys(root, ["schema", "part", ...allowed], `JSON Part ${part2}`);
-  if (root.schema !== schemaId(part2)) fail2(`schema ph\u1EA3i l\xE0 "${schemaId(part2)}".`);
-  if (Number(root.part) !== part2) fail2(`D\u1EEF li\u1EC7u kh\xF4ng thu\u1ED9c Part ${part2}.`);
+  if (root.schema !== schemaId(part2)) fail3(`schema ph\u1EA3i l\xE0 "${schemaId(part2)}".`);
+  if (Number(root.part) !== part2) fail3(`D\u1EEF li\u1EC7u kh\xF4ng thu\u1ED9c Part ${part2}.`);
   return root;
 }
 function validateAndNormalizeMoverReadingWritingImport(part2, value) {
@@ -16869,14 +16948,14 @@ function validateAndNormalizeMoverReadingWritingImport(part2, value) {
       };
     });
     if (scenes.length !== 3 || new Set(scenes.map((scene) => scene.sceneNumber)).size !== 3 || [1, 2, 3].some((number2) => !scenes.some((scene) => scene.sceneNumber === number2))) {
-      fail2("Part 5 ph\u1EA3i c\xF3 \u0111\xFAng ba scene \u0111\xE1nh s\u1ED1 1, 2, 3.");
+      fail3("Part 5 ph\u1EA3i c\xF3 \u0111\xFAng ba scene \u0111\xE1nh s\u1ED1 1, 2, 3.");
     }
     const allQuestions = scenes.flatMap((scene) => scene.questions);
     exactNumbered(allQuestions, 10, "Part 5 questions");
     scenes.forEach((scene) => {
       scene.questions.sort((first, second) => first.questionNumber - second.questionNumber);
       if (!scene.passage) warnings.push(`Part 5 scene ${scene.sceneNumber}: ch\u01B0a \u0111\u1ECDc \u0111\u01B0\u1EE3c n\u1ED9i dung truy\u1EC7n.`);
-      if (!scene.questions.length) fail2(`Part 5 scene ${scene.sceneNumber} ph\u1EA3i c\xF3 \xEDt nh\u1EA5t m\u1ED9t c\xE2u.`);
+      if (!scene.questions.length) fail3(`Part 5 scene ${scene.sceneNumber} ph\u1EA3i c\xF3 \xEDt nh\u1EA5t m\u1ED9t c\xE2u.`);
     });
     return { data: { part: part2, title: cleanText2(root2.title, 160), instruction: cleanText2(root2.instruction, 1e3), example: exampleAt(root2.example, "Part 5 example", warnings), scenes: scenes.sort((a, b) => a.sceneNumber - b.sceneNumber) }, warnings };
   }
@@ -16886,7 +16965,7 @@ function validateAndNormalizeMoverReadingWritingImport(part2, value) {
       const row = objectAt(value2, `Part 6 c\xE2u ${index + 1}`);
       assertKeys(row, ["questionNumber", "options", "correctOption"], `Part 6 c\xE2u ${index + 1}`);
       const rawOptions = arrayAt(row.options, `Part 6 c\xE2u ${index + 1} l\u1EF1a ch\u1ECDn`);
-      if (rawOptions.length !== 3) fail2(`Part 6 c\xE2u ${index + 1} ph\u1EA3i c\xF3 \u0111\xFAng ba l\u1EF1a ch\u1ECDn A/B/C.`);
+      if (rawOptions.length !== 3) fail3(`Part 6 c\xE2u ${index + 1} ph\u1EA3i c\xF3 \u0111\xFAng ba l\u1EF1a ch\u1ECDn A/B/C.`);
       const options2 = rawOptions.map((option) => cleanText2(option, 500));
       if (options2.some((option) => !option)) warnings.push(`Part 6 c\xE2u ${index + 1}: c\xF3 l\u1EF1a ch\u1ECDn ch\u01B0a \u0111\u1ECDc \u0111\u01B0\u1EE3c; n\u1ED9i dung draft hi\u1EC7n c\xF3 s\u1EBD \u0111\u01B0\u1EE3c gi\u1EEF nguy\xEAn.`);
       return {
@@ -20543,6 +20622,7 @@ function projectGrammarAttempt(grammarAttempt, grammarSet = {}, options2 = {}) {
       questionType: question?.questionType === "rewrite" ? "rewrite" : question?.questionType === "bank_select" ? "bank_select" : "multiple_choice",
       ...question?.blankNumber !== void 0 ? { blankNumber: question.blankNumber } : {},
       questionText: text6(question?.questionSnapshot, 4e3),
+      ...safeGrammarImage(question?.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {},
       explanation: text6(question?.explanationSnapshot, 4e3),
       correctOptionId: text6(question?.correctOptionId, 200),
       correctAnswer: text6(question?.correctAnswerSnapshot, 4e3),
@@ -20571,6 +20651,7 @@ function projectGrammarAttempt(grammarAttempt, grammarSet = {}, options2 = {}) {
             blankNumber: question.blankNumber,
             questionSnapshot: question.questionSnapshot,
             explanationSnapshot: question.explanationSnapshot,
+            ...safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {},
             correctOptionId: question.correctOptionId,
             scoreSnapshot: question.scoreSnapshot,
             displayPosition: question.displayPosition,
@@ -24525,7 +24606,8 @@ function createGrammarLibraryService(options2) {
   const createSet = async (actorValue, payload) => {
     const actor = requireActor(actorValue);
     const id3 = options2.makeId("grammar-set");
-    const set = options2.normalizeForSave({ ...payload, id: id3 }, {}, actor);
+    let set = options2.normalizeForSave({ ...payload, id: id3 }, {}, actor);
+    if (options2.resolveImages) set = await options2.resolveImages(set, actor, {});
     await options2.repository.saveSet(set);
     await options2.logAudit(
       actor.id,
@@ -24540,7 +24622,8 @@ function createGrammarLibraryService(options2) {
     const actor = requireActor(actorValue);
     const existing = await getExisting(id3);
     if (!options2.canManageSet(actor, existing)) throw grammarHttpError(403, "B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n s\u1EEDa b\xE0i n\xE0y.");
-    const set = options2.normalizeForSave({ ...payload, id: id3 }, existing, actor);
+    let set = options2.normalizeForSave({ ...payload, id: id3 }, existing, actor);
+    if (options2.resolveImages) set = await options2.resolveImages(set, actor, existing);
     await options2.repository.saveSet(set);
     await options2.logAudit(
       actor.id,
@@ -24570,13 +24653,14 @@ function createGrammarLibraryService(options2) {
     const existing = await getExisting(id3);
     if (!options2.canViewSet(actor, existing)) throw grammarHttpError(403, "Ban khong co quyen nhan ban bai nay.");
     const cloneId = options2.makeId("grammar-set");
-    const clone = options2.normalizeForSave({
+    let clone = options2.normalizeForSave({
       ...existing,
       id: cloneId,
       title: `${existing.title} (B\u1EA3n sao)`,
       visibility: "draft",
       questions: existing.questions
     }, {}, actor);
+    if (options2.resolveImages) clone = await options2.resolveImages(clone, actor, existing);
     await options2.repository.saveSet(clone);
     return clone;
   };
@@ -24684,11 +24768,11 @@ function createGrammarAttemptRepository(options2) {
 
 // src/server/grammar/passageExercises.ts
 var import_node_crypto18 = require("node:crypto");
-var fail3 = (status, message) => {
+var fail4 = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
 function text7(value, max, label) {
-  if (typeof value !== "string" || value.length > max) return fail3(400, `${label}: c\u1EA7n v\u0103n b\u1EA3n kh\xF4ng qu\xE1 ${max} k\xFD t\u1EF1.`);
+  if (typeof value !== "string" || value.length > max) return fail4(400, `${label}: c\u1EA7n v\u0103n b\u1EA3n kh\xF4ng qu\xE1 ${max} k\xFD t\u1EF1.`);
   return value.normalize("NFKC").trim();
 }
 function normalizePassageExercise(payload, makeId9) {
@@ -24697,13 +24781,13 @@ function normalizePassageExercise(payload, makeId9) {
   const bankMode = mode === "passage_drag_drop";
   const passage = text7(payload.passage, 1e5, "\u0110o\u1EA1n v\u0103n");
   const instruction = text7(payload.instruction ?? "", 4e3, "H\u01B0\u1EDBng d\u1EABn");
-  if (!Array.isArray(payload.questions)) return fail3(400, "C\u1EA7n danh s\xE1ch c\xE2u h\u1ECFi.");
+  if (!Array.isArray(payload.questions)) return fail4(400, "C\u1EA7n danh s\xE1ch c\xE2u h\u1ECFi.");
   const wordBank = bankMode && Array.isArray(payload.wordBank) ? payload.wordBank.map((token) => ({
     id: typeof token?.id === "string" && token.id.length > 0 && token.id.length <= 200 ? token.id : makeId9("grammar-token"),
     text: text7(token?.text, 1e3, "Th\u1EBB t\u1EEB")
   })) : [];
   const questions = payload.questions.map((question, index) => {
-    if (!question || typeof question !== "object") return fail3(400, `C\xE2u ${index + 1}: kh\xF4ng h\u1EE3p l\u1EC7.`);
+    if (!question || typeof question !== "object") return fail4(400, `C\xE2u ${index + 1}: kh\xF4ng h\u1EE3p l\u1EC7.`);
     const id3 = typeof question.id === "string" && question.id.length > 0 && question.id.length <= 200 ? question.id : makeId9("grammar-question");
     const options2 = !bankMode && Array.isArray(question.options) ? question.options.map((option, i) => ({
       id: typeof option?.id === "string" && option.id.length > 0 && option.id.length <= 200 ? option.id : makeId9("grammar-option"),
@@ -24711,7 +24795,7 @@ function normalizePassageExercise(payload, makeId9) {
       originalPosition: i + 1
     })) : [];
     const score2 = Number(question.score ?? 1);
-    if (!Number.isFinite(score2) || score2 < 1) return fail3(400, `C\xE2u ${index + 1}: \u0111i\u1EC3m kh\xF4ng h\u1EE3p l\u1EC7.`);
+    if (!Number.isFinite(score2) || score2 < 1) return fail4(400, `C\xE2u ${index + 1}: \u0111i\u1EC3m kh\xF4ng h\u1EE3p l\u1EC7.`);
     return {
       id: id3,
       questionType: bankMode ? "bank_select" : "multiple_choice",
@@ -24741,16 +24825,16 @@ function passageAttemptSnapshot(set, shuffleBank = (bank) => bank) {
   };
 }
 function updateBankAnswers(attempt, payload, timestamp) {
-  if (attempt.status === "completed") return fail3(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
-  if (!payload.bankAnswers || typeof payload.bankAnswers !== "object" || Array.isArray(payload.bankAnswers)) return fail3(400, "C\u1EA7n danh s\xE1ch v\u1ECB tr\xED th\u1EBB t\u1EEB.");
-  if (typeof payload.mutationId !== "string" || !/^[\w-]{8,120}$/.test(payload.mutationId)) return fail3(400, "M\xE3 l\u01B0u \u0111\xE1p \xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (attempt.status === "completed") return fail4(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
+  if (!payload.bankAnswers || typeof payload.bankAnswers !== "object" || Array.isArray(payload.bankAnswers)) return fail4(400, "C\u1EA7n danh s\xE1ch v\u1ECB tr\xED th\u1EBB t\u1EEB.");
+  if (typeof payload.mutationId !== "string" || !/^[\w-]{8,120}$/.test(payload.mutationId)) return fail4(400, "M\xE3 l\u01B0u \u0111\xE1p \xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
   const bank = new Map((attempt.wordBankSnapshot || []).map((token) => [token.id, token]));
   const questionMap = new Map(attempt.questions.map((question) => [question.id, question]));
   const used = /* @__PURE__ */ new Set();
   const answers = Object.entries(payload.bankAnswers).map(([id3, tokenId]) => {
     const question = questionMap.get(id3);
-    if (!question || typeof tokenId !== "string" || !bank.has(tokenId)) return fail3(400, "\xD4 tr\u1ED1ng ho\u1EB7c th\u1EBB t\u1EEB kh\xF4ng h\u1EE3p l\u1EC7.");
-    if (used.has(tokenId)) return fail3(400, "M\u1ED7i th\u1EBB t\u1EEB ch\u1EC9 \u0111\u01B0\u1EE3c s\u1EED d\u1EE5ng m\u1ED9t l\u1EA7n.");
+    if (!question || typeof tokenId !== "string" || !bank.has(tokenId)) return fail4(400, "\xD4 tr\u1ED1ng ho\u1EB7c th\u1EBB t\u1EEB kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (used.has(tokenId)) return fail4(400, "M\u1ED7i th\u1EBB t\u1EEB ch\u1EC9 \u0111\u01B0\u1EE3c s\u1EED d\u1EE5ng m\u1ED9t l\u1EA7n.");
     used.add(tokenId);
     const isCorrect = bank.has(question.correctOptionId || "") && grammarTokenText(bank.get(tokenId).text) === grammarTokenText(bank.get(question.correctOptionId).text);
     return {
@@ -24766,11 +24850,11 @@ function updateBankAnswers(attempt, payload, timestamp) {
   });
   if (attempt.lastAnswerMutationId === payload.mutationId) {
     const current = new Map(attempt.answers.map((answer) => [answer.attemptQuestionId, answer.selectedOptionId]));
-    if (answers.length !== current.size || answers.some((answer) => current.get(answer.attemptQuestionId) !== answer.selectedOptionId)) return fail3(409, "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho \u0111\xE1p \xE1n kh\xE1c.");
+    if (answers.length !== current.size || answers.some((answer) => current.get(answer.attemptQuestionId) !== answer.selectedOptionId)) return fail4(409, "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho \u0111\xE1p \xE1n kh\xE1c.");
     return attempt;
   }
-  if (!Number.isSafeInteger(payload.answersRevision) || payload.answersRevision !== (attempt.answersRevision || 0)) return fail3(409, "\u0110\xE1p \xE1n \u0111\xE3 thay \u0111\u1ED5i \u1EDF l\u01B0\u1EE3t l\u01B0u kh\xE1c. H\xE3y t\u1EA3i l\u1EA1i \u0111\u1EC3 ti\u1EBFp t\u1EE5c.");
-  if (attempt.status === "prepared" && !answers.length) return fail3(400, "H\xE3y \u0111i\u1EC1n \xEDt nh\u1EA5t m\u1ED9t \xF4 \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u.");
+  if (!Number.isSafeInteger(payload.answersRevision) || payload.answersRevision !== (attempt.answersRevision || 0)) return fail4(409, "\u0110\xE1p \xE1n \u0111\xE3 thay \u0111\u1ED5i \u1EDF l\u01B0\u1EE3t l\u01B0u kh\xE1c. H\xE3y t\u1EA3i l\u1EA1i \u0111\u1EC3 ti\u1EBFp t\u1EE5c.");
+  if (attempt.status === "prepared" && !answers.length) return fail4(400, "H\xE3y \u0111i\u1EC1n \xEDt nh\u1EA5t m\u1ED9t \xF4 \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u.");
   return { ...attempt, status: "in_progress", answers, answersRevision: (attempt.answersRevision || 0) + 1, lastAnswerMutationId: payload.mutationId };
 }
 function grammarReviewEnabled(attempt, set) {
@@ -24779,43 +24863,43 @@ function grammarReviewEnabled(attempt, set) {
 
 // src/server/grammar/mixedExercises.ts
 var import_node_crypto19 = require("node:crypto");
-var fail4 = (status, message) => {
+var fail5 = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
 function text8(value, max, label) {
-  if (typeof value !== "string" || value.length > max) return fail4(400, `${label}: c\u1EA7n v\u0103n b\u1EA3n kh\xF4ng qu\xE1 ${max} k\xFD t\u1EF1.`);
+  if (typeof value !== "string" || value.length > max) return fail5(400, `${label}: c\u1EA7n v\u0103n b\u1EA3n kh\xF4ng qu\xE1 ${max} k\xFD t\u1EF1.`);
   return value.normalize("NFKC").trim();
 }
 function identifier3(value, label) {
-  if (typeof value !== "string" || !value.trim() || value.length > 200) return fail4(400, `${label}: m\xE3 kh\xF4ng h\u1EE3p l\u1EC7.`);
+  if (typeof value !== "string" || !value.trim() || value.length > 200) return fail5(400, `${label}: m\xE3 kh\xF4ng h\u1EE3p l\u1EC7.`);
   return value;
 }
 function normalizeMixedExercise(payload, makeId9) {
   if (payload.displayMode !== "mixed") return null;
-  if (payload.contentVersion !== 2) return fail4(400, "Phi\xEAn b\u1EA3n b\xE0i ng\u1EEF ph\xE1p nhi\u1EC1u d\u1EA1ng kh\xF4ng h\u1EE3p l\u1EC7.");
-  if (!Array.isArray(payload.blocks) || !payload.blocks.length || !Array.isArray(payload.questions)) return fail4(400, "B\xE0i nhi\u1EC1u d\u1EA1ng c\u1EA7n danh s\xE1ch nh\xF3m b\xE0i v\xE0 c\xE2u h\u1ECFi.");
+  if (payload.contentVersion !== 2) return fail5(400, "Phi\xEAn b\u1EA3n b\xE0i ng\u1EEF ph\xE1p nhi\u1EC1u d\u1EA1ng kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (!Array.isArray(payload.blocks) || !payload.blocks.length || !Array.isArray(payload.questions)) return fail5(400, "B\xE0i nhi\u1EC1u d\u1EA1ng c\u1EA7n danh s\xE1ch nh\xF3m b\xE0i v\xE0 c\xE2u h\u1ECFi.");
   const sourceQuestions = /* @__PURE__ */ new Map();
   for (const question of payload.questions) {
-    if (!question || typeof question !== "object" || Array.isArray(question)) return fail4(400, "C\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (!question || typeof question !== "object" || Array.isArray(question)) return fail5(400, "C\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
     const id3 = identifier3(question.id, "C\xE2u h\u1ECFi");
-    if (sourceQuestions.has(id3)) return fail4(400, "C\xE2u h\u1ECFi b\u1ECB tr\xF9ng ID.");
+    if (sourceQuestions.has(id3)) return fail5(400, "C\xE2u h\u1ECFi b\u1ECB tr\xF9ng ID.");
     sourceQuestions.set(id3, question);
   }
   const questions = [];
   const blocks = payload.blocks.map((source, index) => {
-    if (!source || typeof source !== "object" || Array.isArray(source)) return fail4(400, `Nh\xF3m ${index + 1}: kh\xF4ng h\u1EE3p l\u1EC7.`);
-    if (!["multiple_choice", "passage_drag_drop", "reading_comprehension"].includes(source.type)) return fail4(400, `Nh\xF3m ${index + 1}: d\u1EA1ng b\xE0i kh\xF4ng h\u1EE3p l\u1EC7.`);
+    if (!source || typeof source !== "object" || Array.isArray(source)) return fail5(400, `Nh\xF3m ${index + 1}: kh\xF4ng h\u1EE3p l\u1EC7.`);
+    if (!["multiple_choice", "passage_drag_drop", "reading_comprehension"].includes(source.type)) return fail5(400, `Nh\xF3m ${index + 1}: d\u1EA1ng b\xE0i kh\xF4ng h\u1EE3p l\u1EC7.`);
     const id3 = identifier3(source.id, `Nh\xF3m ${index + 1}`);
     const title = text8(source.title ?? "", 240, `Ti\xEAu \u0111\u1EC1 nh\xF3m ${index + 1}`);
     const instruction = text8(source.instruction ?? "", 4e3, `H\u01B0\u1EDBng d\u1EABn nh\xF3m ${index + 1}`);
-    if (!Array.isArray(source.questionIds) || !source.questionIds.length) return fail4(400, `Nh\xF3m ${index + 1}: c\u1EA7n c\xE2u h\u1ECFi.`);
+    if (!Array.isArray(source.questionIds) || !source.questionIds.length) return fail5(400, `Nh\xF3m ${index + 1}: c\u1EA7n c\xE2u h\u1ECFi.`);
     const questionIds = source.questionIds.map((value) => identifier3(value, "Tham chi\u1EBFu c\xE2u h\u1ECFi"));
     const rawQuestions = questionIds.map((questionId) => {
       const question = sourceQuestions.get(questionId);
-      if (!question) return fail4(400, `Nh\xF3m ${index + 1}: c\xE2u h\u1ECFi kh\xF4ng t\u1ED3n t\u1EA1i.`);
-      if (question.blockId !== void 0 && question.blockId !== id3) return fail4(400, `Nh\xF3m ${index + 1}: c\xE2u h\u1ECFi thu\u1ED9c nh\xF3m kh\xE1c.`);
+      if (!question) return fail5(400, `Nh\xF3m ${index + 1}: c\xE2u h\u1ECFi kh\xF4ng t\u1ED3n t\u1EA1i.`);
+      if (question.blockId !== void 0 && question.blockId !== id3) return fail5(400, `Nh\xF3m ${index + 1}: c\xE2u h\u1ECFi thu\u1ED9c nh\xF3m kh\xE1c.`);
       const expectedType = source.type === "passage_drag_drop" ? "bank_select" : "multiple_choice";
-      if (question.questionType !== void 0 && question.questionType !== expectedType) return fail4(400, `Nh\xF3m ${index + 1}: lo\u1EA1i c\xE2u h\u1ECFi kh\xF4ng kh\u1EDBp d\u1EA1ng b\xE0i.`);
+      if (question.questionType !== void 0 && question.questionType !== expectedType) return fail5(400, `Nh\xF3m ${index + 1}: lo\u1EA1i c\xE2u h\u1ECFi kh\xF4ng kh\u1EDBp d\u1EA1ng b\xE0i.`);
       return question;
     });
     let blockQuestions;
@@ -24833,15 +24917,16 @@ function normalizeMixedExercise(payload, makeId9) {
     } else {
       blockQuestions = rawQuestions.map((question, questionIndex) => {
         const questionId = identifier3(question.id, "C\xE2u h\u1ECFi");
-        if (!Array.isArray(question.options)) return fail4(400, `C\xE2u ${questionIndex + 1}: c\u1EA7n danh s\xE1ch l\u1EF1a ch\u1ECDn.`);
+        if (!Array.isArray(question.options)) return fail5(400, `C\xE2u ${questionIndex + 1}: c\u1EA7n danh s\xE1ch l\u1EF1a ch\u1ECDn.`);
         const score2 = Number(question.score ?? 1);
-        if (!Number.isFinite(score2) || score2 < 1) return fail4(400, `C\xE2u ${questionIndex + 1}: \u0111i\u1EC3m kh\xF4ng h\u1EE3p l\u1EC7.`);
+        if (!Number.isFinite(score2) || score2 < 1) return fail5(400, `C\xE2u ${questionIndex + 1}: \u0111i\u1EC3m kh\xF4ng h\u1EE3p l\u1EC7.`);
         return {
           id: questionId,
           questionType: "multiple_choice",
           questionText: text8(question.questionText, 4e3, "C\xE2u h\u1ECFi"),
+          ...question.image !== void 0 ? { image: parseGrammarImage(question.image) } : {},
           options: question.options.map((option, optionIndex2) => {
-            if (!option || typeof option !== "object") return fail4(400, "L\u1EF1a ch\u1ECDn kh\xF4ng h\u1EE3p l\u1EC7.");
+            if (!option || typeof option !== "object") return fail5(400, "L\u1EF1a ch\u1ECDn kh\xF4ng h\u1EE3p l\u1EC7.");
             return { id: identifier3(option.id, "L\u1EF1a ch\u1ECDn"), text: text8(option.text, 1e3, "L\u1EF1a ch\u1ECDn"), originalPosition: optionIndex2 + 1 };
           }),
           correctOptionId: identifier3(question.correctOptionId, "\u0110\xE1p \xE1n \u0111\xFAng"),
@@ -24884,21 +24969,21 @@ function mixedAttemptSnapshot(set, shuffleBank = (bank) => bank) {
   };
 }
 function updateMixedAnswers(attempt, payload, timestamp, buildAnswer) {
-  if (attempt.status === "completed") return fail4(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
-  if (typeof payload.mutationId !== "string" || !/^[\w-]{8,120}$/.test(payload.mutationId)) return fail4(400, "M\xE3 l\u01B0u \u0111\xE1p \xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (attempt.status === "completed") return fail5(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
+  if (typeof payload.mutationId !== "string" || !/^[\w-]{8,120}$/.test(payload.mutationId)) return fail5(400, "M\xE3 l\u01B0u \u0111\xE1p \xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
   const bankMutation = payload.bankAnswers !== void 0;
   const question = !bankMutation ? attempt.questions.find((item) => item.id === payload.attemptQuestionId) : void 0;
   const blockId = bankMutation ? payload.blockId : question?.blockId;
   const block = attempt.blocksSnapshot?.find((item) => item.id === blockId);
-  if (!block || !bankMutation && !question || payload.blockId !== void 0 && payload.blockId !== block.id) return fail4(400, "Nh\xF3m b\xE0i ho\u1EB7c c\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
-  if (bankMutation && (block.type !== "passage_drag_drop" || payload.attemptQuestionId !== void 0 || !payload.bankAnswers || typeof payload.bankAnswers !== "object" || Array.isArray(payload.bankAnswers))) return fail4(400, "Danh s\xE1ch v\u1ECB tr\xED th\u1EBB t\u1EEB kh\xF4ng h\u1EE3p l\u1EC7.");
-  if (!bankMutation && (block.type === "passage_drag_drop" || question?.questionType !== "multiple_choice")) return fail4(400, "C\xE2u h\u1ECFi c\u1EA7n l\u01B0u theo \u0111\xFAng d\u1EA1ng b\xE0i.");
+  if (!block || !bankMutation && !question || payload.blockId !== void 0 && payload.blockId !== block.id) return fail5(400, "Nh\xF3m b\xE0i ho\u1EB7c c\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (bankMutation && (block.type !== "passage_drag_drop" || payload.attemptQuestionId !== void 0 || !payload.bankAnswers || typeof payload.bankAnswers !== "object" || Array.isArray(payload.bankAnswers))) return fail5(400, "Danh s\xE1ch v\u1ECB tr\xED th\u1EBB t\u1EEB kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (!bankMutation && (block.type === "passage_drag_drop" || question?.questionType !== "multiple_choice")) return fail5(400, "C\xE2u h\u1ECFi c\u1EA7n l\u01B0u theo \u0111\xFAng d\u1EA1ng b\xE0i.");
   const mutationHash = (0, import_node_crypto19.createHash)("sha256").update(JSON.stringify(bankMutation ? { blockId: block.id, bankAnswers: Object.entries(payload.bankAnswers).sort(([left], [right]) => left.localeCompare(right)) } : { blockId: block.id, attemptQuestionId: question.id, selectedOptionId: payload.selectedOptionId })).digest("hex");
   if (attempt.lastAnswerMutationId === payload.mutationId) {
-    if (attempt.lastAnswerMutationHash !== mutationHash) return fail4(409, "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho \u0111\xE1p \xE1n kh\xE1c.");
+    if (attempt.lastAnswerMutationHash !== mutationHash) return fail5(409, "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho \u0111\xE1p \xE1n kh\xE1c.");
     return { attempt, answer: question ? attempt.answers.find((answer2) => answer2.attemptQuestionId === question.id) : void 0, feedback: null };
   }
-  if (!Number.isSafeInteger(payload.answersRevision) || payload.answersRevision !== (attempt.answersRevision || 0)) return fail4(409, "\u0110\xE1p \xE1n \u0111\xE3 thay \u0111\u1ED5i \u1EDF l\u01B0\u1EE3t l\u01B0u kh\xE1c. H\xE3y t\u1EA3i l\u1EA1i \u0111\u1EC3 ti\u1EBFp t\u1EE5c.");
+  if (!Number.isSafeInteger(payload.answersRevision) || payload.answersRevision !== (attempt.answersRevision || 0)) return fail5(409, "\u0110\xE1p \xE1n \u0111\xE3 thay \u0111\u1ED5i \u1EDF l\u01B0\u1EE3t l\u01B0u kh\xE1c. H\xE3y t\u1EA3i l\u1EA1i \u0111\u1EC3 ti\u1EBFp t\u1EE5c.");
   let answers;
   let answer;
   let feedback = null;
@@ -25162,6 +25247,7 @@ function createGrammarAttemptService(options2) {
         displayPosition: index + 1,
         optionOrder: choices.map((choice2) => choice2.id),
         questionSnapshot: question.questionText,
+        ...safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {},
         explanationSnapshot: question.explanation,
         scoreSnapshot: question.score,
         optionsSnapshot: choices,
@@ -26566,83 +26652,83 @@ var CompetitionError = class extends Error {
     this.code = code;
   }
 };
-var fail5 = (message) => {
+var fail6 = (message) => {
   throw new CompetitionError(400, "INVALID_QUESTION", message);
 };
 function record3(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return fail5("C\u1EA7n m\u1ED9t \u0111\u1ED1i t\u01B0\u1EE3ng JSON.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail6("C\u1EA7n m\u1ED9t \u0111\u1ED1i t\u01B0\u1EE3ng JSON.");
   return value;
 }
 function text9(value, max = 2e4, required2 = false, field = "N\u1ED9i dung") {
   if (value === void 0 || value === null) value = "";
-  if (typeof value !== "string" && typeof value !== "number") return fail5(`${field} ph\u1EA3i l\xE0 ch\u1EEF ho\u1EB7c s\u1ED1.`);
+  if (typeof value !== "string" && typeof value !== "number") return fail6(`${field} ph\u1EA3i l\xE0 ch\u1EEF ho\u1EB7c s\u1ED1.`);
   const result = String(value).normalize("NFC").trim();
-  if (required2 && !result) return fail5(`${field} \u0111ang tr\u1ED1ng.`);
-  if (result.length > max) return fail5(`${field} v\u01B0\u1EE3t qu\xE1 ${max} k\xFD t\u1EF1.`);
-  if (/\u0000/.test(result)) return fail5(`${field} ch\u1EE9a k\xFD t\u1EF1 kh\xF4ng h\u1EE3p l\u1EC7.`);
+  if (required2 && !result) return fail6(`${field} \u0111ang tr\u1ED1ng.`);
+  if (result.length > max) return fail6(`${field} v\u01B0\u1EE3t qu\xE1 ${max} k\xFD t\u1EF1.`);
+  if (/\u0000/.test(result)) return fail6(`${field} ch\u1EE9a k\xFD t\u1EF1 kh\xF4ng h\u1EE3p l\u1EC7.`);
   return result;
 }
 function parseScope(value) {
   const row = record3(value);
-  if (!isSubject(row.subject)) return fail5("M\xF4n h\u1ECDc kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (!isSubject(row.subject)) return fail6("M\xF4n h\u1ECDc kh\xF4ng h\u1EE3p l\u1EC7.");
   const grade = Number(row.grade), level = row.level;
-  if (!Number.isInteger(grade) || grade < 1 || grade > 9) return fail5("L\u1EDBp ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 9.");
-  if (level !== "practice" && level !== "school" && level !== "district" && level !== "province" && level !== "national") return fail5("C\u1EA5p kh\xF4ng h\u1EE3p l\u1EC7.");
-  if (!levelsFor(row.subject).includes(level)) return fail5("C\u1EA5p n\xE0y kh\xF4ng h\u1ED7 tr\u1EE3 m\xF4n h\u1ECDc \u0111\xE3 ch\u1ECDn.");
+  if (!Number.isInteger(grade) || grade < 1 || grade > 9) return fail6("L\u1EDBp ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 9.");
+  if (level !== "practice" && level !== "school" && level !== "district" && level !== "province" && level !== "national") return fail6("C\u1EA5p kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (!levelsFor(row.subject).includes(level)) return fail6("C\u1EA5p n\xE0y kh\xF4ng h\u1ED7 tr\u1EE3 m\xF4n h\u1ECDc \u0111\xE3 ch\u1ECDn.");
   return { subject: row.subject, grade, level };
 }
 function parseQuestionFilters(value) {
   const row = record3(value), filters = {};
   if (row.subject !== void 0 && row.subject !== "") {
-    if (!isSubject(row.subject)) return fail5("M\xF4n h\u1ECDc kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (!isSubject(row.subject)) return fail6("M\xF4n h\u1ECDc kh\xF4ng h\u1EE3p l\u1EC7.");
     filters.subject = row.subject;
   }
   if (row.grade !== void 0 && row.grade !== "") {
     const grade = Number(text9(row.grade, 10, true));
-    if (!Number.isInteger(grade) || grade < 1 || grade > 9) return fail5("L\u1EDBp ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 9.");
+    if (!Number.isInteger(grade) || grade < 1 || grade > 9) return fail6("L\u1EDBp ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 9.");
     filters.grade = grade;
   }
   if (row.level !== void 0 && row.level !== "") {
     const level = text9(row.level, 20, true);
-    if (!Object.hasOwn(LEVEL_LABELS, level)) return fail5("C\u1EA5p kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (!Object.hasOwn(LEVEL_LABELS, level)) return fail6("C\u1EA5p kh\xF4ng h\u1EE3p l\u1EC7.");
     filters.level = level;
-    if (filters.subject && !levelsFor(filters.subject).includes(filters.level)) return fail5("C\u1EA5p n\xE0y kh\xF4ng h\u1ED7 tr\u1EE3 m\xF4n h\u1ECDc \u0111\xE3 ch\u1ECDn.");
+    if (filters.subject && !levelsFor(filters.subject).includes(filters.level)) return fail6("C\u1EA5p n\xE0y kh\xF4ng h\u1ED7 tr\u1EE3 m\xF4n h\u1ECDc \u0111\xE3 ch\u1ECDn.");
   }
   return filters;
 }
 function normalizeMedia(value) {
   if (value === void 0) return [];
-  if (!Array.isArray(value) || value.length > 4) return fail5("M\u1ED7i v\u1ECB tr\xED c\xF3 t\u1ED1i \u0111a 4 media.");
+  if (!Array.isArray(value) || value.length > 4) return fail6("M\u1ED7i v\u1ECB tr\xED c\xF3 t\u1ED1i \u0111a 4 media.");
   return value.map((item) => {
     const row = record3(item);
-    if (row.kind !== "image" && row.kind !== "audio") return fail5("Lo\u1EA1i media kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (row.kind !== "image" && row.kind !== "audio") return fail6("Lo\u1EA1i media kh\xF4ng h\u1EE3p l\u1EC7.");
     const url = text9(row.url, 2048, true);
-    if (!/^\/(?:listening-media|vocab-images|audio)\/[A-Za-z0-9._/-]+$/.test(url) || url.includes("..")) return fail5("Media ph\u1EA3i d\xF9ng d\u1ECBch v\u1EE5 l\u01B0u tr\u1EEF c\u1EE7a B.");
+    if (!/^\/(?:listening-media|vocab-images|audio)\/[A-Za-z0-9._/-]+$/.test(url) || url.includes("..")) return fail6("Media ph\u1EA3i d\xF9ng d\u1ECBch v\u1EE5 l\u01B0u tr\u1EEF c\u1EE7a B.");
     const rate = row.playbackRate === void 0 ? 1 : Number(row.playbackRate);
-    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) return fail5("T\u1ED1c \u0111\u1ED9 audio kh\xF4ng h\u1EE3p l\u1EC7.");
+    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) return fail6("T\u1ED1c \u0111\u1ED9 audio kh\xF4ng h\u1EE3p l\u1EC7.");
     return { kind: row.kind, url, ...row.assetId ? { assetId: text9(row.assetId, 160, true) } : {}, playbackRate: rate };
   });
 }
 function options(value, prefix = "option") {
   if (value === void 0) return [];
-  if (!Array.isArray(value) || value.length > 26) return fail5("Ph\u01B0\u01A1ng \xE1n ph\u1EA3i l\xE0 m\u1EA3ng, t\u1ED1i \u0111a 26.");
+  if (!Array.isArray(value) || value.length > 26) return fail6("Ph\u01B0\u01A1ng \xE1n ph\u1EA3i l\xE0 m\u1EA3ng, t\u1ED1i \u0111a 26.");
   return value.map((item, i) => {
     const row = typeof item === "string" || typeof item === "number" ? { text: item } : record3(item);
     const body = text9(row.text ?? row.content ?? "", 8e3).replace(/^[A-Z][.)]\s+/, "");
     const attached = normalizeMedia(row.media);
-    if (!body && !attached.length) return fail5(`Ph\u01B0\u01A1ng \xE1n ${i + 1} tr\u1ED1ng.`);
+    if (!body && !attached.length) return fail6(`Ph\u01B0\u01A1ng \xE1n ${i + 1} tr\u1ED1ng.`);
     return { id: `${prefix}-${i + 1}`, label: String.fromCharCode(65 + i), text: body, media: attached };
   });
 }
 function reference(value, opts) {
   const target = text9(value, 160, true);
   const match = opts.find((o) => o.id === target || o.label === target.toUpperCase() || o.text === target);
-  if (!match) return fail5("\u0110\xE1p \xE1n kh\xF4ng kh\u1EDBp ph\u01B0\u01A1ng \xE1n.");
+  if (!match) return fail6("\u0110\xE1p \xE1n kh\xF4ng kh\u1EDBp ph\u01B0\u01A1ng \xE1n.");
   return match.id;
 }
 function numeric(value, kind) {
   const result = text9(value, 120, true);
-  if (!(kind === "integer" ? /^[+-]?\d+$/ : /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/).test(result)) return fail5("\u0110\xE1p \xE1n s\u1ED1 kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (!(kind === "integer" ? /^[+-]?\d+$/ : /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/).test(result)) return fail6("\u0110\xE1p \xE1n s\u1ED1 kh\xF4ng h\u1EE3p l\u1EC7.");
   return result;
 }
 function normalizeQuestion5(value, scope) {
@@ -26654,48 +26740,48 @@ function normalizeQuestion5(value, scope) {
   let interaction = "text-entry";
   let pairs;
   if (kind === "single-choice") {
-    if (opts.length < 2) return fail5("Tr\u1EAFc nghi\u1EC7m c\u1EA7n \xEDt nh\u1EA5t 2 ph\u01B0\u01A1ng \xE1n.");
+    if (opts.length < 2) return fail6("Tr\u1EAFc nghi\u1EC7m c\u1EA7n \xEDt nh\u1EA5t 2 ph\u01B0\u01A1ng \xE1n.");
     answerSpec = { kind, correctOptionId: reference(spec?.correctOptionId ?? row.answer ?? row.correctAnswer, opts) };
     interaction = "choice";
   } else if (kind === "text") {
     const values = spec?.acceptedAnswers ?? row.acceptedAnswers ?? [row.answer ?? row.correctAnswer];
-    if (!Array.isArray(values) || !values.length || values.length > 20) return fail5("C\u1EA7n \u0111\xE1p \xE1n tr\u1EA3 l\u1EDDi ng\u1EAFn.");
+    if (!Array.isArray(values) || !values.length || values.length > 20) return fail6("C\u1EA7n \u0111\xE1p \xE1n tr\u1EA3 l\u1EDDi ng\u1EAFn.");
     answerSpec = { kind, acceptedAnswers: values.map((v) => text9(v, 2e3, true, "\u0110\xE1p \xE1n tr\u1EA3 l\u1EDDi ng\u1EAFn")), normalization: usesEnglishContent(scope.subject) ? { ...DEFAULT_ENGLISH_TEXT_NORMALIZATION } : { ...DEFAULT_VIETNAMESE_TEXT_NORMALIZATION } };
   } else if (kind === "integer") {
     answerSpec = { kind, value: numeric(spec?.value ?? row.answer, kind), allowLeadingPlus: true };
   } else if (kind === "decimal") {
     const tolerance = spec?.tolerance === void 0 ? void 0 : numeric(spec.tolerance, "decimal");
-    if (tolerance && Number(tolerance) < 0) return fail5("Sai s\u1ED1 kh\xF4ng \u0111\u01B0\u1EE3c \xE2m.");
+    if (tolerance && Number(tolerance) < 0) return fail6("Sai s\u1ED1 kh\xF4ng \u0111\u01B0\u1EE3c \xE2m.");
     answerSpec = { kind, value: numeric(spec?.value ?? row.answer, kind), acceptCommaDecimal: true, ...tolerance ? { tolerance } : {} };
   } else if (kind === "fraction") {
     const numerator = numeric(spec?.numerator, "integer"), denominator = numeric(spec?.denominator, "integer");
-    if (BigInt(denominator) === 0n) return fail5("M\u1EABu s\u1ED1 kh\xF4ng \u0111\u01B0\u1EE3c b\u1EB1ng 0.");
+    if (BigInt(denominator) === 0n) return fail6("M\u1EABu s\u1ED1 kh\xF4ng \u0111\u01B0\u1EE3c b\u1EB1ng 0.");
     answerSpec = { kind, numerator, denominator, acceptEquivalent: spec?.acceptEquivalent !== false };
   } else if (kind === "numeric-with-unit") {
-    if (!Array.isArray(spec?.acceptedUnits) || !spec.acceptedUnits.length || spec.acceptedUnits.length > 20) return fail5("C\u1EA7n \u0111\u01A1n v\u1ECB \u0111\u01B0\u1EE3c ch\u1EA5p nh\u1EADn.");
+    if (!Array.isArray(spec?.acceptedUnits) || !spec.acceptedUnits.length || spec.acceptedUnits.length > 20) return fail6("C\u1EA7n \u0111\u01A1n v\u1ECB \u0111\u01B0\u1EE3c ch\u1EA5p nh\u1EADn.");
     answerSpec = { kind, value: numeric(spec.value, "decimal"), acceptedUnits: spec.acceptedUnits.map((v) => text9(v, 60, true)) };
   } else if (kind === "ordering") {
-    if (opts.length < 2 || !Array.isArray(spec?.orderedTokenIds) || spec.orderedTokenIds.length !== opts.length) return fail5("S\u1EAFp x\u1EBFp c\u1EA7n \u0111\u1EE7 th\u1EE9 t\u1EF1 cho m\u1ECDi th\u1EBB.");
+    if (opts.length < 2 || !Array.isArray(spec?.orderedTokenIds) || spec.orderedTokenIds.length !== opts.length) return fail6("S\u1EAFp x\u1EBFp c\u1EA7n \u0111\u1EE7 th\u1EE9 t\u1EF1 cho m\u1ECDi th\u1EBB.");
     const ids = spec.orderedTokenIds.map((v) => reference(v, opts));
-    if (new Set(ids).size !== opts.length) return fail5("Th\u1EE9 t\u1EF1 ch\u1EE9a th\u1EBB tr\xF9ng.");
+    if (new Set(ids).size !== opts.length) return fail6("Th\u1EE9 t\u1EF1 ch\u1EE9a th\u1EBB tr\xF9ng.");
     answerSpec = { kind, orderedTokenIds: ids };
     interaction = "ordering";
   } else if (kind === "matching") {
     const pairRow = record3(row.pairs), left = options(pairRow.left, "left"), right = options(pairRow.right, "right");
-    if (left.length < 2 || left.length !== right.length) return fail5("N\u1ED1i c\u1EB7p c\u1EA7n hai c\u1ED9t c\xF9ng s\u1ED1 ph\u1EA7n t\u1EED.");
+    if (left.length < 2 || left.length !== right.length) return fail6("N\u1ED1i c\u1EB7p c\u1EA7n hai c\u1ED9t c\xF9ng s\u1ED1 ph\u1EA7n t\u1EED.");
     const matches = record3(spec?.correctPairMatches), entries = Object.entries(matches);
-    if (entries.length !== left.length) return fail5("Thi\u1EBFu \u0111\xE1p \xE1n n\u1ED1i c\u1EB7p.");
+    if (entries.length !== left.length) return fail6("Thi\u1EBFu \u0111\xE1p \xE1n n\u1ED1i c\u1EB7p.");
     const mapped = Object.fromEntries(entries.map(([l, r]) => [reference(l, left), reference(r, right)]));
-    if (new Set(Object.values(mapped)).size !== right.length || Object.keys(mapped).length !== left.length) return fail5("\u0110\xE1p \xE1n n\u1ED1i c\u1EB7p ph\u1EA3i m\u1ED9t-m\u1ED9t.");
+    if (new Set(Object.values(mapped)).size !== right.length || Object.keys(mapped).length !== left.length) return fail6("\u0110\xE1p \xE1n n\u1ED1i c\u1EB7p ph\u1EA3i m\u1ED9t-m\u1ED9t.");
     answerSpec = { kind, correctPairMatches: mapped };
     interaction = "matching";
     pairs = { left, right };
-  } else return fail5("D\u1EA1ng \u0111\xE1p \xE1n ch\u01B0a \u0111\u01B0\u1EE3c h\u1ED7 tr\u1EE3 \u1EDF lu\u1ED3ng \u0111\u1EA7u ti\xEAn.");
+  } else return fail6("D\u1EA1ng \u0111\xE1p \xE1n ch\u01B0a \u0111\u01B0\u1EE3c h\u1ED7 tr\u1EE3 \u1EDF lu\u1ED3ng \u0111\u1EA7u ti\xEAn.");
   const prompt = text9(content.prompt ?? row.question ?? row.text, 2e4, true);
   const difficulty = row.difficulty === void 0 ? 2 : Number(row.difficulty);
-  if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) return fail5("\u0110\u1ED9 kh\xF3 ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 5.");
+  if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) return fail6("\u0110\u1ED9 kh\xF3 ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 5.");
   const domain = text9(row.domain ?? "vocabulary", 80, true);
-  if (scope.subject === "english" && !["vocabulary", "grammar", "reading", "listening"].includes(domain)) return fail5("Nh\xF3m IOE kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (scope.subject === "english" && !["vocabulary", "grammar", "reading", "listening"].includes(domain)) return fail6("Nh\xF3m IOE kh\xF4ng h\u1EE3p l\u1EC7.");
   const feedback = splitTeacherFeedback(text9(row.explanation ?? (row.feedback ? record3(row.feedback).explanation : ""), 2e4, false, "Gi\u1EA3i th\xEDch"), text9(row.teacherNote, 5e3, false, "Ghi ch\xFA cho gi\xE1o vi\xEAn"));
   const teacherNote = text9(feedback.teacherNote, 5e3, false, "Ghi ch\xFA cho gi\xE1o vi\xEAn");
   return {
@@ -29746,6 +29832,7 @@ function grammarAttemptToActivity(attempt, set = {}) {
         questionIndex: index,
         wordId: question.questionId,
         questionText: question.questionSnapshot,
+        imageSnapshot: safeGrammarImage(question.imageSnapshot),
         selectedAnswer: userAnswer,
         userAnswer,
         correctAnswer,
@@ -30849,6 +30936,7 @@ var grammarLibraryService = createGrammarLibraryService({
   getVisibility: getGrammarVisibility,
   sanitizeForStudent: sanitizeGrammarSetForStudent,
   normalizeForSave: normalizeGrammarSetForSave,
+  resolveImages: (set, actor, source) => resolveGrammarQuestionImages(adminDb, set, actor, source),
   makeId: makeId8,
   enrichStudentNames,
   logAudit: logAuditAction
@@ -31753,6 +31841,7 @@ function buildPreparedGrammarAttempt(set, actor, payload, clientRunId, runSecret
       displayPosition: index + 1,
       optionOrder: options2.map((option) => option.id),
       questionSnapshot: question.questionText,
+      ...safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {},
       explanationSnapshot: question.explanation,
       scoreSnapshot: question.score,
       optionsSnapshot: options2,
@@ -31894,6 +31983,7 @@ function normalizeGrammarQuestion(question, index, fallbackType = "multiple_choi
     id: questionId,
     questionType,
     questionText: safeText2(question.questionText || question.question, 4e3),
+    ...question.image !== void 0 ? { image: parseGrammarImage(question.image) } : {},
     options: options2,
     explanation: safeText2(question.explanation, 6e3),
     score: Math.max(1, Number(question.score || 1)),
@@ -32035,6 +32125,7 @@ function sanitizeGrammarSetForStudent(set) {
       ...set.displayMode === "mixed" ? { blockId: question.blockId } : {},
       questionType: getGrammarQuestionType(question.questionType, getGrammarQuestionType(set.questionType)),
       questionText: question.questionText,
+      ...safeGrammarImage(question.image) ? { image: safeGrammarImage(question.image) } : {},
       options: (question.options || []).map((option) => ({
         id: option.id,
         text: option.text,
@@ -32062,6 +32153,7 @@ function sanitizeAttemptForStudent(attempt, includeReview = false, attemptToken 
         questionType: getGrammarQuestionType(question.questionType),
         displayPosition: question.displayPosition,
         questionSnapshot: question.questionSnapshot,
+        ...safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {},
         scoreSnapshot: question.scoreSnapshot,
         optionsSnapshot: Array.isArray(question.optionsSnapshot) ? question.optionsSnapshot.map((option) => ({
           id: option.id,

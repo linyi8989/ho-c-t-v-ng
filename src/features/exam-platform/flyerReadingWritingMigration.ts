@@ -9,6 +9,7 @@ import { EXAM_CONTENT_SCHEMA_VERSION } from './types';
 
 /** Default rows for a newly-created paper. Imported papers keep their printed count. */
 export const FLYER_READING_WRITING_DEFAULT_COUNTS = [10, 7, 5, 6, 7, 10, 5] as const;
+export const FLYER_READING_PART5_PASSAGE_MAX_LENGTH = 20_000;
 export const FLYER_READING_WRITING_VARIANTS = [
   'inline-definitions',
   'yes-no',
@@ -21,6 +22,19 @@ export const FLYER_READING_WRITING_VARIANTS = [
 
 const makeId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const normalized = (value: unknown) => String(value ?? '').trim().normalize('NFKC').toLocaleLowerCase('en');
+
+/** Optional public source text; released image-only Part 5 content stays valid. */
+export function parseFlyerReadingPart5Passage(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw new Error('Flyers Reading & Writing Part 5: passage phải là văn bản.');
+  if (value.length > FLYER_READING_PART5_PASSAGE_MAX_LENGTH) {
+    throw new Error(`Flyers Reading & Writing Part 5: passage không được vượt quá ${FLYER_READING_PART5_PASSAGE_MAX_LENGTH} ký tự.`);
+  }
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new Error('Flyers Reading & Writing Part 5: passage chứa ký tự điều khiển không hợp lệ.');
+  }
+  return value.trim() || undefined;
+}
 
 function descriptor(part: number): ExamInteractionDescriptor {
   if (part === 2) return { family: 'choice', subtype: 'single', variant: 'yes-no', schemaVersion: 1, importReadiness: 'needs-assets' };
@@ -130,7 +144,13 @@ function normalizePart(part: ExamPartContent, partNumber: number, startNumber: n
     next.passage = next.passage || Array.from({ length: gapCount }, (_, index) => `[[${index + 1}]]`).join(' ');
   }
   if (partNumber === 5) {
-    delete next.passage;
+    // Preserve editor newlines and malformed saved values for publish validation.
+    const story = Object.hasOwn(part, 'passage') ? part.passage : unit?.passage;
+    if (story !== undefined) next.passage = story;
+    else delete next.passage;
+    if (typeof story === 'string' && story.trim()) {
+      next.interaction = { ...descriptor(partNumber), importReadiness: 'content-ready' };
+    }
   }
   if (partNumber === 6) {
     delete next.passage;

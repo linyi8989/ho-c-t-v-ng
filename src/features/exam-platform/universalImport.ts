@@ -15,7 +15,7 @@ import type {
 import { EXAM_CONTENT_SCHEMA_VERSION } from './types';
 import { STARTER_BASIC_COLOURS } from './starterImport';
 import { FLYER_NAME_REGION_HEIGHT, FLYER_NAME_REGION_WIDTH } from './flyerListeningMigration';
-import { normalizeFixedFlyerReadingWritingContent } from './flyerReadingWritingMigration';
+import { normalizeFixedFlyerReadingWritingContent, parseFlyerReadingPart5Passage } from './flyerReadingWritingMigration';
 import { normalizeFixedKetReadingWritingContent } from './ketReadingWritingMigration';
 import { isFixedKetListeningContent, normalizeFixedKetListeningContent } from './ketListeningMigration';
 import { isFixedPetReadingContent, normalizeFixedPetReadingContent, parsePetReadingPart3Passage } from './petReadingMigration';
@@ -433,8 +433,9 @@ function buildPart(partValue: unknown, partIndex: number, current: ExamPartConte
   if (rawBlocks.length > MAX_BLOCKS_PER_PART) throw new Error(`Part ${partNumber} vượt quá ${MAX_BLOCKS_PER_PART} block.`);
   const fceReadingPart3 = readingContent && isFixedFceReadingContent(readingContent) && partNumber === 3;
   const petReadingPart3 = readingContent && isFixedPetReadingContent(readingContent) && partNumber === 3;
-  if (fceReadingPart3 || petReadingPart3) {
-    const parsePassage = petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
+  const flyerReadingPart5 = readingContent?.moduleId === 'flyer' && readingContent.paperId === 'reading-writing' && partNumber === 5;
+  if (fceReadingPart3 || petReadingPart3 || flyerReadingPart5) {
+    const parsePassage = flyerReadingPart5 ? parseFlyerReadingPart5Passage : petReadingPart3 ? parsePetReadingPart3Passage : parseFceReadingPart3Passage;
     parsePassage(source.passage);
     rawBlocks.forEach((value: unknown) => {
       const block = row(value);
@@ -443,7 +444,7 @@ function buildPart(partValue: unknown, partIndex: number, current: ExamPartConte
     });
   }
   const warnings: string[] = [];
-  if (petReadingPart3 && Array.isArray(source.warnings)) {
+  if ((petReadingPart3 || flyerReadingPart5) && Array.isArray(source.warnings)) {
     for (const warning of source.warnings.slice(0, 20)) {
       if (typeof warning === 'string' && warning.trim()) warnings.push(cleanText(warning, 1_000));
     }

@@ -146,6 +146,8 @@ import { normalizeReadingTtsInput } from "./src/server/tts/readingInput.js";
 import { createTtsRouter } from "./src/server/tts/router.js";
 import { createGrammarLibraryRepository } from "./src/server/grammar/repository.js";
 import { createGrammarLibraryService } from "./src/server/grammar/service.js";
+import { resolveGrammarQuestionImages } from "./src/server/grammar/images.js";
+import { parseGrammarImage, safeGrammarImage } from "./src/lib/grammarImages.js";
 import { createGrammarLibraryRouter } from "./src/server/grammar/router.js";
 import { createGrammarAttemptRepository } from "./src/server/grammar-attempts/repository.js";
 import { createGrammarAttemptService } from "./src/server/grammar-attempts/service.js";
@@ -1452,6 +1454,7 @@ function grammarAttemptToActivity(attempt: any, set: any = {}) {
         questionIndex: index,
         wordId: question.questionId,
         questionText: question.questionSnapshot,
+        imageSnapshot: safeGrammarImage(question.imageSnapshot),
         selectedAnswer: userAnswer,
         userAnswer,
         correctAnswer,
@@ -2814,6 +2817,7 @@ const grammarLibraryService = createGrammarLibraryService({
   getVisibility: getGrammarVisibility,
   sanitizeForStudent: sanitizeGrammarSetForStudent,
   normalizeForSave: normalizeGrammarSetForSave,
+  resolveImages: (set, actor, source) => resolveGrammarQuestionImages(adminDb, set, actor, source),
   makeId,
   enrichStudentNames,
   logAudit: logAuditAction,
@@ -3837,6 +3841,7 @@ function buildPreparedGrammarAttempt(set: any, actor: any, payload: any, clientR
       displayPosition: index + 1,
       optionOrder: options.map((option: any) => option.id),
       questionSnapshot: question.questionText,
+      ...(safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {}),
       explanationSnapshot: question.explanation,
       scoreSnapshot: question.score,
       optionsSnapshot: options,
@@ -4000,6 +4005,7 @@ function normalizeGrammarQuestion(question: any, index: number, fallbackType: Gr
     id: questionId,
     questionType,
     questionText: safeText(question.questionText || question.question, 4000),
+    ...(question.image !== undefined ? { image: parseGrammarImage(question.image) } : {}),
     options,
     explanation: safeText(question.explanation, 6000),
     score: Math.max(1, Number(question.score || 1)),
@@ -4153,6 +4159,7 @@ function sanitizeGrammarSetForStudent(set: any) {
       ...(set.displayMode === "mixed" ? { blockId: question.blockId } : {}),
       questionType: getGrammarQuestionType(question.questionType, getGrammarQuestionType(set.questionType)),
       questionText: question.questionText,
+      ...(safeGrammarImage(question.image) ? { image: safeGrammarImage(question.image) } : {}),
       options: (question.options || []).map((option: any) => ({
         id: option.id,
         text: option.text,
@@ -4178,6 +4185,7 @@ function sanitizeAttemptForStudent(attempt: any, includeReview = false, attemptT
         questionType: getGrammarQuestionType(question.questionType),
         displayPosition: question.displayPosition,
         questionSnapshot: question.questionSnapshot,
+        ...(safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {}),
         scoreSnapshot: question.scoreSnapshot,
         optionsSnapshot: Array.isArray(question.optionsSnapshot)
           ? question.optionsSnapshot.map((option: any) => ({

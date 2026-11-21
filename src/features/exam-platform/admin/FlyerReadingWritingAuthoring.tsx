@@ -4,6 +4,7 @@ import type { ListeningAsset, ListeningAssetKind } from '../../listening/types';
 import { examPartUnits, replaceExamPartUnit } from '../examStructure';
 import type { ExamDisplayExample, ExamOption, ExamPartContent, ExamQuestion } from '../types';
 import { FlyerPart3Editor } from './FlyerListeningAuthoring';
+import { FLYER_READING_PART5_PASSAGE_MAX_LENGTH } from '../flyerReadingWritingMigration';
 
 interface Props {
   token: string;
@@ -153,9 +154,12 @@ function StoryCompletionEditor({ unit, assets, token, onAssets, onChange }: Omit
   const updateQuestion = (index: number, question: ExamQuestion) => onChange({ ...unit, questions: unit.questions.map((item, itemIndex) => itemIndex === index ? question : item) });
   return <div className="space-y-4">
     <CountControls count={unit.questions.length} onAdd={() => onChange({ ...unit, questions: [...unit.questions, shortQuestion(unit, 4)] })} onRemove={() => onChange({ ...unit, questions: unit.questions.slice(0, -1) })} />
-    <ImagePicker label="Ảnh đầy đủ của Part 5 hiển thị bên trái cho học sinh" value={unit.imageAssetId} assets={assets} token={token} onAssets={onAssets} onChange={asset => onChange({ ...unit, imageAssetId: asset?.id, imageUrl: asset?.url })} />
+    <ImagePicker label="Ảnh Part 5 hiển thị phía trên bài đọc" optional value={unit.imageAssetId} assets={assets} token={token} onAssets={onAssets} onChange={asset => onChange({ ...unit, imageAssetId: asset?.id, imageUrl: asset?.url })} />
+    <label className="block text-xs font-black text-slate-700">Nội dung bài đọc từ đề gốc
+      <textarea value={typeof unit.passage === 'string' ? unit.passage : ''} onChange={event => onChange({ ...unit, passage: event.target.value })} maxLength={FLYER_READING_PART5_PASSAGE_MAX_LENGTH} rows={12} className={`mt-1 ${fieldClass}`} aria-describedby="flyer-part5-passage-help" />
+    </label>
+    <p id="flyer-part5-passage-help" className="text-xs font-semibold leading-5 text-slate-600">Giữ nguyên tiêu đề và các đoạn truyện trong PDF nguồn. Văn bản từ ChatGPT JSON được điền vào đây để kiểm tra, chỉnh sửa và hiển thị ngay dưới ảnh bên trái; câu hỏi nằm bên phải. Tối đa 20.000 ký tự.</p>
     <ExamplesEditor examples={unit.examples || []} count={2} onChange={examples => onChange({ ...unit, examples })} />
-    <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-600">Nội dung truyện và câu hỏi đã nằm trong ảnh bên trái; hệ thống không dựng lại đoạn truyện cho học sinh.</p>
     <div className="grid gap-3 md:grid-cols-2">{unit.questions.map((question, index) => <article key={question.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><label className="text-xs font-black text-slate-700">Câu hoàn thành {index + 1}<textarea value={question.prompt} onChange={event => updateQuestion(index, { ...question, prompt: event.target.value })} className={`mt-1 min-h-20 ${fieldClass}`} /></label><div className="mt-3"><AnswerField question={question} maxWords={4} onChange={next => updateQuestion(index, next)} /></div></article>)}</div>
   </div>;
 }

@@ -3,6 +3,7 @@ import type React from 'react';
 import { grammarOptionLabel, grammarPassageSegments, type GrammarPassagePresentation } from '../../lib/grammarPassages';
 import { placeSingleUseAnswer, removeSingleUseAnswer } from '../../features/listening/student/listeningAnswerMoves';
 import './GrammarPassage.css';
+import GrammarQuestionImage from './GrammarQuestionImage';
 
 export interface PassageFeedback { isCorrect: boolean; correctOptionId?: string; explanation?: string; scoreAwarded?: number }
 interface Props {
@@ -79,6 +80,7 @@ export default function GrammarPassageView({ attempt, selected, onChoice, onBank
         const correctId = review ? question.correctOptionId : savedFeedback?.correctOptionId;
         return <fieldset key={question.id} className="grammar-reading-question">
           <legend><span>{(questionNumberOffset || 0) + index + 1}.</span> {question.questionSnapshot}</legend>
+          <GrammarQuestionImage image={question.imageSnapshot} />
           <div className="grammar-reading-options">{question.optionsSnapshot.map((option, optionIndex) => {
             const isSelected = selected[question.id] === option.id;
             const state = correctId === option.id ? 'correct' : isSelected && correctId ? 'incorrect' : isSelected ? 'selected' : 'idle';

@@ -1,4 +1,5 @@
 import { grammarDisplayMode } from '../../lib/grammarPassages';
+import { safeGrammarImage } from '../../lib/grammarImages';
 import { grammarReviewEnabled, passageAttemptSnapshot, updateBankAnswers } from '../grammar/passageExercises';
 import { mixedAttemptSnapshot, updateMixedAnswers } from '../grammar/mixedExercises';
 
@@ -244,6 +245,7 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
         displayPosition: index + 1,
         optionOrder: choices.map((choice: any) => choice.id),
         questionSnapshot: question.questionText,
+        ...(safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {}),
         explanationSnapshot: question.explanation,
         scoreSnapshot: question.score,
         optionsSnapshot: choices,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { GrammarBlock, GrammarBlockType, GrammarQuestion } from '../../../types';
 import { cloneGrammarBlock, grammarMixedPreview } from '../../../lib/grammarBlocks';
 import { grammarOptionLabel } from '../../../lib/grammarPassages';
@@ -8,6 +8,7 @@ interface Props {
   blocks: GrammarBlock[];
   questions: GrammarQuestion[];
   onChange: (blocks: GrammarBlock[], questions: GrammarQuestion[]) => void;
+  renderImageEditor?: (question: GrammarQuestion) => ReactNode;
 }
 
 const blockLabels: Record<GrammarBlockType, string> = {
@@ -27,7 +28,7 @@ function move<T>(values: T[], index: number, offset: number) {
   return next;
 }
 
-export default function GrammarMixedEditor({ blocks, questions, onChange }: Props) {
+export default function GrammarMixedEditor({ blocks, questions, onChange, renderImageEditor }: Props) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [trialAnswers, setTrialAnswers] = useState<Record<string, string>>({});
   const byId = new Map(questions.map(question => [question.id, question]));
@@ -129,6 +130,7 @@ export default function GrammarMixedEditor({ blocks, questions, onChange }: Prop
               patchBlock(block.id, { passage: (block.passage || '').replace(`[[${question.blankNumber}]]`, `[[${blankNumber}]]`) }, questions.map(item => item.id === question.id ? { ...item, blankNumber, questionText: `Ô trống ${blankNumber}` } : item));
             }} /></label><label className="min-w-0 flex-1 text-sm font-bold text-gray-900">Đáp án đúng<select className={`${field} mt-2`} value={question.correctOptionId} onChange={event => patchQuestion(question.id, { correctOptionId: event.target.value })}><option value="">Chọn thẻ từ</option>{bank.map((token, index) => <option key={token.id} value={token.id}>{token.text || '(thẻ trống)'} · thẻ {index + 1}</option>)}</select></label></div> : <>
               <label className="block text-sm font-bold text-gray-900">Nội dung câu hỏi<textarea className={`${field} mt-2`} value={question.questionText} onChange={event => patchQuestion(question.id, { questionText: event.target.value })} /></label>
+              {block.type === 'multiple_choice' && renderImageEditor?.(question)}
               <div className="space-y-2">{question.options.map((option, optionIndex) => <div key={option.id} className="flex min-w-0 items-start gap-2"><label className="flex shrink-0 items-center gap-1 py-3 text-sm font-bold text-gray-900"><input type="radio" name={`grammar-correct-${question.id}`} aria-label={`Chọn ${grammarOptionLabel(optionIndex)} là đáp án đúng câu ${number}`} checked={question.correctOptionId === option.id} onChange={() => patchQuestion(question.id, { correctOptionId: option.id })} />{grammarOptionLabel(optionIndex)}.</label><input className={field} aria-label={`Lựa chọn ${grammarOptionLabel(optionIndex)} câu ${number}`} value={option.text} onChange={event => patchQuestion(question.id, { options: question.options.map(item => item.id === option.id ? { ...item, text: event.target.value } : item) })} /><button type="button" className={control} aria-label={`Xóa lựa chọn ${grammarOptionLabel(optionIndex)} câu ${number}`} onClick={() => patchQuestion(question.id, { options: question.options.filter(item => item.id !== option.id), ...(question.correctOptionId === option.id ? { correctOptionId: '' } : {}) })}>Xóa</button></div>)}</div>
               <button type="button" className={control} onClick={() => patchQuestion(question.id, { options: [...question.options, { id: makeId('grammar-option'), text: '', originalPosition: question.options.length + 1 }] })}>Thêm lựa chọn</button>
             </>}
