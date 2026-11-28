@@ -79,6 +79,19 @@
 .competition-draft-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 #ioe-violympic-admin .competition-teacher-note { margin-top: 12px; padding: 12px; border-left: 4px solid #f4bf55; border-radius: 10px; background: #fff9eb; }
 .competition-editor-option { display: grid; grid-template-columns: 30px 1fr auto; align-items: start; gap: 8px; margin: 8px 0; }
+#competition-zip-import { min-width: 0; }
+#competition-zip-import pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; margin: 12px 0; padding: 12px; border-radius: 8px; background: #eff6ff; color: #172554; }
+#competition-zip-import code { overflow-wrap: anywhere; }
+#competition-zip-import summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+#competition-zip-import summary:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+#competition-zip-import .competition-zip-matches { list-style: none; margin: 12px 0; padding: 0; }
+#competition-zip-import [data-zip-match] { display: grid; grid-template-columns: minmax(0,1fr) 150px; gap: 12px; padding: 12px 0; border-top: 1px solid #cbd5e1; }
+#competition-zip-import [data-zip-match] img { max-width: 100%; width: auto; max-height: 150px; height: auto; object-fit: contain; justify-self: center; }
+#competition-zip-import .competition-zip-prompt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#ioe-violympic-admin #competition-zip-import button { min-height: 44px; }
+#admin-dashboard-container #ioe-violympic-admin #competition-zip-import [data-zip-apply]:not(:disabled) { color: #fff !important; background: #1d4ed8 !important; border-color: #1d4ed8 !important; }
+#admin-dashboard-container #ioe-violympic-admin #competition-zip-import [data-zip-apply]:not(:disabled):hover { background: #1e40af !important; }
+@media (max-width:600px) { #competition-zip-import [data-zip-match] { grid-template-columns: minmax(0,1fr); } }
 .competition-root [data-library-row-actions] button, .competition-root [data-library-row-actions] a { min-height: 32px; font-size: .75rem; }
 .competition-player-header { position: sticky; top: 0; z-index: 10; background: #ffffff; padding: 14px; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 2px 6px #1725541a; }
 .competition-question-nav { display: flex; flex-wrap: wrap; gap: 5px; max-height: 160px; overflow-y: auto; padding: 4px; }

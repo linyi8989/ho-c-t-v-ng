@@ -392,6 +392,9 @@ test('actual HTTP module protects staff/private routes and supports larger JSON 
     }
     for (const suffix of ['?subject=bad', '?grade=0', '?grade=3&grade=4', '?level=__proto__', '?subject=math&level=practice', '?page=0']) assert.equal((await call('/admin/questions' + suffix, staff.id)).status, 400);
     assert.equal((await call('/admin/questions', staff.id, 'POST', { requestId: 'missing-scope-regression', questions: [fixture(90)] })).status, 400);
+    const pendingImage = await call('/admin/questions', staff.id, 'POST', { ...mathScope, requestId: 'zip-unresolved-image-fixture', questions: [{ ...fixture(90), imageFiles: ['images/cau090.png'] }] });
+    assert.equal(pendingImage.status, 422);
+    assert.match((await pendingImage.json()).error, /ZIP/);
     assert.equal((await call('/admin/inventory', 'student-fixture')).status, 403);
     assert.equal((await call('/admin/overview')).status, 401); assert.equal((await call('/admin/results-page', 'student-fixture')).status, 403);
     const report: OverviewReport = await (await call('/admin/overview', staff.id)).json(); assert.equal(report.subjects['math-english'].questions, 30); assert.equal(report.subjects['math-english'].completed, 201);

@@ -17,6 +17,9 @@ import GrammarPassageRun from './GrammarPassageRun';
 import GrammarPassageView from './GrammarPassageView';
 import GrammarMixedView from './GrammarMixedView';
 import GrammarQuestionImage from './GrammarQuestionImage';
+import GrammarSentenceBuilder from './GrammarSentenceBuilder';
+import { grammarSentenceOrder, grammarSentenceText, grammarSentenceTokens } from '../../lib/grammarRearrange';
+import { createSentenceAutosave, type SentenceAutosave, type SentenceAutosaveState } from '../../lib/grammarSentenceAutosave';
 import './GrammarLearningTheme.css';
 
 interface GrammarLearningAreaProps {
@@ -99,6 +102,14 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
+  const [sentenceOrders, setSentenceOrders] = useState<Record<string, string[]>>({});
+  const [sentenceSave, setSentenceSave] = useState<SentenceAutosaveState>({ pending: 0, saving: false, error: '' });
+  const [sentenceNavigating, setSentenceNavigating] = useState(false);
+  const activeAttemptRef = useRef<GrammarAttempt | null>(null);
+  activeAttemptRef.current = attempt;
+  const sentenceSaver = useRef<SentenceAutosave | null>(null), sentenceNavigation = useRef(false), mounted = useRef(true);
+  const sentenceSender = useRef<(id: string, text: string) => Promise<void>>(async () => {});
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; sentenceSaver.current?.dispose(); }; }, []);
   const [feedbackByQuestion, setFeedbackByQuestion] = useState<Record<string, GrammarQuestionFeedback>>({});
   const [savingQuestionIds, setSavingQuestionIds] = useState<Record<string, boolean>>({});
   const answerRequestsRef = useRef(new Set<string>());
@@ -332,9 +343,15 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
       if (grammarDisplayMode(data.displayMode) !== 'standard' && LAZY_SESSION_V3_ENABLED) storeGrammarPassageRun(user?.id || guestId, grammarSet.id, { run, grammarSetVersion: data.grammarSetVersion || '' });
       if (data.status === 'completed') { setReview(data); setAttempt(null); storeGrammarPassageRun(user?.id || guestId, grammarSet.id, null); return; }
       setAttempt(data);
+      activeAttemptRef.current = data;
+      sentenceSaver.current?.dispose();
+      sentenceSaver.current = createSentenceAutosave((id, text) => sentenceSender.current(id, text), state => { if (mounted.current) setSentenceSave(state); },
+        Object.fromEntries((data.questions || []).filter((question: { rewriteInput?: string }) => question.rewriteInput === 'rearrange').map((question: { id: string }) => [question.id, (data.answers || []).find((answer: { attemptQuestionId: string }) => answer.attemptQuestionId === question.id)?.textAnswer || ''])));
+      setSentenceSave({ pending: 0, saving: false, error: '' });
       setCurrentIndex(0);
       setSelectedOptions({});
-      setTextAnswers({});
+      setTextAnswers(Object.fromEntries((data.answers || []).filter((answer: { textAnswer?: string }) => typeof answer.textAnswer === 'string').map((answer: { attemptQuestionId: string; textAnswer: string }) => [answer.attemptQuestionId, answer.textAnswer])));
+      setSentenceOrders({});
       setFeedbackByQuestion({});
       setSavingQuestionIds({});
       answerRequestsRef.current.clear();
@@ -399,6 +416,33 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
     return data;
   };
 
+  const saveSentenceAnswer = async (questionId: string, textAnswer: string) => {
+    const active = activeAttemptRef.current;
+    if (!active || active.status === 'completed') throw new Error('Lượt làm bài đã đóng.');
+    const prepared = LAZY_SESSION_V3_ENABLED && active.status === 'prepared', run = clientRunRef.current;
+    const attemptToken = active.attemptToken || getStoredAttemptToken(active.id) || run.runSecret;
+    const response = await grammarFetch(prepared ? `/api/grammar-sets/${active.grammarSetId}/attempts/activate` : `/api/grammar-attempts/${active.id}/answers`, {
+      method: 'POST', body: JSON.stringify({ attemptQuestionId: questionId, textAnswer, sentenceDraft: true, guestId, studentName: studentName.trim(), shareToken: accessToken, attemptToken,
+        ...(prepared ? { ...run, grammarSetVersion: active.grammarSetVersion } : {}) }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Không lưu được thứ tự thẻ.');
+    if (!data.attempt || data.attempt.id !== active.id) throw new Error('Phản hồi lưu câu sắp xếp không hợp lệ.');
+    if (!mounted.current || activeAttemptRef.current?.id !== active.id) return;
+    const updated = { ...data.attempt, attemptToken: data.attempt.attemptToken || attemptToken } as GrammarAttempt;
+    activeAttemptRef.current = updated; storeAttemptToken(updated.id, updated.attemptToken); setAttempt(updated);
+    // Never replace the current tile order/text with an older autosave response.
+  };
+  sentenceSender.current = saveSentenceAnswer;
+
+  const leaveSentence = async (action: () => void) => {
+    if (sentenceNavigation.current) return;
+    sentenceNavigation.current = true; setSentenceNavigating(true);
+    try { await sentenceSaver.current?.flush(); action(); }
+    catch { /* The latest frame is retained and the autosave error/retry is shown below. */ }
+    finally { sentenceNavigation.current = false; if (mounted.current) setSentenceNavigating(false); }
+  };
+
   const answerQuestion = async (attemptQuestionId: string, selectedOptionId: string) => {
     if (!attempt) return;
     if (feedbackByQuestion[attemptQuestionId] || answerRequestsRef.current.has(attemptQuestionId)) return;
@@ -442,7 +486,7 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
     if (!attempt) return;
     if (feedbackByQuestion[attemptQuestionId] || answerRequestsRef.current.has(attemptQuestionId)) return;
 
-    const textAnswer = (textAnswers[attemptQuestionId] || '').trim();
+    const textAnswer = (textAnswers[attemptQuestionId] ?? attempt.answers.find(answer => answer.attemptQuestionId === attemptQuestionId)?.textAnswer ?? '').trim();
     if (!textAnswer) {
       setError('Vui lòng nhập câu trả lời.');
       return;
@@ -470,31 +514,33 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
   };
 
   const submitAttempt = async () => {
-    if (!attempt) return;
-    if (attempt.status === 'prepared') {
-      setError('Vui lòng trả lời ít nhất một câu trước khi nộp bài.');
-      return;
-    }
+    if (!attempt || sentenceNavigation.current) return;
+    sentenceNavigation.current = true;
     setLoading(true);
     setError('');
     try {
-      const res = await grammarFetch(`/api/grammar-attempts/${attempt.id}/submit`, {
+      await sentenceSaver.current?.flush();
+      const active = activeAttemptRef.current;
+      if (!active || active.status === 'prepared') throw new Error('Vui lòng trả lời ít nhất một câu trước khi nộp bài.');
+      const res = await grammarFetch(`/api/grammar-attempts/${active.id}/submit`, {
         method: 'POST',
         body: JSON.stringify({
           guestId,
           studentName: studentName.trim(),
           shareToken: accessToken,
-          attemptToken: attempt.attemptToken || getStoredAttemptToken(attempt.id)
+          attemptToken: active.attemptToken || getStoredAttemptToken(active.id)
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Không nộp được bài.');
+      sentenceSaver.current?.dispose(); activeAttemptRef.current = null;
       setAttempt(null);
       setReview(data);
       await loadAttempts(true);
     } catch (err: any) {
       setError(err.message);
     } finally {
+      sentenceNavigation.current = false;
       setLoading(false);
     }
   };
@@ -525,12 +571,16 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
   const currentQuestionHasSavedAnswer = Boolean(
     currentQuestion && attempt?.answers.some(answer => answer.attemptQuestionId === currentQuestion.id)
   );
+  const currentTextAnswer = currentQuestion ? textAnswers[currentQuestion.id] ?? attempt?.answers.find(answer => answer.attemptQuestionId === currentQuestion.id)?.textAnswer ?? '' : '';
+  const sentenceTokens = currentQuestionIsRewrite && currentQuestion?.rewriteInput === 'rearrange' ? grammarSentenceTokens(currentQuestion.questionSnapshot) : null;
+  const sentenceOrder = sentenceTokens && currentQuestion ? sentenceOrders[currentQuestion.id] ?? grammarSentenceOrder(sentenceTokens, currentTextAnswer) : null;
+  const currentQuestionIsRearrange = Boolean(sentenceTokens && sentenceOrder);
 
   return (
     <div id="grammar-learning-root" className="min-h-screen bg-gray-50 text-gray-900">
       <header className="grammar-header sticky top-0 z-20 bg-white border-b border-gray-200">
         <div className="grammar-header-inner max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <button id="grammar-back-btn" onClick={onBack} className="grammar-button grammar-button-secondary">
+          <button id="grammar-back-btn" disabled={sentenceNavigating || loading && Boolean(attempt)} onClick={() => void leaveSentence(onBack)} className="grammar-button grammar-button-secondary">
             <ArrowLeft size={20} aria-hidden="true" />
             Thoát ra
           </button>
@@ -632,16 +682,23 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                 Đã trả lời {answeredCount}/{attempt.questions.length}
               </span>
             </div>
-            <div className="grammar-question rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center">
+            {currentQuestionIsRearrange ? <GrammarSentenceBuilder key={`${attempt.id}:${currentQuestion.id}`} tokens={sentenceTokens!} order={sentenceOrder!}
+              onChange={order => {
+                if (sentenceNavigation.current || loading) return;
+                const text = grammarSentenceText(sentenceTokens!, order);
+                setError('');
+                setSentenceOrders(previous => ({ ...previous, [currentQuestion.id]: order })); setTextAnswers(previous => ({ ...previous, [currentQuestion.id]: text }));
+                sentenceSaver.current?.change(currentQuestion.id, text);
+              }} disabled={sentenceNavigating || loading} image={currentQuestion.imageSnapshot} /> : <div className="grammar-question rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center">
               <p className="text-xl font-black text-gray-900">{currentQuestion.questionSnapshot}</p>
               <GrammarQuestionImage image={currentQuestion.imageSnapshot} />
-            </div>
-            {currentQuestionIsRewrite ? (
+            </div>}
+            {currentQuestionIsRewrite ? !currentQuestionIsRearrange && (
               <div className="grammar-rewrite space-y-3">
                 <label htmlFor="grammar-answer-input" className="grammar-answer-label">Câu trả lời của em</label>
                 <textarea
                   id="grammar-answer-input"
-                  value={textAnswers[currentQuestion.id] || ''}
+                  value={currentTextAnswer}
                   onChange={event => setTextAnswers(prev => ({ ...prev, [currentQuestion.id]: event.target.value }))}
                   disabled={currentQuestionIsSaving || Boolean(currentQuestionFeedback)}
                   className="min-h-36 w-full rounded-2xl border-2 border-blue-200 bg-white p-4 text-base font-bold text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-gray-50"
@@ -653,7 +710,7 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                 />
                 <button
                   onClick={() => answerRewriteQuestion(currentQuestion.id)}
-                  disabled={currentQuestionIsSaving || Boolean(currentQuestionFeedback) || !(textAnswers[currentQuestion.id] || '').trim()}
+                  disabled={currentQuestionIsSaving || Boolean(currentQuestionFeedback) || !currentTextAnswer.trim()}
                   id="grammar-answer-btn"
                   className="grammar-button grammar-button-primary w-full"
                 >
@@ -695,6 +752,10 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                 })}
               </div>
             )}
+            {currentQuestionIsRearrange && <div id="grammar-sentence-save-status" className={sentenceSave.error ? 'grammar-error rounded-xl p-4' : 'grammar-saving rounded-xl p-4'} data-save-state={sentenceSave.error ? 'error' : sentenceSave.pending || sentenceSave.saving ? 'saving' : 'saved'}>
+              <p role={sentenceSave.error ? 'alert' : 'status'} aria-live="polite">{sentenceSave.error ? `Chưa lưu được thay đổi: ${sentenceSave.error}` : sentenceSave.pending || sentenceSave.saving ? 'Đang tự lưu thứ tự thẻ… Bạn vẫn có thể tiếp tục sửa.' : 'Đã ghi nhận khung hiện tại. Bạn có thể sửa hoặc chuyển câu.'}</p>
+              {sentenceSave.error && <button type="button" id="grammar-sentence-retry" className="grammar-button grammar-button-secondary" disabled={sentenceSave.saving || sentenceNavigating || loading} onClick={() => { setError(''); void sentenceSaver.current?.flush().catch(() => { /* State above retains the retry error. */ }); }}>Thử lưu lại</button>}
+            </div>}
             {currentQuestionIsSaving && (
               <div className="grammar-saving rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-bold text-blue-800" role="status">
                 Đang lưu đáp án...
@@ -724,8 +785,8 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
             )}
             <div className="grammar-navigation flex flex-col sm:flex-row justify-between gap-3">
               <button
-                onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
-                disabled={currentIndex === 0 || currentQuestionIsSaving}
+                onClick={() => void leaveSentence(() => setCurrentIndex(Math.max(0, currentIndex - 1)))}
+                disabled={currentIndex === 0 || currentQuestionIsSaving || sentenceNavigating || loading}
                 id="grammar-prev-btn"
                 className="grammar-button grammar-button-secondary"
               >
@@ -733,15 +794,15 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
               </button>
               {currentIndex < attempt.questions.length - 1 ? (
                 <button
-                  onClick={() => setCurrentIndex(currentIndex + 1)}
-                  disabled={currentQuestionIsSaving || !currentQuestionHasSavedAnswer}
+                  onClick={() => void leaveSentence(() => setCurrentIndex(currentIndex + 1))}
+                  disabled={currentQuestionIsSaving || !currentQuestionIsRearrange && !currentQuestionHasSavedAnswer || sentenceNavigating || loading}
                   id="grammar-next-btn"
                   className="grammar-button grammar-button-primary"
                 >
                   Câu tiếp theo <ChevronRight size={24} aria-hidden="true" />
                 </button>
               ) : (
-                <button id="grammar-submit-btn" onClick={submitAttempt} disabled={loading || currentQuestionIsSaving || !currentQuestionHasSavedAnswer} className="grammar-button grammar-button-submit">
+                <button id="grammar-submit-btn" onClick={submitAttempt} disabled={loading || sentenceNavigating || currentQuestionIsSaving || !currentQuestionIsRearrange && !currentQuestionHasSavedAnswer} className="grammar-button grammar-button-submit">
                   <Send size={22} aria-hidden="true" /> Nộp bài
                 </button>
               )}

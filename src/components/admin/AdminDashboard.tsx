@@ -5,6 +5,7 @@ import { parseGrammarPassageImport } from '../../lib/grammarPassageImport';
 import { parseGrammarMixedImport } from '../../lib/grammarMixedImport';
 import { convertLegacyGrammarToBlocks, validateGrammarBlocks } from '../../lib/grammarBlocks';
 import { grammarDisplayMode as resolveGrammarDisplayMode, validateGrammarPassage } from '../../lib/grammarPassages';
+import { validateGrammarRearrange } from '../../lib/grammarRearrange';
 import type { GrammarBlock, GrammarDisplayMode, GrammarWordToken } from '../../types';
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, Check, X } from 'lucide-react';
@@ -1161,6 +1162,10 @@ export default function AdminDashboard({ onViewAsStudent, onViewGrammarAsStudent
       ? validateGrammarBlocks({ blocks: grammarBlocks, questions: grammarQuestions })
       : validateGrammarPassage({ displayMode: grammarDisplayMode, passage: grammarPassage, instruction: grammarInstruction, wordBank: grammarWordBank, questions: grammarQuestions });
     if (passageErrors.length) return showNotification(passageErrors.join(' '), 'error');
+    if (grammarQuestionType === 'rewrite') {
+      const rearrangeErrors = grammarQuestions.flatMap((question, index) => { const error = validateGrammarRearrange(question); return error ? [`Câu ${index + 1}: ${error}`] : []; });
+      if (rearrangeErrors.length) return showNotification(rearrangeErrors.join(' '), 'error');
+    }
 
     const payload = {
       questionType: grammarQuestionType,

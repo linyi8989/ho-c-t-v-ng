@@ -148,6 +148,7 @@ import { createGrammarLibraryRepository } from "./src/server/grammar/repository.
 import { createGrammarLibraryService } from "./src/server/grammar/service.js";
 import { resolveGrammarQuestionImages } from "./src/server/grammar/images.js";
 import { parseGrammarImage, safeGrammarImage } from "./src/lib/grammarImages.js";
+import { grammarRewriteSnapshot, parseGrammarRewriteInput, validateGrammarRearrange } from "./src/lib/grammarRearrange.js";
 import { createGrammarLibraryRouter } from "./src/server/grammar/router.js";
 import { createGrammarAttemptRepository } from "./src/server/grammar-attempts/repository.js";
 import { createGrammarAttemptService } from "./src/server/grammar-attempts/service.js";
@@ -3841,6 +3842,7 @@ function buildPreparedGrammarAttempt(set: any, actor: any, payload: any, clientR
       displayPosition: index + 1,
       optionOrder: options.map((option: any) => option.id),
       questionSnapshot: question.questionText,
+      ...(questionType === "rewrite" ? grammarRewriteSnapshot(question, set) : {}),
       ...(safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {}),
       explanationSnapshot: question.explanation,
       scoreSnapshot: question.score,
@@ -4013,6 +4015,8 @@ function normalizeGrammarQuestion(question: any, index: number, fallbackType: Gr
   };
 
   if (questionType === "rewrite") {
+    const input = parseGrammarRewriteInput(question.rewriteInput);
+    if (input) normalized.rewriteInput = input;
     normalized.correctOptionId = "";
     normalized.correctAnswer = safeText(question.correctAnswer || question.answer, 4000);
     normalized.acceptedAnswers = normalizeAcceptedGrammarAnswers(
@@ -4032,6 +4036,8 @@ function validateGrammarQuestion(question: any, index: number) {
   if (!question.explanation) errors.push(`Câu ${index + 1}: thiếu lời giải thích.`);
   if (question.questionType === "rewrite") {
     if (!question.correctAnswer) errors.push(`Câu ${index + 1}: thiếu đáp án đúng.`);
+    const rearrangeError = validateGrammarRearrange(question);
+    if (rearrangeError) errors.push(`Câu ${index + 1}: ${rearrangeError}`);
     return errors;
   }
 
@@ -4159,6 +4165,7 @@ function sanitizeGrammarSetForStudent(set: any) {
       ...(set.displayMode === "mixed" ? { blockId: question.blockId } : {}),
       questionType: getGrammarQuestionType(question.questionType, getGrammarQuestionType(set.questionType)),
       questionText: question.questionText,
+      ...(['text', 'rearrange'].includes(question.rewriteInput) ? { rewriteInput: question.rewriteInput } : {}),
       ...(safeGrammarImage(question.image) ? { image: safeGrammarImage(question.image) } : {}),
       options: (question.options || []).map((option: any) => ({
         id: option.id,
@@ -4185,6 +4192,7 @@ function sanitizeAttemptForStudent(attempt: any, includeReview = false, attemptT
         questionType: getGrammarQuestionType(question.questionType),
         displayPosition: question.displayPosition,
         questionSnapshot: question.questionSnapshot,
+        ...(['text', 'rearrange'].includes(question.rewriteInput) ? { rewriteInput: question.rewriteInput } : {}),
         ...(safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {}),
         scoreSnapshot: question.scoreSnapshot,
         optionsSnapshot: Array.isArray(question.optionsSnapshot)

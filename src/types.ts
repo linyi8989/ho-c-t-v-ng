@@ -164,6 +164,8 @@ export interface GrammarQuestion {
   id: string;
   blockId?: string;
   questionType?: GrammarQuestionType;
+  /** Missing: conservatively detect rearrange exercises when starting a new attempt. */
+  rewriteInput?: 'text' | 'rearrange';
   questionText: string;
   image?: GrammarQuestionImage;
   options: GrammarOption[];
@@ -220,6 +222,8 @@ export interface GrammarAttemptQuestion {
   blockId?: string;
   questionId: string;
   questionType?: GrammarQuestionType;
+  /** Frozen input style. Old attempts without this metadata keep their typed UI. */
+  rewriteInput?: 'text' | 'rearrange';
   displayPosition: number;
   optionOrder: string[];
   questionSnapshot: string;

@@ -1,5 +1,7 @@
 # Giao diện làm bài ngữ pháp và tự luận
 
+Cập nhật 28/11/2026: bài tự luận sắp xếp câu có khay thẻ phía trên và khung xếp câu phía dưới, hỗ trợ bấm, chuột/cảm ứng kéo thả và bàn phím. Cách nhận diện bài cũ, lựa chọn của giáo viên và tương thích lượt làm được mô tả tại [Tự luận sắp xếp câu](grammar-sentence-rearrange.md). Bài gõ tự do giữ giao diện ô nhập.
+
 `GrammarLearningArea` dùng root `#grammar-learning-root` và CSS riêng `GrammarLearningTheme.css`. Theme theo ảnh mẫu: nền trời/cây/lâu đài đã duyệt, header có tên bài và danh tính B, khung xanh kem, câu hỏi nổi nhẹ, phương án A–D và nút điều hướng cùng phong cách. Tự luận dùng cùng khung, có nhãn và ô nhập nhiều dòng, nút gửi đáp án. Lobby, trạng thái hồ sơ, lỗi, phản hồi, xem lại và lịch sử dùng chung theme.
 
 Nền `public/assets/backgrounds/bg-starter-exam-v1.webp`, atlas sao `public/assets/vocabulary/vocab-decoration-atlas-v1.webp` và Nunito local được tái sử dụng, không tạo thêm asset/provider/storage. Chữ dài xuống dòng và khung tăng chiều cao; textarea được kéo giãn dọc. Mobile sắp lại header và giảm cỡ chữ/gutter, vẫn giữ nút ít nhất 44px. Focus rõ, lựa chọn có `aria-pressed`, lỗi có `role=alert`, tiến độ/chờ lưu/phản hồi có trạng thái đọc được. Reduced motion bỏ hiệu ứng hover.

@@ -1,4 +1,5 @@
 import { splitTeacherFeedback } from './feedback';
+import { requireUploadedImages } from './imageFiles';
 import { DEFAULT_ENGLISH_TEXT_NORMALIZATION, DEFAULT_VIETNAMESE_TEXT_NORMALIZATION, type AnswerSpec } from './answer';
 import { isMath, isSubject, usesEnglishContent, SUBJECT_LABELS, LEVEL_LABELS, levelsFor, type Scope, type QuestionFilters, type Question, type Option, type Media } from './types';
 
@@ -84,6 +85,7 @@ function numeric(value: unknown, kind: 'integer' | 'decimal'): string {
 }
 export function normalizeQuestion(value: unknown, scope: Scope): Question {
   const row = record(value), content = row.content ? record(row.content) : row;
+  try { requireUploadedImages(row); } catch (error) { return fail(error instanceof Error ? error.message : 'Ảnh local chưa hợp lệ.'); }
   const opts = options(row.options);
   const spec = row.answerSpec ? record(row.answerSpec) : null;
   const kind = spec?.kind ?? (opts.length ? 'single-choice' : isMath(scope.subject) && /^[+-]?\d+$/.test(String(row.answer ?? '')) ? 'integer' : 'text');
@@ -195,4 +197,8 @@ export function buildImportPrompt(scope: Scope): string {
     'Nếu hình/chữ không đọc được, đề thiếu thông tin hoặc đáp án nguồn mâu thuẫn với cách giải đã kiểm chứng: không bịa hay sửa đề/khóa đáp án để khớp; ghi "Cần giáo viên kiểm tra: ..." trong teacherNote, nêu cụ thể chỗ thiếu/mâu thuẫn. Không đưa cảnh báo hay ghi chú giáo viên vào explanation, prompt hoặc passage. Thiếu đáp án nguồn thì để answer:"".',
     'explanation và teacherNote đều là chuỗi văn bản; teacherNote chỉ dành cho giáo viên, tối đa 5000 ký tự. Mã hóa xuống dòng bằng \\n hợp lệ trong JSON. Không tạo ID, URL, media hoặc dữ liệu cá nhân. Không Markdown, không giải thích ngoài JSON.',
   ].join('\n');
+}
+
+export function buildZipImportPrompt(scope: Scope): string {
+  return buildImportPrompt(scope) + '\n\nBỔ SUNG CHO GÓI ZIP KÈM ẢNH: Lưu JSON trong questions.json. Có thể thêm imageFiles:["images/cau001_01.png","images/cau001_02.png"] ở câu hỏi hoặc từng đối tượng phương án {"text":"...","imageFiles":[...]}. Chỉ tham chiếu đúng tên ảnh trong danh sách giáo viên cung cấp, giữ thứ tự ảnh; không tạo URL, assetId hay dữ liệu ảnh base64. Nếu chưa có tên ảnh, ghi phần cần bổ sung vào teacherNote thay vì bịa tên. Một vị trí tối đa 4 ảnh/audio. JSON cũ không có imageFiles vẫn hợp lệ. Giáo viên đặt các tệp ảnh tương ứng trong thư mục images cạnh questions.json rồi nén ZIP; ảnh sẽ được tải và ghép khi nhập.';
 }

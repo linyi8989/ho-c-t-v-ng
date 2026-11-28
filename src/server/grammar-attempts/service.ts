@@ -1,5 +1,6 @@
 import { grammarDisplayMode } from '../../lib/grammarPassages';
 import { safeGrammarImage } from '../../lib/grammarImages';
+import { grammarRewriteSnapshot } from '../../lib/grammarRearrange';
 import { grammarReviewEnabled, passageAttemptSnapshot, updateBankAnswers } from '../grammar/passageExercises';
 import { mixedAttemptSnapshot, updateMixedAnswers } from '../grammar/mixedExercises';
 
@@ -85,6 +86,30 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
       feedback,
     } };
   };
+  const sentenceDraftQuestion = (attempt: any, payload: any) => {
+    if (payload.sentenceDraft !== true) return null;
+    const question = (attempt.questions || []).find((item: any) => item.id === payload.attemptQuestionId);
+    if (question?.questionType !== 'rewrite' || question.rewriteInput !== 'rearrange') throw grammarAttemptHttpError(400, 'Câu này không dùng tự lưu thẻ sắp xếp.');
+    if (typeof payload.textAnswer !== 'string' || payload.textAnswer.length > 4000) throw grammarAttemptHttpError(400, 'Câu trả lời phải là văn bản tối đa 4.000 ký tự.');
+    return question;
+  };
+  const saveSentenceDraft = async (attempt: any, set: any, payload: any, token = '') => {
+    const question = sentenceDraftQuestion(attempt, payload);
+    if (!question) throw grammarAttemptHttpError(400, 'Thiếu yêu cầu tự lưu câu sắp xếp.');
+    if (attempt.status === 'completed') throw grammarAttemptHttpError(400, 'Bài đã nộp, không thể thay đổi đáp án.');
+    const textAnswer = options.safeText(payload.textAnswer, 4000);
+    const previous = (attempt.answers || []).find((item: any) => item.attemptQuestionId === question.id);
+    // Empty means unanswered. A blank frame must also clear a previously saved
+    // answer, but must never activate an untouched prepared run.
+    if ((!textAnswer && !previous) || previous?.textAnswer === textAnswer) return { body: { attempt: options.sanitizeAttempt(attempt, false, token), feedback: null } };
+    const answer = textAnswer ? options.buildAttemptAnswer(attempt, { ...set, showExplanationImmediately: false }, { ...payload, textAnswer }).answer : null;
+    const answers = (attempt.answers || []).filter((item: any) => item.attemptQuestionId !== question.id);
+    if (answer) answers.push(answer);
+    const timestamp = now().toISOString(), prepared = attempt.status === 'prepared';
+    const updated = { ...attempt, status: 'in_progress', answers, lastSavedAt: timestamp, updatedAt: timestamp, ...(prepared ? { activatedAt: timestamp } : {}) };
+    await options.repository.saveAttempt(updated, set, false);
+    return { ...(prepared ? { status: 201 } : {}), body: { attempt: options.sanitizeAttempt(updated, false, token), feedback: null } };
+  };
   const actorOrThrow = async (request: any, message: string, timing?: TimingLike) => {
     const actor = await options.getActor(request);
     timing?.mark('identity');
@@ -160,6 +185,7 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
         if (!options.canAccessAttempt(existingAttempt, actor, set, request)) {
           throw grammarAttemptHttpError(403, 'Ban khong co quyen tiep tuc luot lam bai nay.');
         }
+        if (payload.sentenceDraft === true) return saveSentenceDraft(existingAttempt, set, payload, credentials.runSecret);
         if (existingAttempt.displayMode === 'mixed') {
           if (existingAttempt.status === 'completed') return { body: { attempt: options.sanitizeAttempt(existingAttempt, grammarReviewEnabled(existingAttempt, set), credentials.runSecret), alreadyCompleted: true } };
           return saveMixed(existingAttempt, set, payload, credentials.runSecret);
@@ -205,6 +231,7 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
       }
       await assertAttemptLimit(set, actor, timing, true);
       const prepared = options.buildPreparedAttempt(set, actor, payload, credentials.clientRunId, credentials.runSecret);
+      if (payload.sentenceDraft === true) return saveSentenceDraft(prepared, set, payload, credentials.runSecret);
       if (prepared.displayMode === 'mixed') return saveMixed(prepared, set, payload, credentials.runSecret);
       if (prepared.displayMode === 'passage_drag_drop') return saveBank(prepared, set, payload, credentials.runSecret);
       const { answer, feedback } = options.buildAttemptAnswer(prepared, set, payload);
@@ -245,6 +272,7 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
         displayPosition: index + 1,
         optionOrder: choices.map((choice: any) => choice.id),
         questionSnapshot: question.questionText,
+        ...(questionType === 'rewrite' ? grammarRewriteSnapshot(question, set) : {}),
         ...(safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {}),
         explanationSnapshot: question.explanation,
         scoreSnapshot: question.score,
@@ -292,6 +320,7 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
       throw grammarAttemptHttpError(403, 'Bạn không có quyền sửa lượt làm bài này.');
     }
     if (attempt.status === 'completed') throw grammarAttemptHttpError(400, 'Bài đã nộp, không thể thay đổi đáp án.');
+    if (request.body?.sentenceDraft === true) return saveSentenceDraft(attempt, set, request.body);
     if (attempt.displayMode === 'mixed') return saveMixed(attempt, set, request.body || {});
     if (attempt.displayMode === 'passage_drag_drop') return saveBank(attempt, set, request.body || {});
     const attemptQuestion = (attempt.questions || []).find((question: any) => question.id === request.body?.attemptQuestionId);

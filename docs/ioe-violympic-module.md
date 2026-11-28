@@ -1,5 +1,7 @@
 # IOE/Violympic trong dự án B
 
+Soạn JSON hiện có thêm **Nhập ZIP kèm ảnh** bên cạnh cách dán JSON cũ. ZIP nhận `questions.json` và ảnh khai báo bằng `imageFiles` tùy chọn ở thân câu/phương án, có xem trước trước khi upload và ghép vào working draft. Nhiều ảnh cùng vị trí được giữ theo thứ tự, vẫn tối đa 4 ảnh/audio mỗi vị trí. Hướng dẫn tên tệp, bố trí thư mục, JSON mẫu, tương thích và các giới hạn nằm tại [Nhập JSON/ZIP kèm ảnh](ioe-violympic-zip-import.md). Không thay schema ngân hàng, grader hay ảnh của lịch sử cũ.
+
 Tab **Ngân hàng** mặc định để trống môn/lớp/cấp, hiển thị toàn bộ câu chưa lưu trữ trong quyền quản lý B (giáo viên: câu của mình; quản trị viên: toàn bộ), phân trang 30 câu. Mỗi bộ lọc và tìm nội dung/tiêu đề có thể dùng độc lập; chọn “Tất cả” để bỏ điều kiện đó. Năm thao tác môn/lớp/cấp/tìm kiếm/xóa nằm cùng hàng trên desktop, tự xếp trên mobile. Đổi bộ lọc, tìm kiếm hoặc trang sẽ bỏ lựa chọn xóa trước đó; khi đang tải, không thể xóa danh sách cũ.
 
 Bộ lọc Ngân hàng độc lập với scope của **Soạn JSON**. Có bản nháp vẫn lọc được Ngân hàng; bản nháp giữ nguyên môn/lớp/cấp và nội dung. Sửa/sao chép một câu vào bảng soạn giữ scope gốc của câu. Nếu bảng đã có bản nháp thuộc scope khác, cần lưu hoặc bỏ những dòng đó trước khi thêm câu này, để tránh đổi phân loại ngoài ý muốn. `GET /admin/questions` nhận `subject`, `grade`, `level` tùy chọn (bỏ qua khi rỗng); API lưu/sửa câu vẫn bắt buộc scope đầy đủ. Checklist: `docs/ioe-bank-filters-checklist.md`.

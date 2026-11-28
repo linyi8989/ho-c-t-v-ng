@@ -1,0 +1,79 @@
+{
+  "title": "English 7 - Rearrange - Healthy Living",
+  "description": "Sắp xếp các từ/cụm từ thành câu hoàn chỉnh. Dùng tất cả các thẻ, giữ nguyên từ và dấu câu. Khung trả lời được tự lưu; có thể chuyển câu, quay lại sửa rồi nộp bài.",
+  "gradeLevel": "Lớp 7",
+  "subject": "English",
+  "topic": "Rearrange - Healthy Living",
+  "tags": ["rearrange", "healthy-living"],
+  "visibility": "draft",
+  "questionType": "rewrite",
+  "displayMode": "standard",
+  "timeLimitMinutes": 0,
+  "maxAttempts": 3,
+  "shuffleQuestions": false,
+  "shuffleOptions": false,
+  "showExplanationImmediately": false,
+  "showReviewAfterSubmit": true,
+  "questions": [
+    {
+      "questionType": "rewrite",
+      "rewriteInput": "rearrange",
+      "questionText": "fast food / Avoid eating / and sugar. / too much",
+      "options": [],
+      "correctOptionId": "",
+      "correctAnswer": "Avoid eating too much fast food and sugar.",
+      "acceptedAnswers": [],
+      "explanation": "Câu mệnh lệnh bắt đầu bằng Avoid eating. Cụm too much đứng trước fast food and sugar để chỉ lượng thức ăn nhanh và đường nên tránh ăn quá nhiều.",
+      "score": 1,
+      "position": 1
+    },
+    {
+      "questionType": "rewrite",
+      "rewriteInput": "rearrange",
+      "questionText": "every day / We should / to stay healthy. / exercise",
+      "options": [],
+      "correctOptionId": "",
+      "correctAnswer": "We should exercise every day to stay healthy.",
+      "acceptedAnswers": [],
+      "explanation": "Sau should dùng động từ nguyên mẫu exercise. Cụm every day chỉ tần suất, còn to stay healthy nêu mục đích của việc tập thể dục.",
+      "score": 1,
+      "position": 2
+    },
+    {
+      "questionType": "rewrite",
+      "rewriteInput": "rearrange",
+      "questionText": "enough water / after exercising. / should drink / You",
+      "options": [],
+      "correctOptionId": "",
+      "correctAnswer": "You should drink enough water after exercising.",
+      "acceptedAnswers": [],
+      "explanation": "Chủ ngữ You đứng trước should drink. Enough đứng trước danh từ water. Cụm after exercising chỉ thời điểm sau khi tập thể dục.",
+      "score": 1,
+      "position": 3
+    },
+    {
+      "questionType": "rewrite",
+      "rewriteInput": "rearrange",
+      "questionText": "for your health. / Eating vegetables / good / is",
+      "options": [],
+      "correctOptionId": "",
+      "correctAnswer": "Eating vegetables is good for your health.",
+      "acceptedAnswers": [],
+      "explanation": "Cụm danh động từ Eating vegetables làm chủ ngữ và đi với is. Cấu trúc be good for có nghĩa là tốt cho.",
+      "score": 1,
+      "position": 4
+    },
+    {
+      "questionType": "rewrite",
+      "rewriteInput": "rearrange",
+      "questionText": "in his free time. / playing football / My brother / enjoys",
+      "options": [],
+      "correctOptionId": "",
+      "correctAnswer": "My brother enjoys playing football in his free time.",
+      "acceptedAnswers": [],
+      "explanation": "Chủ ngữ số ít My brother đi với enjoys. Sau enjoy dùng động từ thêm -ing, nên dùng playing football. Cụm in his free time chỉ thời gian rảnh của anh hoặc em trai.",
+      "score": 1,
+      "position": 5
+    }
+  ]
+}

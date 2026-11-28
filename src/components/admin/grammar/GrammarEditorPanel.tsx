@@ -8,6 +8,7 @@ import { grammarOptionLabel } from '../../../lib/grammarPassages';
 import GrammarPassageEditor from './GrammarPassageEditor';
 import GrammarMixedEditor from './GrammarMixedEditor';
 import GrammarQuestionImageEditor from './GrammarQuestionImageEditor';
+import { grammarRewriteSnapshot, grammarSentenceTokens, validateGrammarRearrange } from '../../../lib/grammarRearrange';
 
 type GrammarVisibility = 'public' | 'assignment' | 'draft';
 type CopiedBulkPrompt = 'vocabulary' | 'grammar-multiple-choice' | 'grammar-rewrite' | 'grammar-passage-drag-drop' | 'grammar-reading-comprehension' | 'grammar-mixed' | null;
@@ -273,6 +274,14 @@ export default function GrammarEditorPanel({
                     {!bankMode && !passageMode && <GrammarQuestionImageEditor token={token} questionId={question.id} image={question.image} onChange={image => updateGrammarQuestion(question.id, { image })} onBusyChange={imageBusy} />}
                     {bankMode ? null : grammarQuestionType === 'rewrite' ? (
                       <div className="space-y-2">
+                        <label className="block text-sm font-bold text-gray-800">Cách học sinh làm câu này
+                          <select aria-label={`Cách làm câu ${qIndex + 1}`} value={question.rewriteInput || ''} onChange={event => updateGrammarQuestion(question.id, { rewriteInput: event.target.value === 'text' ? 'text' : event.target.value === 'rearrange' ? 'rearrange' : undefined })} className="mt-2 w-full rounded-xl border border-gray-300 p-3">
+                            <option value="">Tự nhận diện bài sắp xếp câu</option><option value="text">Gõ câu trả lời</option><option value="rearrange">Sắp xếp câu — bấm hoặc kéo thẻ</option>
+                          </select>
+                        </label>
+                        <p className="text-xs text-gray-600">Với bài sắp xếp, ngăn các từ/cụm từ bằng dấu /, ví dụ: fast food / Avoid eating / and sugar. / too much. Mỗi cụm là một thẻ; đáp án vẫn là câu hoàn chỉnh. Bài cần biến đổi từ dùng cách gõ.</p>
+                        <p className="text-sm text-blue-900">{grammarRewriteSnapshot(question, { title: grammarTitle, description: grammarDescription, topic: grammarTopic }).rewriteInput === 'rearrange' ? `Thẻ theo đề: ${grammarSentenceTokens(question.questionText)?.map(token => token.text).join(' · ')}` : 'Học sinh trả lời bằng cách gõ.'}</p>
+                        {validateGrammarRearrange(question) && <p role="alert" className="text-sm font-bold text-rose-800">{validateGrammarRearrange(question)}</p>}
                         <textarea
                           value={question.correctAnswer || ''}
                           onChange={e => updateGrammarQuestion(question.id, { correctAnswer: e.target.value })}

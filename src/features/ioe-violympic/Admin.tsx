@@ -7,6 +7,9 @@ import type { ListeningAsset } from '../listening/types';
 import { listeningApi } from '../listening/api';
 import { adminRequest, request } from './api';
 import MediaEditor from './MediaEditor';
+import CompetitionZipImport from './CompetitionZipImport';
+import { parseCompetitionJson } from './zipImport';
+import { requireUploadedImages } from '../../shared/competition/imageFiles';
 import QuestionPreview from './QuestionPreview';
 import CompetitionOverview from './Overview';
 import CompetitionResults from './Results';
@@ -111,9 +114,8 @@ export default function CompetitionAdmin({ token, active }: { token: string; act
     saveKey.current = null; setError(''); setNotice(''); setPreview(null); setTab('studio');
   };
   const parseDraft = () => {
-    const parsed: unknown = JSON.parse(json.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
-    const rows = Array.isArray(parsed) ? parsed : record(parsed).questions;
-    if (!Array.isArray(rows) || !rows.length || rows.length > 500 || new TextEncoder().encode(json).byteLength > 1500000) throw new Error('Nhập 1–500 câu, tối đa 1,5 MB; chia PDF lớn thành các phần.');
+    const rows = parseCompetitionJson(json);
+    rows.forEach(requireUploadedImages);
     const imported = rows.map(row => ({ key: crypto.randomUUID(), data: draftData(row) }));
     setDrafts(old => [...old, ...imported]); saveKey.current = null;
     setJson(''); setNotice(`Đã ghép ${rows.length} câu vào bảng. Kiểm tra và sửa các dòng báo lỗi trước khi lưu.`);
@@ -169,6 +171,9 @@ export default function CompetitionAdmin({ token, active }: { token: string; act
             <button type="button" disabled={busy} onClick={() => setDrafts(old => [...old, { key: crypto.randomUUID(), data: { title: '', prompt: '', options: [], answer: '', domain: 'vocabulary', difficulty: 2, media: [] } }])}>Thêm câu thủ công</button>
             <button type="button" className="competition-primary" disabled={busy || !drafts.length} onClick={() => void work(save)}>Lưu {drafts.length} câu vào bank</button></div>
         </div>
+        <CompetitionZipImport token={token} scope={scope} disabled={busy} onBusyChange={onMediaBusy} onAsset={onAsset} onRows={rows => {
+          setDrafts(old => [...old, ...rows.map(row => ({ key: crypto.randomUUID(), data: draftData(row) }))]); saveKey.current = null;
+        }} />
         {drafts.map((row, i) => {
           let validation = ''; try { normalizeQuestion(saveData(row.data), scope); } catch (e) { validation = e instanceof Error ? e.message : 'Không hợp lệ.'; }
           const opts = draftOptions(row.data), attached = draftMedia(row.data.media);

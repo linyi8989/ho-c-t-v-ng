@@ -49,7 +49,7 @@ function fileNameFromPublicUrl(value, publicPrefix) {
     return "";
   }
 }
-function addTtsReferencesFromJson(references, value) {
+function addTtsReferencesFromJson(references2, value) {
   let data;
   try {
     data = JSON.parse(String(value || ""));
@@ -66,9 +66,9 @@ function addTtsReferencesFromJson(references, value) {
       current.audioUrl || current.audio_url,
       "/audio"
     );
-    if (TTS_FILE_NAME.test(audioFileName2)) references.add(audioFileName2);
+    if (TTS_FILE_NAME.test(audioFileName2)) references2.add(audioFileName2);
     const audioHash = String(current.audioHash || current.audio_hash || "").trim();
-    if (/^[a-f0-9]{64}$/i.test(audioHash)) references.add(`${audioHash}.mp3`);
+    if (/^[a-f0-9]{64}$/i.test(audioHash)) references2.add(`${audioHash}.mp3`);
     Object.values(current).forEach(visit);
   };
   visit(data);
@@ -546,7 +546,7 @@ function createMaintenance(config) {
       return { status: "unknown", protectedFiles, historical, digests };
     }
   }
-  async function references() {
+  async function references2() {
     const assets = await assetReferences();
     if (!config.nativeSqlite) return { status: "unknown", error: "Ki\u1EC3m tra tham chi\u1EBFu c\u1EA7n SQLite native.", speaking: /* @__PURE__ */ new Map(), assets };
     try {
@@ -604,7 +604,7 @@ function createMaintenance(config) {
   async function scan(actor = "cron") {
     return locked(actor, "scan", async (state, job) => {
       const started = Date.now(), definitions = roots(), groups = {}, seen = /* @__PURE__ */ new Set(), walked = /* @__PURE__ */ new Set(), entries = [], largest = [];
-      const ref = await references(), issues = [];
+      const ref = await references2(), issues = [];
       let fileCount = 0, groupCount = 0, partial = false;
       for (const root of definitions) {
         if (Date.now() - started >= config.maxScanMs || fileCount >= config.maxFiles) {
@@ -968,7 +968,7 @@ function createMaintenance(config) {
       if (state.holds[id3]?.until > Date.now()) fail(409, "File \u0111ang \u0111\u01B0\u1EE3c gi\u1EEF.");
       if (confirmation !== entry.name) fail(400, "T\xEAn file x\xE1c nh\u1EADn kh\xF4ng kh\u1EDBp.");
       const file = await safeFile(root.root, entry.relative, entry.fingerprint);
-      const refs = await references(), fresh2 = classify2(root, entry.relative, file.stat, refs);
+      const refs = await references2(), fresh2 = classify2(root, entry.relative, file.stat, refs);
       if (fresh2.status !== "eligible") fail(409, "File kh\xF4ng c\xF2n \u0111\u1EE7 \u0111i\u1EC1u ki\u1EC7n: " + fresh2.reason);
       if (entry.kind === "asset") {
         const key2 = "assets/" + entry.relative.split(import_node_path3.default.sep).join("/");
@@ -9216,18 +9216,18 @@ function buildListeningActivityAnswerDetails(content, answers, questions) {
         const answer = resolvedPart5Answers.get(action.id);
         if (!answer || typeof answer === "string") return activityText(answer, 500);
         if (answer.type === "colour_object") {
-          const object2 = part5.interactiveObjects.find((item2) => item2.id === answer.objectId)?.label || answer.objectId;
+          const object3 = part5.interactiveObjects.find((item2) => item2.id === answer.objectId)?.label || answer.objectId;
           const colour = part5.colours.find((item2) => item2.id === answer.colourId)?.label || answer.colourId;
-          return `${object2}: ${colour}`;
+          return `${object3}: ${colour}`;
         }
         const item = part5.objectPalette.find((entry) => entry.id === answer.paletteItemId)?.label || answer.paletteItemId;
         return item;
       }).filter(Boolean).join(" | ");
       const correctAnswer = question.actions.map((action) => {
         if (action.type === "colour_object") {
-          const object2 = part5.interactiveObjects.find((item) => item.id === action.correctObjectId)?.label || action.correctObjectId;
+          const object3 = part5.interactiveObjects.find((item) => item.id === action.correctObjectId)?.label || action.correctObjectId;
           const colour = part5.colours.find((item) => item.id === action.correctColourId)?.label || action.correctColourId;
-          return `${object2}: ${colour}`;
+          return `${object3}: ${colour}`;
         }
         return part5.objectPalette.find((item) => item.id === action.correctPaletteItemId)?.label || action.correctPaletteItemId;
       }).join(" | ");
@@ -9358,9 +9358,9 @@ function buildListeningVisualReviewSnapshot(content, answers, questions, supplie
       const actions = question.actions.reduce((reviewActions, action) => {
         const submitted = resolvedScenePart5Answers.get(action.id);
         if (action.type === "colour_object") {
-          const object2 = part5.interactiveObjects.find((item) => item.id === action.correctObjectId);
+          const object3 = part5.interactiveObjects.find((item) => item.id === action.correctObjectId);
           const correctColour = part5.colours.find((item) => item.id === action.correctColourId);
-          if (!object2 || !correctColour) return reviewActions;
+          if (!object3 || !correctColour) return reviewActions;
           const userColour = submitted && typeof submitted === "object" && submitted.type === "colour_object" ? part5.colours.find((item) => item.id === submitted.colourId) : void 0;
           const correct2 = Boolean(
             submitted && typeof submitted === "object" && submitted.type === "colour_object" && submitted.objectId === action.correctObjectId && submitted.colourId === action.correctColourId
@@ -9368,7 +9368,7 @@ function buildListeningVisualReviewSnapshot(content, answers, questions, supplie
           reviewActions.push({
             type: "colour",
             state: !submitted ? "unanswered" : correct2 ? "correct" : "incorrect",
-            region: structuredClone(object2.geometry),
+            region: structuredClone(object3.geometry),
             ...userColour ? { userColour: { label: activityText(userColour.label, 200), value: activityText(userColour.value, 50) } } : {},
             correctColour: { label: activityText(correctColour.label, 200), value: activityText(correctColour.value, 50) }
           });
@@ -11362,14 +11362,14 @@ function validatePart5(part2, errors) {
     if (part2.questions?.length !== 5 || !unique((part2.questions || []).map((question) => String(question.questionNumber)))) {
       errors.push("Part 5: c\u1EA7n \u0111\xFAng 5 c\xE2u c\xF3 questionNumber 1\u20135 kh\xF4ng tr\xF9ng.");
     }
-    const objectIds = (part2.interactiveObjects || []).map((object2) => object2.id);
+    const objectIds = (part2.interactiveObjects || []).map((object3) => object3.id);
     const paletteIds = (part2.objectPalette || []).map((item) => item.id);
     if (!unique(objectIds) || !unique(paletteIds)) errors.push("Part 5: ID object/palette b\u1ECB tr\xF9ng.");
     if (part2.interactionSchemaVersion === 2 && (paletteIds.length !== 3 || part2.objectPalette.some((item) => !isText(item.label, 160) || !isText(item.tokenAssetId, 160)))) errors.push("Part 5: Draw c\u1EA7n \u0111\xFAng 3 icon PNG \u0111\xE3 upload (2 l\u1EF1a ch\u1ECDn l\xE0m b\xE0i v\xE0 1 nhi\u1EC5u).");
     if (part2.interactionSchemaVersion === 3 && part2.objectPalette.some((item) => !isText(item.objectType, 160) || !isText(item.label, 160) || !isText(item.tokenAssetId, 160))) errors.push("Part 5: m\u1ECDi v\u1EADt Draw \u0111\xE3 th\xEAm c\u1EA7n lo\u1EA1i v\u1EADt, t\xEAn v\xE0 icon PNG tr\u01B0\u1EDBc khi xu\u1EA5t b\u1EA3n.");
-    (part2.interactiveObjects || []).forEach((object2, index) => {
-      validateRegion(object2.geometry, `Part 5 interactiveObjects[${index}].geometry`, errors);
-      if (part2.interactionSchemaVersion >= 2 && object2.geometryConfirmedByTeacher !== true) {
+    (part2.interactiveObjects || []).forEach((object3, index) => {
+      validateRegion(object3.geometry, `Part 5 interactiveObjects[${index}].geometry`, errors);
+      if (part2.interactionSchemaVersion >= 2 && object3.geometryConfirmedByTeacher !== true) {
         errors.push(`Part 5 interactiveObjects[${index}]: gi\xE1o vi\xEAn ch\u01B0a x\xE1c nh\u1EADn mask Colour.`);
       }
     });
@@ -11519,7 +11519,7 @@ function sanitizeListeningContentForStudent(content) {
       const publicColourIds = new Set(part5.colourPaletteIds || []);
       part5.colours = part5.colours.filter((colour) => publicColourIds.has(colour.id));
     }
-    part5.interactiveObjects = part5.interactiveObjects.map(({ geometryConfirmedByTeacher: _confirmed, ...object2 }) => object2);
+    part5.interactiveObjects = part5.interactiveObjects.map(({ geometryConfirmedByTeacher: _confirmed, ...object3 }) => object3);
     part5.questions = part5.questions.map((question) => ({
       id: question.id,
       questionNumber: question.questionNumber,
@@ -11630,9 +11630,9 @@ function parseJson3(text10) {
     return JSON.parse(trimmed);
   } catch {
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    const object2 = fenced?.[1] || trimmed.match(/(\{[\s\S]*\}|\[[\s\S]*\])/)?.[1];
-    if (!object2) throw new Error("AI kh\xF4ng tr\u1EA3 v\u1EC1 JSON h\u1EE3p l\u1EC7.");
-    return JSON.parse(object2.trim());
+    const object3 = fenced?.[1] || trimmed.match(/(\{[\s\S]*\}|\[[\s\S]*\])/)?.[1];
+    if (!object3) throw new Error("AI kh\xF4ng tr\u1EA3 v\u1EC1 JSON h\u1EE3p l\u1EC7.");
+    return JSON.parse(object3.trim());
   }
 }
 function providerFailureDetails(reason) {
@@ -12831,8 +12831,8 @@ function normalizePart52(raw, currentPart, warnings) {
       const matched = questions.some((nextQuestion) => nextQuestion.questionNumber === question.questionNumber && nextQuestion.actions.some((next) => {
         if (next.type !== action.type) return false;
         if (next.type === "colour_object" && action.type === "colour_object") {
-          const object2 = currentPart.interactiveObjects.find((item) => item.id === action.correctObjectId);
-          return comparable(next.objectLabel) === comparable(object2?.label);
+          const object3 = currentPart.interactiveObjects.find((item) => item.id === action.correctObjectId);
+          return comparable(next.objectLabel) === comparable(object3?.label);
         }
         if (next.type === "place_object" && action.type === "place_object") {
           const item = currentPart.objectPalette.find((entry) => entry.id === action.correctPaletteItemId);
@@ -13212,9 +13212,9 @@ function parseJson4(text10) {
     return JSON.parse(trimmed);
   } catch {
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    const object2 = fenced?.[1] || trimmed.match(/(\{[\s\S]*\})/)?.[1];
-    if (!object2) throw new Error("AI kh\xF4ng tr\u1EA3 v\u1EC1 JSON manifest h\u1EE3p l\u1EC7.");
-    return JSON.parse(object2.trim());
+    const object3 = fenced?.[1] || trimmed.match(/(\{[\s\S]*\})/)?.[1];
+    if (!object3) throw new Error("AI kh\xF4ng tr\u1EA3 v\u1EC1 JSON manifest h\u1EE3p l\u1EC7.");
+    return JSON.parse(object3.trim());
   }
 }
 var pageTuple = (value, length, maximum, label) => {
@@ -13564,10 +13564,10 @@ function hasValidMagic(buffer, mimeType) {
   return false;
 }
 function collectAssetReferences(content) {
-  const references = [];
+  const references2 = [];
   const add = (id3, kind, entityId, role) => {
     const assetId = text2(id3, 160);
-    if (assetId) references.push({ id: assetId, kind, entityId, role });
+    if (assetId) references2.push({ id: assetId, kind, entityId, role });
   };
   add(content.coverAssetId, "image", "set", "cover");
   add(content.backgroundAssetId, "image", "set", "background");
@@ -13594,7 +13594,7 @@ function collectAssetReferences(content) {
   if (part5.displayMode === "scene-colour-draw") {
     part5.objectPalette.forEach((item) => add(item.tokenAssetId, "image", item.id, "part5-token"));
   }
-  return references;
+  return references2;
 }
 async function resolveContentAssets(db, content, user) {
   const clone = structuredClone(content);
@@ -13604,9 +13604,9 @@ async function resolveContentAssets(db, content, user) {
       option.label = String.fromCharCode(65 + index);
     });
   }
-  const references = collectAssetReferences(clone);
+  const references2 = collectAssetReferences(clone);
   const assets = /* @__PURE__ */ new Map();
-  await Promise.all([...new Set(references.map((reference2) => reference2.id))].map(async (assetId) => {
+  await Promise.all([...new Set(references2.map((reference2) => reference2.id))].map(async (assetId) => {
     const document = await db.collection("listening_assets").doc(assetId).get();
     if (!document.exists) throw apiError(400, `Kh\xF4ng t\xECm th\u1EA5y media "${assetId}".`);
     const asset = { id: document.id, ...document.data() };
@@ -13616,7 +13616,7 @@ async function resolveContentAssets(db, content, user) {
     }
     assets.set(assetId, asset);
   }));
-  for (const reference2 of references) {
+  for (const reference2 of references2) {
     const asset = assets.get(reference2.id);
     if (!asset || asset.kind !== reference2.kind) {
       throw apiError(400, `Media "${reference2.id}" kh\xF4ng \u0111\xFAng lo\u1EA1i ${reference2.kind}.`);
@@ -13661,7 +13661,7 @@ async function resolveContentAssets(db, content, user) {
       item.tokenUrl = url(item.tokenAssetId);
     });
   }
-  return { content: clone, references };
+  return { content: clone, references: references2 };
 }
 async function getSet(db, id3) {
   const document = await db.collection("listening_sets").doc(id3).get();
@@ -16097,10 +16097,10 @@ function sanitizeExamAnswers(raw, content) {
   for (const [questionId, target] of drawTargets) {
     const value = record(input[questionId]);
     const actionId = text3(value.actionId, 180);
-    const object2 = text3(value.object, 120);
+    const object3 = text3(value.object, 120);
     const x = Number(value.x);
     const y = Number(value.y);
-    if (actionId !== target.id || normalizeExamText(object2) !== normalizeExamText(target.object) || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) continue;
+    if (actionId !== target.id || normalizeExamText(object3) !== normalizeExamText(target.object) || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) continue;
     answers[questionId] = { actionId: target.id, object: target.object, x, y };
   }
   return answers;
@@ -17277,10 +17277,10 @@ async function resolveActor2(req, resolveGuestProfile2, classInfo = {}, expected
   };
 }
 function collectAssetReferences2(content) {
-  const references = [];
+  const references2 = [];
   const add = (id3, entityId, role) => {
     const assetId = text4(id3, 160);
-    if (assetId) references.push({ id: assetId, entityId, role });
+    if (assetId) references2.push({ id: assetId, entityId, role });
   };
   add(content.coverAssetId, "set", "cover");
   add(content.parts[0].wordBankAssetId, "part-1", "word-bank");
@@ -17297,13 +17297,13 @@ function collectAssetReferences2(content) {
     add(part6.illustrationAssetId, "part-6", "illustration");
     add(part6.optionsAssetId, "part-6-options", "options");
   }
-  return references;
+  return references2;
 }
 async function resolveContentAssets2(db, content, user) {
   const clone = structuredClone(content);
-  const references = collectAssetReferences2(clone);
+  const references2 = collectAssetReferences2(clone);
   const assets = /* @__PURE__ */ new Map();
-  await Promise.all([...new Set(references.map((reference2) => reference2.id))].map(async (assetId) => {
+  await Promise.all([...new Set(references2.map((reference2) => reference2.id))].map(async (assetId) => {
     const document = await db.collection("listening_assets").doc(assetId).get();
     if (!document.exists) throw apiError2(400, `Kh\xF4ng t\xECm th\u1EA5y h\xECnh \u1EA3nh "${assetId}".`);
     const asset = { id: document.id, ...document.data() };
@@ -17329,7 +17329,7 @@ async function resolveContentAssets2(db, content, user) {
     part6.illustrationUrl = url(part6.illustrationAssetId);
     part6.optionsUrl = url(part6.optionsAssetId);
   }
-  return { content: clone, references };
+  return { content: clone, references: references2 };
 }
 function playableSet2(set, version) {
   const content = sanitizeMoverReadingWritingContentForStudent(version.content);
@@ -24695,6 +24695,70 @@ function createGrammarLibraryService(options2) {
   };
 }
 
+// src/lib/grammarRearrange.ts
+function parseGrammarRewriteInput(value) {
+  if (value === void 0) return void 0;
+  if (value === "text" || value === "rearrange") return value;
+  throw Object.assign(new Error("C\xE1ch l\xE0m t\u1EF1 lu\u1EADn ph\u1EA3i l\xE0 g\xF5 c\xE2u tr\u1EA3 l\u1EDDi ho\u1EB7c s\u1EAFp x\u1EBFp c\xE2u."), { status: 400 });
+}
+function grammarSentenceTokens(source) {
+  if (typeof source !== "string" || source.length > 4e3 || !source.includes("/") || /:\/\/|www\.|\\|\[\[|_{2,}/i.test(source)) return null;
+  const chunks = source.split("/").map((text10) => text10.trim().replace(/\s+/g, " "));
+  if (chunks.length < 2 || chunks.length > 80 || !/\p{L}/u.test(source) || chunks.some((text10) => !text10 || !/[\p{L}\p{N}.,;:!?]/u.test(text10))) return null;
+  return chunks.map((text10, index) => ({ id: `piece-${index + 1}`, text: text10 }));
+}
+function grammarSentenceOrder(tokens, value) {
+  if (value.length > 4e3) return null;
+  const target = normalizeGrammarTextAnswer(value);
+  if (!target) return [];
+  const groups = /* @__PURE__ */ new Map();
+  for (const token of tokens) {
+    const label = normalizeGrammarTextAnswer(token.text);
+    if (!label) return null;
+    groups.set(label, [...groups.get(label) || [], token.id]);
+  }
+  const choices = [...groups], used = choices.map(() => 0), failed = /* @__PURE__ */ new Set();
+  let budget2 = 2048;
+  const visit = (position) => {
+    if (position === target.length) return [];
+    if (--budget2 < 0) return null;
+    const key2 = `${position}:${used.join(",")}`;
+    if (failed.has(key2)) return null;
+    for (let i = 0; i < choices.length; i++) {
+      const [label, ids] = choices[i];
+      if (used[i] === ids.length) continue;
+      const space = position === 0 || /[.,;:!?]/.test(target[position - 1]) || /^[.,;:!?]/.test(label) ? "" : " ";
+      const next = space + label;
+      if (!target.startsWith(next, position)) continue;
+      const id3 = ids[used[i]++], suffix = visit(position + next.length);
+      used[i]--;
+      if (suffix) return [id3, ...suffix];
+    }
+    failed.add(key2);
+    return null;
+  };
+  return visit(0);
+}
+function grammarRewriteInput(source, _context = {}) {
+  if (source.rewriteInput === "text") return "text";
+  const tokens = grammarSentenceTokens(source.questionText);
+  if (!tokens) return "text";
+  return answerFits(source, tokens) ? "rearrange" : "text";
+}
+function answerFits(source, tokens) {
+  return [source.correctAnswer, ...Array.isArray(source.acceptedAnswers) ? source.acceptedAnswers : []].some((answer) => typeof answer === "string" && grammarSentenceOrder(tokens, answer)?.length === tokens.length);
+}
+function validateGrammarRearrange(source) {
+  if (source.rewriteInput !== "rearrange") return null;
+  const tokens = grammarSentenceTokens(source.questionText);
+  if (!tokens) return "S\u1EAFp x\u1EBFp c\xE2u c\u1EA7n 2\u201380 t\u1EEB/c\u1EE5m t\u1EEB ng\u0103n b\u1EB1ng d\u1EA5u /; gi\u1EEF h\u01B0\u1EDBng d\u1EABn \u1EDF m\xF4 t\u1EA3 b\xE0i.";
+  if (!answerFits(source, tokens)) return "C\xE1c th\u1EBB ch\u01B0a gh\xE9p \u0111\u01B0\u1EE3c th\xE0nh \u0111\xE1p \xE1n \u0111\xFAng ho\u1EB7c \u0111\xE1p \xE1n ch\u1EA5p nh\u1EADn. Ki\u1EC3m tra l\u1EA1i t\u1EEB, d\u1EA5u c\xE2u; b\xE0i c\u1EA7n bi\u1EBFn \u0111\u1ED5i t\u1EEB h\xE3y ch\u1ECDn g\xF5 c\xE2u tr\u1EA3 l\u1EDDi.";
+  return null;
+}
+function grammarRewriteSnapshot(source, context = {}) {
+  return { rewriteInput: grammarRewriteInput(source, context) };
+}
+
 // src/server/grammar/router.ts
 var import_express19 = __toESM(require("express"), 1);
 function createGrammarLibraryRouter(options2) {
@@ -25086,6 +25150,28 @@ function createGrammarAttemptService(options2) {
       feedback
     } };
   };
+  const sentenceDraftQuestion = (attempt, payload) => {
+    if (payload.sentenceDraft !== true) return null;
+    const question = (attempt.questions || []).find((item) => item.id === payload.attemptQuestionId);
+    if (question?.questionType !== "rewrite" || question.rewriteInput !== "rearrange") throw grammarAttemptHttpError(400, "C\xE2u n\xE0y kh\xF4ng d\xF9ng t\u1EF1 l\u01B0u th\u1EBB s\u1EAFp x\u1EBFp.");
+    if (typeof payload.textAnswer !== "string" || payload.textAnswer.length > 4e3) throw grammarAttemptHttpError(400, "C\xE2u tr\u1EA3 l\u1EDDi ph\u1EA3i l\xE0 v\u0103n b\u1EA3n t\u1ED1i \u0111a 4.000 k\xFD t\u1EF1.");
+    return question;
+  };
+  const saveSentenceDraft = async (attempt, set, payload, token = "") => {
+    const question = sentenceDraftQuestion(attempt, payload);
+    if (!question) throw grammarAttemptHttpError(400, "Thi\u1EBFu y\xEAu c\u1EA7u t\u1EF1 l\u01B0u c\xE2u s\u1EAFp x\u1EBFp.");
+    if (attempt.status === "completed") throw grammarAttemptHttpError(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
+    const textAnswer = options2.safeText(payload.textAnswer, 4e3);
+    const previous = (attempt.answers || []).find((item) => item.attemptQuestionId === question.id);
+    if (!textAnswer && !previous || previous?.textAnswer === textAnswer) return { body: { attempt: options2.sanitizeAttempt(attempt, false, token), feedback: null } };
+    const answer = textAnswer ? options2.buildAttemptAnswer(attempt, { ...set, showExplanationImmediately: false }, { ...payload, textAnswer }).answer : null;
+    const answers = (attempt.answers || []).filter((item) => item.attemptQuestionId !== question.id);
+    if (answer) answers.push(answer);
+    const timestamp = now2().toISOString(), prepared = attempt.status === "prepared";
+    const updated = { ...attempt, status: "in_progress", answers, lastSavedAt: timestamp, updatedAt: timestamp, ...prepared ? { activatedAt: timestamp } : {} };
+    await options2.repository.saveAttempt(updated, set, false);
+    return { ...prepared ? { status: 201 } : {}, body: { attempt: options2.sanitizeAttempt(updated, false, token), feedback: null } };
+  };
   const actorOrThrow = async (request, message, timing) => {
     const actor = await options2.getActor(request);
     timing?.mark("identity");
@@ -25161,6 +25247,7 @@ function createGrammarAttemptService(options2) {
         if (!options2.canAccessAttempt(existingAttempt, actor, set, request)) {
           throw grammarAttemptHttpError(403, "Ban khong co quyen tiep tuc luot lam bai nay.");
         }
+        if (payload.sentenceDraft === true) return saveSentenceDraft(existingAttempt, set, payload, credentials.runSecret);
         if (existingAttempt.displayMode === "mixed") {
           if (existingAttempt.status === "completed") return { body: { attempt: options2.sanitizeAttempt(existingAttempt, grammarReviewEnabled(existingAttempt, set), credentials.runSecret), alreadyCompleted: true } };
           return saveMixed(existingAttempt, set, payload, credentials.runSecret);
@@ -25206,6 +25293,7 @@ function createGrammarAttemptService(options2) {
       }
       await assertAttemptLimit(set, actor, timing, true);
       const prepared = options2.buildPreparedAttempt(set, actor, payload, credentials.clientRunId, credentials.runSecret);
+      if (payload.sentenceDraft === true) return saveSentenceDraft(prepared, set, payload, credentials.runSecret);
       if (prepared.displayMode === "mixed") return saveMixed(prepared, set, payload, credentials.runSecret);
       if (prepared.displayMode === "passage_drag_drop") return saveBank(prepared, set, payload, credentials.runSecret);
       const { answer, feedback } = options2.buildAttemptAnswer(prepared, set, payload);
@@ -25247,6 +25335,7 @@ function createGrammarAttemptService(options2) {
         displayPosition: index + 1,
         optionOrder: choices.map((choice2) => choice2.id),
         questionSnapshot: question.questionText,
+        ...questionType === "rewrite" ? grammarRewriteSnapshot(question, set) : {},
         ...safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {},
         explanationSnapshot: question.explanation,
         scoreSnapshot: question.score,
@@ -25304,6 +25393,7 @@ function createGrammarAttemptService(options2) {
       throw grammarAttemptHttpError(403, "B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n s\u1EEDa l\u01B0\u1EE3t l\xE0m b\xE0i n\xE0y.");
     }
     if (attempt.status === "completed") throw grammarAttemptHttpError(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
+    if (request.body?.sentenceDraft === true) return saveSentenceDraft(attempt, set, request.body);
     if (attempt.displayMode === "mixed") return saveMixed(attempt, set, request.body || {});
     if (attempt.displayMode === "passage_drag_drop") return saveBank(attempt, set, request.body || {});
     const attemptQuestion = (attempt.questions || []).find((question) => question.id === request.body?.attemptQuestionId);
@@ -26624,6 +26714,42 @@ var import_express24 = __toESM(require("express"), 1);
 // src/server/ioe-violympic/practice.ts
 var import_node_crypto22 = __toESM(require("node:crypto"), 1);
 
+// src/shared/competition/imageFiles.ts
+var object2 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+function imagePath(value) {
+  if (typeof value !== "string" || !value || value !== value.trim()) throw new Error("T\xEAn \u1EA3nh ph\u1EA3i l\xE0 \u0111\u01B0\u1EDDng d\u1EABn kh\xF4ng r\u1ED7ng, kh\xF4ng c\xF3 kho\u1EA3ng tr\u1EAFng \u1EDF \u0111\u1EA7u/cu\u1ED1i.");
+  const path21 = value.replaceAll("\\", "/").normalize("NFC");
+  if (path21.length > 500 || /[\u0000-\u001f\u007f:]/.test(path21) || path21.startsWith("/") || path21.split("/").some((part2) => !part2 || part2 === "." || part2 === "..")) throw new Error(`\u0110\u01B0\u1EDDng d\u1EABn kh\xF4ng h\u1EE3p l\u1EC7: ${value}`);
+  return path21;
+}
+function references(node) {
+  const result = [];
+  if (node.imageFiles !== void 0) {
+    if (!Array.isArray(node.imageFiles) || node.imageFiles.length > 4) throw new Error("imageFiles ph\u1EA3i l\xE0 danh s\xE1ch t\u1ED1i \u0111a 4 \u0111\u01B0\u1EDDng d\u1EABn \u1EA3nh.");
+    result.push(...node.imageFiles.map(imagePath));
+  }
+  if (node.imageFile !== void 0 && node.imageFile !== "") result.push(imagePath(node.imageFile));
+  return [...new Set(result)];
+}
+function imageLocations(question) {
+  const content = object2(question.content) ? question.content : question;
+  const locations = [{ target: content, label: "C\xE2u h\u1ECFi", files: [.../* @__PURE__ */ new Set([...references(question), ...content !== question ? references(content) : []])] }];
+  const add = (items, prefix) => {
+    if (Array.isArray(items)) items.forEach((item, index) => {
+      if (object2(item)) locations.push({ target: item, label: `${prefix} ${String.fromCharCode(65 + index)}`, files: references(item) });
+    });
+  };
+  add(question.options, "Ph\u01B0\u01A1ng \xE1n");
+  if (object2(question.pairs)) {
+    add(question.pairs.left, "C\u1ED9t tr\xE1i");
+    add(question.pairs.right, "C\u1ED9t ph\u1EA3i");
+  }
+  return locations;
+}
+function requireUploadedImages(question) {
+  if (imageLocations(question).some((location) => location.files.length)) throw new Error("C\xE2u c\xF3 \u1EA3nh local ch\u01B0a \u0111\u01B0\u1EE3c t\u1EA3i l\xEAn. H\xE3y d\xF9ng Nh\u1EADp ZIP k\xE8m \u1EA3nh; kh\xF4ng th\u1EC3 b\u1ECF qua c\xE1c \u0111\u01B0\u1EDDng d\u1EABn \u1EA3nh.");
+}
+
 // src/shared/competition/answer.ts
 var DEFAULT_ENGLISH_TEXT_NORMALIZATION = {
   unicode: "NFC",
@@ -26733,6 +26859,11 @@ function numeric(value, kind) {
 }
 function normalizeQuestion5(value, scope) {
   const row = record3(value), content = row.content ? record3(row.content) : row;
+  try {
+    requireUploadedImages(row);
+  } catch (error) {
+    return fail6(error instanceof Error ? error.message : "\u1EA2nh local ch\u01B0a h\u1EE3p l\u1EC7.");
+  }
   const opts = options(row.options);
   const spec = row.answerSpec ? record3(row.answerSpec) : null;
   const kind = spec?.kind ?? (opts.length ? "single-choice" : isMath(scope.subject) && /^[+-]?\d+$/.test(String(row.answer ?? "")) ? "integer" : "text");
@@ -31841,6 +31972,7 @@ function buildPreparedGrammarAttempt(set, actor, payload, clientRunId, runSecret
       displayPosition: index + 1,
       optionOrder: options2.map((option) => option.id),
       questionSnapshot: question.questionText,
+      ...questionType === "rewrite" ? grammarRewriteSnapshot(question, set) : {},
       ...safeGrammarImage(question.image) ? { imageSnapshot: safeGrammarImage(question.image) } : {},
       explanationSnapshot: question.explanation,
       scoreSnapshot: question.score,
@@ -31990,6 +32122,8 @@ function normalizeGrammarQuestion(question, index, fallbackType = "multiple_choi
     position: Number.isFinite(Number(question.position)) ? Number(question.position) : index + 1
   };
   if (questionType === "rewrite") {
+    const input = parseGrammarRewriteInput(question.rewriteInput);
+    if (input) normalized7.rewriteInput = input;
     normalized7.correctOptionId = "";
     normalized7.correctAnswer = safeText2(question.correctAnswer || question.answer, 4e3);
     normalized7.acceptedAnswers = normalizeAcceptedGrammarAnswers(
@@ -32007,6 +32141,8 @@ function validateGrammarQuestion(question, index) {
   if (!question.explanation) errors.push(`C\xE2u ${index + 1}: thi\u1EBFu l\u1EDDi gi\u1EA3i th\xEDch.`);
   if (question.questionType === "rewrite") {
     if (!question.correctAnswer) errors.push(`C\xE2u ${index + 1}: thi\u1EBFu \u0111\xE1p \xE1n \u0111\xFAng.`);
+    const rearrangeError = validateGrammarRearrange(question);
+    if (rearrangeError) errors.push(`C\xE2u ${index + 1}: ${rearrangeError}`);
     return errors;
   }
   if (!Array.isArray(question.options) || question.options.length < 2 || question.options.length > 4) {
@@ -32125,6 +32261,7 @@ function sanitizeGrammarSetForStudent(set) {
       ...set.displayMode === "mixed" ? { blockId: question.blockId } : {},
       questionType: getGrammarQuestionType(question.questionType, getGrammarQuestionType(set.questionType)),
       questionText: question.questionText,
+      ...["text", "rearrange"].includes(question.rewriteInput) ? { rewriteInput: question.rewriteInput } : {},
       ...safeGrammarImage(question.image) ? { image: safeGrammarImage(question.image) } : {},
       options: (question.options || []).map((option) => ({
         id: option.id,
@@ -32153,6 +32290,7 @@ function sanitizeAttemptForStudent(attempt, includeReview = false, attemptToken 
         questionType: getGrammarQuestionType(question.questionType),
         displayPosition: question.displayPosition,
         questionSnapshot: question.questionSnapshot,
+        ...["text", "rearrange"].includes(question.rewriteInput) ? { rewriteInput: question.rewriteInput } : {},
         ...safeGrammarImage(question.imageSnapshot) ? { imageSnapshot: safeGrammarImage(question.imageSnapshot) } : {},
         scoreSnapshot: question.scoreSnapshot,
         optionsSnapshot: Array.isArray(question.optionsSnapshot) ? question.optionsSnapshot.map((option) => ({
