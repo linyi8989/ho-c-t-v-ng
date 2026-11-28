@@ -77,17 +77,17 @@ The exact application dependency baseline from the current
 
 Current source/build/deployment ledger:
 
-- Current Git baseline: `fd9324e`.
-  The working tree also contains the local updates described through section 228.
+- Current Git baseline: `7309303`.
+  The working tree also contains the local update described in section 229.
 - Current local release build (generated 2026-11-28 with canonical
   `npm run build` under the release Node 22.16.0 runtime):
-  `dist/client/assets/index-BKcVL4i-.js` and `dist/client/assets/index-DPjNJtlz.css`.
+  `dist/client/assets/index-ap3p6bLc.js` and `dist/client/assets/index-DPjNJtlz.css`.
   IOE/Violympic admin/student/review and exam-library admin ship as lazy chunks.
   Screen, admin, Firestore,
   Listening, and individual game code continue to ship as lazy chunks.
 - Current local server bundle: `dist/server.cjs` (1,738,024 bytes), SHA-256
   `26e79b8e1e28610ed426189114f2f4f58d32161104f616b14c2a480f61f9f0df`.
-  Section 228 verifies release `1556426b043b6df15897c16d8507022c40de714b64ba9f05e059fbb84063d87a`,
+  Section 229 verifies release `1fd5c0b9577f9f0322257b4c04d1a0486a2dd276ac142e9944ee4a7ead8795ca`,
   129 manifest files, 559 resolved relative imports and native SQLite/WAL API
   checks for sentence-rearrangement input. Student History remains in the built client.
 - Last independently confirmed production UI artifact from the host terminal:
@@ -7128,3 +7128,9 @@ Rollout and verification:
 - Node22 validation:87 Grammar,51 server-domain,16 admin,20 authoring,29 History,5 storage,6 run and6 compiled legacy tests pass (220 cases total), plus TypeScript, canonical build and startup smoke. New queue/service regressions cover coalescing, delayed/lost responses, reverting, clearing, retry, permissions, malformed input and submit serialization. Real-component browser checks pass autosave, edits during delayed writes, failure-blocked navigation/retry, previous/next preservation, clear, immediate submit of the latest value and legacy typed behavior; mouse/touch grip, keyboard and teacher controls remain covered. Eleven desktop/mobile geometry cases include1366/390/320px, computed contrast/focus checks and visually inspected screenshots. Disposable native SQLite/WAL API QA verifies partial activation, changed retry, clear, final grading/review/History, privacy and completed/typed rejection.
 - Evidence: `.data/grammar-sentence-autosave-qa`, browser report/screenshots `.data/grammar-rearrange-qa`. Native backup `before/local-test-2026-11-28T15-54-06-666Z.sqlite` and final fingerprints match all58 tables/1,495 rows, quick_check=ok. All129 client manifest lengths/SHA256 and559 relative imports resolve; Student History remains present. The release ledger records matching client/server artifacts. Usage: `docs/grammar-sentence-rearrange.md`; sample `output/grammar-rearrange-5-cau.json` now describes autosave. Only this project's localhost process was restarted on3002; other workspace processes were left alone. No QA answer writes to the main database, live AI calls, commit/push or hosting deployment. Host rollout requires both artifacts and a Node/Passenger restart.
 - A read/prepare-only smoke against the restarted localhost and the actual `tesssst` lesson confirms all five snapshots use cards, no Answer/Update button is rendered, autosave status is present and answer keys remain redacted. Its desktop/mobile screenshots are inspected; the proxy blocks activation/answer/submit and records zero answer writes. Final main-database fingerprints still match the backup.
+
+## 229. Remove the routine sentence-autosave panel — 2026-11-28
+
+- User requested removing the blue “Đã ghi nhận khung hiện tại…” panel. `GrammarLearningArea.tsx` no longer renders a panel for normal saving/saved states. Only an actual save failure shows the existing error and retry action. Card editing, background autosave, flush-before-navigation/submit and all backend behavior remain unchanged. Usage documentation reflects the silent background saves.
+- TypeScript and canonical Node22 build pass. The existing real-component browser suite now waits for actual fixture writes rather than a saved-status panel, asserts panel absence for empty/saving/saved states, and still verifies failed-save retry, final values before navigation/submit, mouse/touch/keyboard, legacy typing and teacher controls. All11 geometry cases at1366/390/320px, computed contrast checks and desktop/mobile screenshot inspection pass. Evidence: `.data/grammar-autosave-clean-ui-qa` and `.data/grammar-rearrange-qa`.
+- Release `1fd5c0b9577f9f0322257b4c04d1a0486a2dd276ac142e9944ee4a7ead8795ca`: all129 manifest sizes/SHA256 and559 relative imports verified; entry `index-ap3p6bLc.js` / `index-DPjNJtlz.css`, Student History retained. Server bundle is unchanged1,738,024bytes/SHA256`26e79b8e1e28610ed426189114f2f4f58d32161104f616b14c2a480f61f9f0df`. QA uses isolated fixtures with no user-data writes. Only this project's localhost3002 process is restarted to invalidate its cached source transform. No commit/push or hosting deploy.

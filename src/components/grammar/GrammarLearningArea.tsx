@@ -752,9 +752,9 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                 })}
               </div>
             )}
-            {currentQuestionIsRearrange && <div id="grammar-sentence-save-status" className={sentenceSave.error ? 'grammar-error rounded-xl p-4' : 'grammar-saving rounded-xl p-4'} data-save-state={sentenceSave.error ? 'error' : sentenceSave.pending || sentenceSave.saving ? 'saving' : 'saved'}>
-              <p role={sentenceSave.error ? 'alert' : 'status'} aria-live="polite">{sentenceSave.error ? `Chưa lưu được thay đổi: ${sentenceSave.error}` : sentenceSave.pending || sentenceSave.saving ? 'Đang tự lưu thứ tự thẻ… Bạn vẫn có thể tiếp tục sửa.' : 'Đã ghi nhận khung hiện tại. Bạn có thể sửa hoặc chuyển câu.'}</p>
-              {sentenceSave.error && <button type="button" id="grammar-sentence-retry" className="grammar-button grammar-button-secondary" disabled={sentenceSave.saving || sentenceNavigating || loading} onClick={() => { setError(''); void sentenceSaver.current?.flush().catch(() => { /* State above retains the retry error. */ }); }}>Thử lưu lại</button>}
+            {currentQuestionIsRearrange && sentenceSave.error && <div id="grammar-sentence-save-status" className="grammar-error rounded-xl p-4" data-save-state="error">
+              <p role="alert" aria-live="polite">Chưa lưu được thay đổi: {sentenceSave.error}</p>
+              <button type="button" id="grammar-sentence-retry" className="grammar-button grammar-button-secondary" disabled={sentenceSave.saving || sentenceNavigating || loading} onClick={() => { setError(''); void sentenceSaver.current?.flush().catch(() => { /* State above retains the retry error. */ }); }}>Thử lưu lại</button>
             </div>}
             {currentQuestionIsSaving && (
               <div className="grammar-saving rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-bold text-blue-800" role="status">

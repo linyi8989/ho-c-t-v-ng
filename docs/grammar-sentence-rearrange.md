@@ -18,9 +18,9 @@ Mỗi thẻ dùng một lần. Thẻ có cùng nội dung vẫn là hai thẻ ri
 
 Tab di chuyển giữa các thẻ; Enter/Space thêm hoặc gỡ. Với thẻ đã xếp, Alt + mũi tên trái/phải đổi vị trí, Alt + Home/End chuyển về đầu/cuối, Delete/Backspace gỡ. Focus và vị trí chèn được đánh dấu rõ. Có thể cuộn trang bằng vùng trống xung quanh thẻ khi dùng điện thoại.
 
-Không có nút **Trả lời/Cập nhật** cho dạng xếp thẻ. Mỗi lần thêm, chuyển, đổi thứ tự hoặc gỡ thẻ cập nhật khung ngay và tự lưu sau khoảng250ms để gộp thao tác liên tiếp. Có thể tiếp tục sửa trong lúc lưu. Câu chưa xếp đủ vẫn được ghi nhận theo nội dung hiện tại; gỡ hết thẻ sẽ xóa đáp án cũ và tính câu đó là chưa trả lời.
+Không có nút **Trả lời/Cập nhật** cho dạng xếp thẻ. Mỗi lần thêm, chuyển, đổi thứ tự hoặc gỡ thẻ cập nhật khung ngay và tự lưu sau khoảng250ms để gộp thao tác liên tiếp. Tự lưu chạy nền, không hiện khung hướng dẫn/thông báo đang lưu hoặc đã ghi nhận. Có thể tiếp tục sửa trong lúc lưu. Câu chưa xếp đủ vẫn được ghi nhận theo nội dung hiện tại; gỡ hết thẻ sẽ xóa đáp án cũ và tính câu đó là chưa trả lời.
 
-**Câu trước/Câu tiếp theo/Thoát ra/Nộp bài** chờ lưu xong phiên bản mới nhất trước khi thực hiện. Một lượt chỉ gửi một yêu cầu lưu tại một thời điểm; phản hồi cũ không thay thứ tự thẻ đang xếp. Nếu lỗi mạng, giữ nguyên khung và hiện **Thử lưu lại**; thao tác chuyển câu bị giữ lại cho tới khi lưu thành công. Nộp bài dùng các giá trị cuối cùng đã lưu, kể cả câu vừa sửa hoặc vừa gỡ hết. Khung hoàn toàn trống chưa từng có chữ không tạo lượt làm mới. Tải lại/đóng tab khi thông báo vẫn đang lưu hoặc đang lỗi không bảo đảm giữ thay đổi chưa gửi; dùng điều hướng trong bài để chờ lưu trước khi rời.
+**Câu trước/Câu tiếp theo/Thoát ra/Nộp bài** chờ lưu xong phiên bản mới nhất trước khi thực hiện. Một lượt chỉ gửi một yêu cầu lưu tại một thời điểm; phản hồi cũ không thay thứ tự thẻ đang xếp. Chỉ khi lỗi mạng mới hiện thông báo lỗi và **Thử lưu lại**, giữ nguyên khung; thao tác chuyển câu bị giữ lại cho tới khi lưu thành công. Nộp bài dùng các giá trị cuối cùng đã lưu, kể cả câu vừa sửa hoặc vừa gỡ hết. Khung hoàn toàn trống chưa từng có chữ không tạo lượt làm mới. Tải lại/đóng tab khi còn thay đổi chưa gửi hoặc đang lỗi không bảo đảm giữ thay đổi đó; dùng điều hướng trong bài để chờ lưu trước khi rời.
 
 ## Bài đã soạn và lựa chọn của giáo viên
 
