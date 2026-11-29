@@ -25162,15 +25162,22 @@ function createGrammarAttemptService(options2) {
     if (!question) throw grammarAttemptHttpError(400, "Thi\u1EBFu y\xEAu c\u1EA7u t\u1EF1 l\u01B0u c\xE2u s\u1EAFp x\u1EBFp.");
     if (attempt.status === "completed") throw grammarAttemptHttpError(400, "B\xE0i \u0111\xE3 n\u1ED9p, kh\xF4ng th\u1EC3 thay \u0111\u1ED5i \u0111\xE1p \xE1n.");
     const textAnswer = options2.safeText(payload.textAnswer, 4e3);
+    const reveal = payload.revealSentenceFeedback === true, policy = feedbackSet(attempt, set);
+    if (reveal && !policy.showExplanationImmediately) throw grammarAttemptHttpError(403, "B\xE0i n\xE0y ch\u01B0a b\u1EADt gi\u1EA3i th\xEDch sau t\u1EEBng c\xE2u.");
+    if (reveal && !textAnswer) throw grammarAttemptHttpError(400, "Vui l\xF2ng x\u1EBFp c\xE2u tr\u1EA3 l\u1EDDi tr\u01B0\u1EDBc khi xem \u0111\xE1p \xE1n.");
+    const response = (updated2) => ({
+      attempt: options2.sanitizeAttempt(updated2, false, token),
+      feedback: reveal ? options2.buildAnswerFeedback(updated2, policy, (updated2.answers || []).find((item) => item.attemptQuestionId === question.id)) : null
+    });
     const previous = (attempt.answers || []).find((item) => item.attemptQuestionId === question.id);
-    if (!textAnswer && !previous || previous?.textAnswer === textAnswer) return { body: { attempt: options2.sanitizeAttempt(attempt, false, token), feedback: null } };
+    if (!textAnswer && !previous || previous?.textAnswer === textAnswer) return { body: response(attempt) };
     const answer = textAnswer ? options2.buildAttemptAnswer(attempt, { ...set, showExplanationImmediately: false }, { ...payload, textAnswer }).answer : null;
     const answers = (attempt.answers || []).filter((item) => item.attemptQuestionId !== question.id);
     if (answer) answers.push(answer);
     const timestamp = now2().toISOString(), prepared = attempt.status === "prepared";
     const updated = { ...attempt, status: "in_progress", answers, lastSavedAt: timestamp, updatedAt: timestamp, ...prepared ? { activatedAt: timestamp } : {} };
     await options2.repository.saveAttempt(updated, set, false);
-    return { ...prepared ? { status: 201 } : {}, body: { attempt: options2.sanitizeAttempt(updated, false, token), feedback: null } };
+    return { ...prepared ? { status: 201 } : {}, body: response(updated) };
   };
   const actorOrThrow = async (request, message, timing) => {
     const actor = await options2.getActor(request);

@@ -6,13 +6,13 @@ import { moveGrammarSentenceToken, type GrammarSentenceToken } from '../../lib/g
 import GrammarQuestionImage from './GrammarQuestionImage';
 import './GrammarSentenceBuilder.css';
 
-interface Props { key?: string; tokens: GrammarSentenceToken[]; order: string[]; onChange: (order: string[]) => void; disabled: boolean; image?: ImageReference }
+interface Props { key?: string; tokens: GrammarSentenceToken[]; order: string[]; onChange: (order: string[]) => void; disabled: boolean; image?: ImageReference; onCheck?: () => void; checking?: boolean }
 type Destination = { zone: 'bank' | 'answer'; index: number };
 type HeldAppearance = { offsetX: number; offsetY: number; appearance: CSSProperties };
 type Gesture = HeldAppearance & { id: string; pointer: number; x: number; y: number; started: boolean };
 
 /** A sentence answer stays plain text; tiles only change how the learner composes it. */
-export default function GrammarSentenceBuilder({ tokens, order, onChange, disabled, image }: Props) {
+export default function GrammarSentenceBuilder({ tokens, order, onChange, disabled, image, onCheck, checking }: Props) {
   const hintId = useId(), gesture = useRef<Gesture | null>(null), suppressClick = useRef({ id: '', until: 0 });
   const [drag, setDrag] = useState<HeldAppearance & { id: string; x: number; y: number; destination: Destination | null } | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -99,7 +99,7 @@ export default function GrammarSentenceBuilder({ tokens, order, onChange, disabl
       {!order.length && <span className="grammar-sentence-placeholder">Bấm hoặc kéo thẻ từ phía trên vào đây…</span>}
       {before === 'end' && <span className="grammar-sentence-end-marker" aria-hidden="true" />}
     </div>
-    <div className="grammar-sentence-tools"><span>{order.length}/{tokens.length} thẻ đã xếp</span><button type="button" className="grammar-sentence-reset" disabled={disabled || !order.length} onClick={() => change([], 'Đã trả tất cả thẻ về khay.')}>Làm lại câu này</button></div>
+    <div className="grammar-sentence-tools"><span>{order.length}/{tokens.length} thẻ đã xếp</span>{onCheck && <button type="button" id="grammar-sentence-feedback-btn" className="grammar-sentence-check" disabled={disabled || !order.length || checking} onClick={onCheck}>{checking ? 'Đang kiểm tra…' : 'Nộp Bài/Xem Đáp Án'}</button>}</div>
     <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
     {drag && createPortal(<div id="grammar-sentence-drag-layer" className="grammar-sentence-ghost" aria-hidden="true" style={{ ...drag.appearance, left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}>{labels.get(drag.id)}</div>, document.body)}
   </div>;

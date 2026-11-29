@@ -1,6 +1,6 @@
 # CODEMAP - V-Homework Vocabulary Learning Platform
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## 1. Project Overview
 
@@ -77,17 +77,17 @@ The exact application dependency baseline from the current
 
 Current source/build/deployment ledger:
 
-- Current Git baseline: `7309303`.
-  The working tree also contains the local update described in section 229.
-- Current local release build (generated 2026-11-28 with canonical
+- Current Git baseline: `ea4fefc`.
+  The working tree also contains the local update described in section 230.
+- Current local release build (generated 2026-11-29 with canonical
   `npm run build` under the release Node 22.16.0 runtime):
-  `dist/client/assets/index-ap3p6bLc.js` and `dist/client/assets/index-DPjNJtlz.css`.
+  `dist/client/assets/index-NoEcJmH8.js` and `dist/client/assets/index-DPjNJtlz.css`.
   IOE/Violympic admin/student/review and exam-library admin ship as lazy chunks.
   Screen, admin, Firestore,
   Listening, and individual game code continue to ship as lazy chunks.
-- Current local server bundle: `dist/server.cjs` (1,738,024 bytes), SHA-256
-  `26e79b8e1e28610ed426189114f2f4f58d32161104f616b14c2a480f61f9f0df`.
-  Section 229 verifies release `1fd5c0b9577f9f0322257b4c04d1a0486a2dd276ac142e9944ee4a7ead8795ca`,
+- Current local server bundle: `dist/server.cjs` (1,738,599 bytes), SHA-256
+  `d1d69848b64dfc9264119676d83097640f613e422c52ee76f1d1545edccebcdc`.
+  Section 230 verifies release `984bb93a196c9d4229a4560947bb900246d91abf64c699dd13572f7198a58a30`,
   129 manifest files, 559 resolved relative imports and native SQLite/WAL API
   checks for sentence-rearrangement input. Student History remains in the built client.
 - Last independently confirmed production UI artifact from the host terminal:
@@ -7134,3 +7134,12 @@ Rollout and verification:
 - User requested removing the blue “Đã ghi nhận khung hiện tại…” panel. `GrammarLearningArea.tsx` no longer renders a panel for normal saving/saved states. Only an actual save failure shows the existing error and retry action. Card editing, background autosave, flush-before-navigation/submit and all backend behavior remain unchanged. Usage documentation reflects the silent background saves.
 - TypeScript and canonical Node22 build pass. The existing real-component browser suite now waits for actual fixture writes rather than a saved-status panel, asserts panel absence for empty/saving/saved states, and still verifies failed-save retry, final values before navigation/submit, mouse/touch/keyboard, legacy typing and teacher controls. All11 geometry cases at1366/390/320px, computed contrast checks and desktop/mobile screenshot inspection pass. Evidence: `.data/grammar-autosave-clean-ui-qa` and `.data/grammar-rearrange-qa`.
 - Release `1fd5c0b9577f9f0322257b4c04d1a0486a2dd276ac142e9944ee4a7ead8795ca`: all129 manifest sizes/SHA256 and559 relative imports verified; entry `index-ap3p6bLc.js` / `index-DPjNJtlz.css`, Student History retained. Server bundle is unchanged1,738,024bytes/SHA256`26e79b8e1e28610ed426189114f2f4f58d32161104f616b14c2a480f61f9f0df`. QA uses isolated fixtures with no user-data writes. Only this project's localhost3002 process is restarted to invalidate its cached source transform. No commit/push or hosting deploy.
+
+## 230. Explicit per-question answer check for sentence cards — 2026-11-29
+
+- Request: replace the sentence builder's reset button with **Nộp Bài/Xem Đáp Án** only when the teacher enables **Giải thích sau từng câu**. With the setting disabled, neither button is displayed; existing background saves and next/previous/submit flushes continue. `GrammarSentenceBuilder.tsx` renders the optional check action at the old reset position, with a disabled empty state and a checking state; scoped CSS retains its readable colors,48px target and keyboard focus. Cards can still be removed individually or dragged back to the bank.
+- `GrammarLearningArea.tsx` waits for the current save queue before explicitly checking the latest text, blocks overlapping checks/navigation while the request runs, and displays this question's existing correct/incorrect, answer and explanation panel beneath the builder. Checking does not complete the attempt. Editing immediately removes stale feedback; the student can recheck the changed answer, and an unchanged checked question retains its feedback when revisited within the page. Plain autosave never reveals feedback, and no routine status panel is restored. Typed rewrite and MCQ flows retain their existing buttons/feedback behavior.
+- Existing activate/answers endpoints accept optional `revealSentenceFeedback:true` together with `sentenceDraft:true`. `saveSentenceDraft` validates snapshot mode, access and completion as before; explicit checks additionally require nonempty text and the backend per-question feedback policy. A same-text check returns feedback without writing another answer. Feedback is built with the existing grader/explanation helper for only the requested question, while the attempt response stays sanitized. An unchecked lesson rejects a forged reveal flag; **Xem giải thích sau khi nộp** remains independent. No schema, grading rule, bulk rewrite or new endpoint.
+- Baseline87 Grammar tests passed; two new service regressions failed before implementation and now pass. Final89 Grammar,51 server-domain and6 compiled legacy tests pass, plus TypeScript, canonical Node22 build and native startup smoke. The original typed/MCQ theme suite still passes. Real-component browser QA passes16 geometry cases at1366/390/320px, computed contrast, disabled/loading/correct/incorrect states, no-button policy, autosave privacy, latest-text flush, duplicate-check prevention, error/retry, editing/rechecking and return navigation. Desktop/mobile correct and incorrect screenshots were inspected. Disposable native SQLite/WAL API QA verifies activation and same-text checks, answer/explanation privacy, policy rejection, independent post-submit redaction, final grading and actual History.
+- Evidence `.data/grammar-sentence-feedback-qa` and reusable browser report/screenshots `.data/grammar-rearrange-qa`. Backup `before/local-test-2026-11-29T14-18-15-282Z.sqlite` has quick_check=ok; final fingerprints match all58 main tables/1,503 rows. All129 manifest hashes/lengths and559 relative imports resolve, with Student History retained; the ledger records matching client/server artifacts. Usage: `docs/grammar-sentence-rearrange.md`. Localhost3002 was restarted using only this project's verified launcher. No test answers were sent to the main database, and no commit/push, live AI call or hosting deployment was performed. Deploy matching client/server artifacts and restart Node/Passenger for rollout.
+- Post-restart read/prepare-only QA uses the actual `tesssst` lesson and backend: all five snapshots remain cards; the real learner renders the check button exactly when the saved teacher option is enabled, with no reset or routine-status panel. Actual desktop/mobile screenshots were captured; the proxy rejects activation/answer/submit and records zero answer writes. Main database fingerprints still match after this check.

@@ -17,14 +17,49 @@ function fixture() {
     getActor: async () => ({ id: 'learner', name: 'Learner', role: 'student', isGuest: false }), canOpenSet: () => allow, canAccessAttempt: () => allow, canManageSet: () => false,
     buildPreparedAttempt: () => structuredClone(prepared),
     buildAttemptAnswer: (attempt, policy, body) => { callbacks.feedbackModes.push(Boolean(policy.showExplanationImmediately)); const question = attempt.questions.find((q: any) => q.id === body.attemptQuestionId); const answer = { id: 'answer-' + question.id, attemptQuestionId: question.id, textAnswer: body.textAnswer, isCorrect: isGrammarTextAnswerCorrect(body.textAnswer, question.correctAnswerSnapshot), correctAnswer: question.correctAnswerSnapshot, scoreAwarded: 1 }; return { answer, feedback: policy.showExplanationImmediately ? { correctAnswer: question.correctAnswerSnapshot } : null }; },
-    buildAnswerFeedback: () => null, sanitizeAttempt: clean, sanitizeAnswer: answer => answer,
+    buildAnswerFeedback: (attempt, policy, answer) => policy.showExplanationImmediately ? { isCorrect: answer.isCorrect, correctAnswer: attempt.questions.find((q: any) => q.id === answer.attemptQuestionId).correctAnswerSnapshot, explanation: 'Explanation ' + answer.attemptQuestionId, scoreAwarded: answer.scoreAwarded } : null, sanitizeAttempt: clean, sanitizeAnswer: answer => answer,
     deterministicRunDocumentId: () => prepared.id, getSetVersion: () => 'v1', safeText: value => String(value || '').trim(), makeId: prefix => prefix + '-fixture', fisherYates: list => list,
     getQuestionType: (value, fallback = 'multiple_choice') => value || fallback, getLessonGradeClass: () => ({ classId: '', className: '' }), createSessionToken: () => '', hashSessionToken: value => value,
     normalizeTextAnswer: normalizeGrammarTextAnswer, isTextAnswerCorrect: isGrammarTextAnswerCorrect, grammarAttemptToLeaderboardEvent: () => ({}), clearLeaderboardCache: () => {}, now: () => new Date('2026-11-28T01:01:00Z'),
   });
   const request = (textAnswer: unknown, extra = {}) => ({ params: { id: set.id, attemptId: prepared.id }, body: { sentenceDraft: true, grammarSetVersion: 'v1', attemptQuestionId: 'aq1', textAnswer, ...extra } });
-  return { service, request, prepared, callbacks, get stored() { return stored; }, get writes() { return writes; }, put(value: any) { stored = structuredClone(value); }, deny() { allow = false; } };
+  return { service, request, prepared, set, callbacks, get stored() { return stored; }, get writes() { return writes; }, put(value: any) { stored = structuredClone(value); }, deny() { allow = false; } };
 }
+
+test('sentence feedback is revealed only by an explicit check, including an already autosaved answer', async () => {
+  const f = fixture(); f.set.showReviewAfterSubmit = false;
+  const saved = await f.service.activateAttempt(f.request('I am ready.'));
+  assert.equal(saved.body.feedback, null);
+  const writes = f.writes;
+  const checked = await f.service.saveAnswer(f.request('I am ready.', { revealSentenceFeedback: true }));
+  assert.equal(checked.body.feedback?.isCorrect, true);
+  assert.equal(checked.body.feedback?.correctAnswer, 'I am ready.');
+  assert.equal(checked.body.feedback?.explanation, 'Explanation aq1');
+  assert.equal(f.writes, writes, 'Checking an unchanged answer must not write another answer.');
+  assert('attempt' in checked.body);
+  assert.doesNotMatch(JSON.stringify(checked.body.attempt), /correctAnswer|isCorrect|scoreAwarded/);
+  const changed = await f.service.saveAnswer(f.request('ready I am.'));
+  assert.equal(changed.body.feedback, null);
+  const rechecked = await f.service.saveAnswer(f.request('ready I am.', { revealSentenceFeedback: true }));
+  assert.equal(rechecked.body.feedback?.isCorrect, false);
+  assert.equal(f.stored.answers[0].textAnswer, 'ready I am.');
+});
+
+test('explicit sentence feedback supports lazy activation and rejects disabled policy or empty frames before writing', async () => {
+  const f = fixture();
+  await assert.rejects(f.service.activateAttempt(f.request('', { revealSentenceFeedback: true })), (error: any) => error.status === 400);
+  assert.equal(f.writes, 0);
+  f.set.showExplanationImmediately = false;
+  await assert.rejects(f.service.activateAttempt(f.request('I am ready.', { revealSentenceFeedback: true })), (error: any) => error.status === 403);
+  assert.equal(f.writes, 0);
+  f.set.showExplanationImmediately = true;
+  const checked = await f.service.activateAttempt(f.request('I am ready.', { revealSentenceFeedback: true }));
+  assert('status' in checked); assert.equal(checked.status, 201); assert.equal(checked.body.feedback?.isCorrect, true);
+  f.set.showExplanationImmediately = false;
+  await assert.rejects(f.service.saveAnswer(f.request('I am ready.', { revealSentenceFeedback: true })), (error: any) => error.status === 403);
+  const ordinary = await f.service.saveAnswer(f.request('latest draft'));
+  assert.equal(ordinary.body.feedback, null); assert.equal(f.stored.answers[0].textAnswer, 'latest draft');
+});
 
 test('first tile activates lazily; activation retries apply the final text and never reveal immediate answer feedback', async () => {
   const f = fixture(); const first = await f.service.activateAttempt(f.request('I'));

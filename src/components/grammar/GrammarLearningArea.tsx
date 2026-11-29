@@ -105,6 +105,7 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
   const [sentenceOrders, setSentenceOrders] = useState<Record<string, string[]>>({});
   const [sentenceSave, setSentenceSave] = useState<SentenceAutosaveState>({ pending: 0, saving: false, error: '' });
   const [sentenceNavigating, setSentenceNavigating] = useState(false);
+  const [sentenceChecking, setSentenceChecking] = useState(false);
   const activeAttemptRef = useRef<GrammarAttempt | null>(null);
   activeAttemptRef.current = attempt;
   const sentenceSaver = useRef<SentenceAutosave | null>(null), sentenceNavigation = useRef(false), mounted = useRef(true);
@@ -416,13 +417,13 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
     return data;
   };
 
-  const saveSentenceAnswer = async (questionId: string, textAnswer: string) => {
+  const saveSentenceAnswer = async (questionId: string, textAnswer: string, reveal = false) => {
     const active = activeAttemptRef.current;
     if (!active || active.status === 'completed') throw new Error('Lượt làm bài đã đóng.');
     const prepared = LAZY_SESSION_V3_ENABLED && active.status === 'prepared', run = clientRunRef.current;
     const attemptToken = active.attemptToken || getStoredAttemptToken(active.id) || run.runSecret;
     const response = await grammarFetch(prepared ? `/api/grammar-sets/${active.grammarSetId}/attempts/activate` : `/api/grammar-attempts/${active.id}/answers`, {
-      method: 'POST', body: JSON.stringify({ attemptQuestionId: questionId, textAnswer, sentenceDraft: true, guestId, studentName: studentName.trim(), shareToken: accessToken, attemptToken,
+      method: 'POST', body: JSON.stringify({ attemptQuestionId: questionId, textAnswer, sentenceDraft: true, ...(reveal ? { revealSentenceFeedback: true } : {}), guestId, studentName: studentName.trim(), shareToken: accessToken, attemptToken,
         ...(prepared ? { ...run, grammarSetVersion: active.grammarSetVersion } : {}) }),
     });
     const data = await response.json();
@@ -432,8 +433,25 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
     const updated = { ...data.attempt, attemptToken: data.attempt.attemptToken || attemptToken } as GrammarAttempt;
     activeAttemptRef.current = updated; storeAttemptToken(updated.id, updated.attemptToken); setAttempt(updated);
     // Never replace the current tile order/text with an older autosave response.
+    return data;
   };
-  sentenceSender.current = saveSentenceAnswer;
+  sentenceSender.current = async (id, text) => { await saveSentenceAnswer(id, text); };
+
+  const checkSentenceAnswer = async (questionId: string, textAnswer: string) => {
+    if (sentenceNavigation.current || !textAnswer.trim()) return;
+    sentenceNavigation.current = true; setSentenceNavigating(true); setSentenceChecking(true); setError('');
+    try {
+      await sentenceSaver.current?.flush();
+      const data = await saveSentenceAnswer(questionId, textAnswer, true);
+      if (!data?.feedback) throw new Error('Không tải được đáp án của câu này.');
+      if (mounted.current) setFeedbackByQuestion(previous => ({ ...previous, [questionId]: data.feedback }));
+    } catch (err: any) {
+      if (mounted.current) setError(err.message || 'Không xem được đáp án. Vui lòng thử lại.');
+    } finally {
+      sentenceNavigation.current = false;
+      if (mounted.current) { setSentenceNavigating(false); setSentenceChecking(false); }
+    }
+  };
 
   const leaveSentence = async (action: () => void) => {
     if (sentenceNavigation.current) return;
@@ -687,9 +705,14 @@ export default function GrammarLearningArea({ grammarSet, accessToken, onBack }:
                 if (sentenceNavigation.current || loading) return;
                 const text = grammarSentenceText(sentenceTokens!, order);
                 setError('');
+                setFeedbackByQuestion(previous => {
+                  if (!previous[currentQuestion.id]) return previous;
+                  const next = { ...previous }; delete next[currentQuestion.id]; return next;
+                });
                 setSentenceOrders(previous => ({ ...previous, [currentQuestion.id]: order })); setTextAnswers(previous => ({ ...previous, [currentQuestion.id]: text }));
                 sentenceSaver.current?.change(currentQuestion.id, text);
-              }} disabled={sentenceNavigating || loading} image={currentQuestion.imageSnapshot} /> : <div className="grammar-question rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center">
+              }} disabled={sentenceNavigating || loading} image={currentQuestion.imageSnapshot}
+              onCheck={grammarSet.showExplanationImmediately ? () => void checkSentenceAnswer(currentQuestion.id, currentTextAnswer) : undefined} checking={sentenceChecking} /> : <div className="grammar-question rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center">
               <p className="text-xl font-black text-gray-900">{currentQuestion.questionSnapshot}</p>
               <GrammarQuestionImage image={currentQuestion.imageSnapshot} />
             </div>}

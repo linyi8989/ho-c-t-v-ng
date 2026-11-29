@@ -98,17 +98,24 @@ export function createGrammarAttemptService(options: GrammarAttemptServiceOption
     if (!question) throw grammarAttemptHttpError(400, 'Thiếu yêu cầu tự lưu câu sắp xếp.');
     if (attempt.status === 'completed') throw grammarAttemptHttpError(400, 'Bài đã nộp, không thể thay đổi đáp án.');
     const textAnswer = options.safeText(payload.textAnswer, 4000);
+    const reveal = payload.revealSentenceFeedback === true, policy = feedbackSet(attempt, set);
+    if (reveal && !policy.showExplanationImmediately) throw grammarAttemptHttpError(403, 'Bài này chưa bật giải thích sau từng câu.');
+    if (reveal && !textAnswer) throw grammarAttemptHttpError(400, 'Vui lòng xếp câu trả lời trước khi xem đáp án.');
+    const response = (updated: any) => ({
+      attempt: options.sanitizeAttempt(updated, false, token),
+      feedback: reveal ? options.buildAnswerFeedback(updated, policy, (updated.answers || []).find((item: any) => item.attemptQuestionId === question.id)) : null,
+    });
     const previous = (attempt.answers || []).find((item: any) => item.attemptQuestionId === question.id);
     // Empty means unanswered. A blank frame must also clear a previously saved
     // answer, but must never activate an untouched prepared run.
-    if ((!textAnswer && !previous) || previous?.textAnswer === textAnswer) return { body: { attempt: options.sanitizeAttempt(attempt, false, token), feedback: null } };
+    if ((!textAnswer && !previous) || previous?.textAnswer === textAnswer) return { body: response(attempt) };
     const answer = textAnswer ? options.buildAttemptAnswer(attempt, { ...set, showExplanationImmediately: false }, { ...payload, textAnswer }).answer : null;
     const answers = (attempt.answers || []).filter((item: any) => item.attemptQuestionId !== question.id);
     if (answer) answers.push(answer);
     const timestamp = now().toISOString(), prepared = attempt.status === 'prepared';
     const updated = { ...attempt, status: 'in_progress', answers, lastSavedAt: timestamp, updatedAt: timestamp, ...(prepared ? { activatedAt: timestamp } : {}) };
     await options.repository.saveAttempt(updated, set, false);
-    return { ...(prepared ? { status: 201 } : {}), body: { attempt: options.sanitizeAttempt(updated, false, token), feedback: null } };
+    return { ...(prepared ? { status: 201 } : {}), body: response(updated) };
   };
   const actorOrThrow = async (request: any, message: string, timing?: TimingLike) => {
     const actor = await options.getActor(request);
