@@ -7,6 +7,9 @@ var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __esm = (fn, res) => function __init() {
   return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
 };
+var __commonJS = (cb, mod) => function __require() {
+  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
 var __export = (target, all2) => {
   for (var name in all2)
     __defProp(target, name, { get: all2[name], enumerable: true });
@@ -133,14 +136,1792 @@ function loadMediaReferences(db) {
       if (name) vocab.add(name);
     }
   }
+  if (db.name && db.name !== ":memory:") {
+    const sidecar = import_node_path2.default.join(import_node_path2.default.dirname(db.name), "media-r2.sqlite");
+    if (import_node_fs2.default.existsSync(sidecar)) {
+      const media = new import_better_sqlite32.default(sidecar, { readonly: true, fileMustExist: true });
+      try {
+        for (const { groupId, name } of media.prepare("SELECT groupId,name FROM files").iterate()) {
+          if (groupId === "audio") tts.add(name);
+          if (groupId === "listening-media") listening.add(name);
+          if (groupId === "vocab-images") vocab.add(name);
+        }
+      } finally {
+        media.close();
+      }
+    }
+  }
   return { listening, tts, vocab };
 }
-var import_node_path2, MEDIA_FILE_NAME, TTS_FILE_NAME;
+var import_node_path2, import_node_fs2, import_better_sqlite32, MEDIA_FILE_NAME, TTS_FILE_NAME;
 var init_media_reference_index = __esm({
   "scripts/media-reference-index.mjs"() {
     import_node_path2 = __toESM(require("node:path"), 1);
+    import_node_fs2 = __toESM(require("node:fs"), 1);
+    import_better_sqlite32 = __toESM(require("better-sqlite3"), 1);
     MEDIA_FILE_NAME = /^[a-f0-9]{64}\.(?:gif|jpe?g|m4a|mp3|ogg|png|wav|webp)$/i;
     TTS_FILE_NAME = /^[a-f0-9]{64}\.mp3$/i;
+  }
+});
+
+// node_modules/fast-xml-parser/lib/fxp.cjs
+var require_fxp = __commonJS({
+  "node_modules/fast-xml-parser/lib/fxp.cjs"(exports2, module2) {
+    (() => {
+      "use strict";
+      var t = { d: (e2, i2) => {
+        for (var n2 in i2) t.o(i2, n2) && !t.o(e2, n2) && Object.defineProperty(e2, n2, { enumerable: true, get: i2[n2] });
+      }, o: (t2, e2) => Object.prototype.hasOwnProperty.call(t2, e2), r: (t2) => {
+        "undefined" != typeof Symbol && Symbol.toStringTag && Object.defineProperty(t2, Symbol.toStringTag, { value: "Module" }), Object.defineProperty(t2, "__esModule", { value: true });
+      } }, e = {};
+      t.r(e), t.d(e, { XMLBuilder: () => $e, XMLParser: () => ie, XMLValidator: () => Pe });
+      const i = ":A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD", n = new RegExp("^[" + i + "][" + i + "\\-.\\d\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$"), r = function(t2) {
+        return !(null == n.exec(t2));
+      }, s = ["hasOwnProperty", "toString", "valueOf", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__"], o = ["__proto__", "constructor", "prototype"], a = { allowBooleanAttributes: false, unpairedTags: [] };
+      function l(t2, e2) {
+        e2 = Object.assign({}, a, e2);
+        const i2 = [];
+        let n2 = false, r2 = false;
+        "\uFEFF" === t2[0] && (t2 = t2.substr(1));
+        for (let s2 = 0; s2 < t2.length; s2++) if ("<" === t2[s2] && "?" === t2[s2 + 1]) {
+          if (s2 += 2, s2 = c(t2, s2), s2.err) return s2;
+        } else {
+          if ("<" !== t2[s2]) {
+            if (p(t2[s2])) continue;
+            return x("InvalidChar", "char '" + t2[s2] + "' is not expected.", N(t2, s2));
+          }
+          {
+            let o2 = s2;
+            if (s2++, "!" === t2[s2]) {
+              s2 = h(t2, s2);
+              continue;
+            }
+            {
+              let a2 = false;
+              "/" === t2[s2] && (a2 = true, s2++);
+              let l2 = "";
+              for (; s2 < t2.length && ">" !== t2[s2] && " " !== t2[s2] && "	" !== t2[s2] && "\n" !== t2[s2] && "\r" !== t2[s2]; s2++) l2 += t2[s2];
+              if (l2 = l2.trim(), "/" === l2[l2.length - 1] && (l2 = l2.substring(0, l2.length - 1), s2--), !y(l2)) {
+                let e3;
+                return e3 = 0 === l2.trim().length ? "Invalid space after '<'." : "Tag '" + l2 + "' is an invalid name.", x("InvalidTag", e3, N(t2, s2));
+              }
+              const d2 = f(t2, s2);
+              if (false === d2) return x("InvalidAttr", "Attributes for '" + l2 + "' have open quote.", N(t2, s2));
+              let u2 = d2.value;
+              if (s2 = d2.index, "/" === u2[u2.length - 1]) {
+                const i3 = s2 - u2.length;
+                u2 = u2.substring(0, u2.length - 1);
+                const r3 = g(u2, e2);
+                if (true !== r3) return x(r3.err.code, r3.err.msg, N(t2, i3 + r3.err.line));
+                n2 = true;
+              } else if (a2) {
+                if (!d2.tagClosed) return x("InvalidTag", "Closing tag '" + l2 + "' doesn't have proper closing.", N(t2, s2));
+                if (u2.trim().length > 0) return x("InvalidTag", "Closing tag '" + l2 + "' can't have attributes or invalid starting.", N(t2, o2));
+                if (0 === i2.length) return x("InvalidTag", "Closing tag '" + l2 + "' has not been opened.", N(t2, o2));
+                {
+                  const e3 = i2.pop();
+                  if (l2 !== e3.tagName) {
+                    let i3 = N(t2, e3.tagStartPos);
+                    return x("InvalidTag", "Expected closing tag '" + e3.tagName + "' (opened in line " + i3.line + ", col " + i3.col + ") instead of closing tag '" + l2 + "'.", N(t2, o2));
+                  }
+                  0 == i2.length && (r2 = true);
+                }
+              } else {
+                const a3 = g(u2, e2);
+                if (true !== a3) return x(a3.err.code, a3.err.msg, N(t2, s2 - u2.length + a3.err.line));
+                if (true === r2) return x("InvalidXml", "Multiple possible root nodes found.", N(t2, s2));
+                -1 !== e2.unpairedTags.indexOf(l2) || i2.push({ tagName: l2, tagStartPos: o2 }), n2 = true;
+              }
+              for (s2++; s2 < t2.length; s2++) if ("<" === t2[s2]) {
+                if ("!" === t2[s2 + 1]) {
+                  s2++, s2 = h(t2, s2);
+                  continue;
+                }
+                if ("?" !== t2[s2 + 1]) break;
+                if (s2 = c(t2, ++s2), s2.err) return s2;
+              } else if ("&" === t2[s2]) {
+                const e3 = m(t2, s2);
+                if (-1 == e3) return x("InvalidChar", "char '&' is not expected.", N(t2, s2));
+                s2 = e3;
+              } else if (true === r2 && !p(t2[s2])) return x("InvalidXml", "Extra text at the end", N(t2, s2));
+              "<" === t2[s2] && s2--;
+            }
+          }
+        }
+        return n2 ? 1 == i2.length ? x("InvalidTag", "Unclosed tag '" + i2[0].tagName + "'.", N(t2, i2[0].tagStartPos)) : !(i2.length > 0) || x("InvalidXml", "Invalid '" + JSON.stringify(i2.map((t3) => t3.tagName), null, 4).replace(/\r?\n/g, "") + "' found.", { line: 1, col: 1 }) : x("InvalidXml", "Start tag expected.", 1);
+      }
+      function p(t2) {
+        return " " === t2 || "	" === t2 || "\n" === t2 || "\r" === t2;
+      }
+      function c(t2, e2) {
+        const i2 = e2;
+        for (; e2 < t2.length; e2++) if ("?" == t2[e2] || " " == t2[e2]) {
+          const n2 = t2.substr(i2, e2 - i2);
+          if (e2 > 5 && "xml" === n2) return x("InvalidXml", "XML declaration allowed only at the start of the document.", N(t2, e2));
+          if ("?" == t2[e2] && ">" == t2[e2 + 1]) {
+            e2++;
+            break;
+          }
+          continue;
+        }
+        return e2;
+      }
+      function h(t2, e2) {
+        if (t2.length > e2 + 5 && "-" === t2[e2 + 1] && "-" === t2[e2 + 2]) {
+          for (e2 += 3; e2 < t2.length; e2++) if ("-" === t2[e2] && "-" === t2[e2 + 1] && ">" === t2[e2 + 2]) {
+            e2 += 2;
+            break;
+          }
+        } else if (t2.length > e2 + 8 && "D" === t2[e2 + 1] && "O" === t2[e2 + 2] && "C" === t2[e2 + 3] && "T" === t2[e2 + 4] && "Y" === t2[e2 + 5] && "P" === t2[e2 + 6] && "E" === t2[e2 + 7]) {
+          let i2 = 1;
+          for (e2 += 8; e2 < t2.length; e2++) if ("<" === t2[e2]) i2++;
+          else if (">" === t2[e2] && (i2--, 0 === i2)) break;
+        } else if (t2.length > e2 + 9 && "[" === t2[e2 + 1] && "C" === t2[e2 + 2] && "D" === t2[e2 + 3] && "A" === t2[e2 + 4] && "T" === t2[e2 + 5] && "A" === t2[e2 + 6] && "[" === t2[e2 + 7]) {
+          for (e2 += 8; e2 < t2.length; e2++) if ("]" === t2[e2] && "]" === t2[e2 + 1] && ">" === t2[e2 + 2]) {
+            e2 += 2;
+            break;
+          }
+        }
+        return e2;
+      }
+      const d = '"', u = "'";
+      function f(t2, e2) {
+        let i2 = "", n2 = "", r2 = false;
+        for (; e2 < t2.length; e2++) {
+          if (t2[e2] === d || t2[e2] === u) "" === n2 ? n2 = t2[e2] : n2 !== t2[e2] || (n2 = "");
+          else if (">" === t2[e2] && "" === n2) {
+            r2 = true;
+            break;
+          }
+          i2 += t2[e2];
+        }
+        return "" === n2 && { value: i2, index: e2, tagClosed: r2 };
+      }
+      function g(t2, e2) {
+        const i2 = (function(t3) {
+          const e3 = [], i3 = t3.length;
+          let n3 = 0;
+          for (; n3 < i3; ) {
+            const r2 = n3;
+            for (; n3 < i3 && p(t3[n3]); ) n3++;
+            if (n3 >= i3) break;
+            if ("=" === t3[n3]) {
+              n3 = r2 + 1;
+              continue;
+            }
+            const s2 = t3.slice(r2, n3), o2 = n3;
+            for (; n3 < i3 && !p(t3[n3]) && "=" !== t3[n3]; ) n3++;
+            const a2 = t3.slice(o2, n3);
+            let l2, c2, h2, d2 = n3;
+            for (; d2 < i3 && p(t3[d2]); ) d2++;
+            d2 < i3 && "=" === t3[d2] && (l2 = t3.slice(n3, d2 + 1), n3 = d2 + 1);
+            let u2 = n3;
+            for (; u2 < i3 && p(t3[u2]); ) u2++;
+            if (u2 < i3 && ('"' === t3[u2] || "'" === t3[u2])) {
+              const e4 = u2 + 1, i4 = t3.indexOf(t3[u2], e4);
+              -1 !== i4 && (c2 = t3[u2], h2 = t3.slice(e4, i4), n3 = i4 + 1);
+            }
+            const f2 = { startIndex: r2 };
+            f2[1] = s2, f2[2] = a2, f2[3] = l2, f2[4] = void 0 !== c2 || void 0, f2[5] = c2, f2[6] = h2, e3.push(f2);
+          }
+          return e3;
+        })(t2), n2 = {};
+        for (let t3 = 0; t3 < i2.length; t3++) {
+          if (0 === i2[t3][1].length) return x("InvalidAttr", "Attribute '" + i2[t3][2] + "' has no space in starting.", E(i2[t3]));
+          if (void 0 !== i2[t3][3] && void 0 === i2[t3][4]) return x("InvalidAttr", "Attribute '" + i2[t3][2] + "' is without value.", E(i2[t3]));
+          if (void 0 === i2[t3][3] && !e2.allowBooleanAttributes) return x("InvalidAttr", "boolean attribute '" + i2[t3][2] + "' is not allowed.", E(i2[t3]));
+          const r2 = i2[t3][2];
+          if (!b(r2)) return x("InvalidAttr", "Attribute '" + r2 + "' is an invalid name.", E(i2[t3]));
+          if (Object.prototype.hasOwnProperty.call(n2, r2)) return x("InvalidAttr", "Attribute '" + r2 + "' is repeated.", E(i2[t3]));
+          n2[r2] = 1;
+        }
+        return true;
+      }
+      function m(t2, e2) {
+        if (";" === t2[++e2]) return -1;
+        if ("#" === t2[e2]) return (function(t3, e3) {
+          let i3 = /\d/;
+          for ("x" === t3[e3] && (e3++, i3 = /[\da-fA-F]/); e3 < t3.length; e3++) {
+            if (";" === t3[e3]) return e3;
+            if (!t3[e3].match(i3)) break;
+          }
+          return -1;
+        })(t2, ++e2);
+        let i2 = 0;
+        for (; e2 < t2.length; e2++, i2++) if (!(t2[e2].match(/\w/) && i2 < 20)) {
+          if (";" === t2[e2]) break;
+          return -1;
+        }
+        return e2;
+      }
+      function x(t2, e2, i2) {
+        return { err: { code: t2, msg: e2, line: i2.line || i2, col: i2.col } };
+      }
+      function b(t2) {
+        return r(t2);
+      }
+      function y(t2) {
+        return r(t2);
+      }
+      function N(t2, e2) {
+        const i2 = t2.substring(0, e2).split(/\r?\n/);
+        return { line: i2.length, col: i2[i2.length - 1].length + 1 };
+      }
+      function E(t2) {
+        return t2.startIndex + t2[1].length;
+      }
+      const w = (t2) => s.includes(t2) ? "__" + t2 : t2, v = { preserveOrder: false, attributeNamePrefix: "@_", attributesGroupName: false, textNodeName: "#text", ignoreAttributes: true, removeNSPrefix: false, allowBooleanAttributes: false, parseTagValue: true, parseAttributeValue: false, trimValues: true, cdataPropName: false, numberParseOptions: { hex: true, leadingZeros: true, eNotation: true, unicode: false }, tagValueProcessor: function(t2, e2) {
+        return e2;
+      }, attributeValueProcessor: function(t2, e2) {
+        return e2;
+      }, stopNodes: [], alwaysCreateTextNode: false, isArray: () => false, commentPropName: false, unpairedTags: [], processEntities: true, htmlEntities: false, entityDecoder: null, ignoreDeclaration: false, ignorePiTags: false, transformTagName: false, transformAttributeName: false, updateTag: function(t2, e2, i2) {
+        return t2;
+      }, captureMetaData: false, maxNestedTags: 100, strictReservedNames: true, jPath: true, onDangerousProperty: w };
+      function S(t2, e2) {
+        if ("string" != typeof t2) return;
+        const i2 = t2.toLowerCase();
+        if (s.some((t3) => i2 === t3.toLowerCase())) throw new Error(`[SECURITY] Invalid ${e2}: "${t2}" is a reserved JavaScript keyword that could cause prototype pollution`);
+        if (o.some((t3) => i2 === t3.toLowerCase())) throw new Error(`[SECURITY] Invalid ${e2}: "${t2}" is a reserved JavaScript keyword that could cause prototype pollution`);
+      }
+      function A(t2, e2) {
+        return "boolean" == typeof t2 ? { enabled: t2, maxEntitySize: 1e4, maxExpansionDepth: 1e4, maxTotalExpansions: 1 / 0, maxExpandedLength: 1e5, maxEntityCount: 1e3, allowedTags: null, tagFilter: null, appliesTo: "all" } : "object" == typeof t2 && null !== t2 ? { enabled: false !== t2.enabled, maxEntitySize: Math.max(1, t2.maxEntitySize ?? 1e4), maxExpansionDepth: Math.max(1, t2.maxExpansionDepth ?? 1e4), maxTotalExpansions: Math.max(1, t2.maxTotalExpansions ?? 1 / 0), maxExpandedLength: Math.max(1, t2.maxExpandedLength ?? 1e5), maxEntityCount: Math.max(1, t2.maxEntityCount ?? 1e3), allowedTags: t2.allowedTags ?? null, tagFilter: t2.tagFilter ?? null, appliesTo: t2.appliesTo ?? "all" } : A(true);
+      }
+      const T = function(t2) {
+        const e2 = Object.assign({}, v, t2), i2 = [{ value: e2.attributeNamePrefix, name: "attributeNamePrefix" }, { value: e2.attributesGroupName, name: "attributesGroupName" }, { value: e2.textNodeName, name: "textNodeName" }, { value: e2.cdataPropName, name: "cdataPropName" }, { value: e2.commentPropName, name: "commentPropName" }];
+        for (const { value: t3, name: e3 } of i2) t3 && S(t3, e3);
+        return null === e2.onDangerousProperty && (e2.onDangerousProperty = w), e2.processEntities = A(e2.processEntities, e2.htmlEntities), e2.unpairedTagsSet = new Set(e2.unpairedTags), e2.stopNodes && Array.isArray(e2.stopNodes) && (e2.stopNodes = e2.stopNodes.map((t3) => "string" == typeof t3 && t3.startsWith("*.") ? ".." + t3.substring(2) : t3)), e2;
+      };
+      let _;
+      _ = "function" != typeof Symbol ? "@@xmlMetadata" : Symbol("XML Node Metadata");
+      class C {
+        constructor(t2) {
+          this.tagname = t2, this.child = [], this[":@"] = /* @__PURE__ */ Object.create(null);
+        }
+        add(t2, e2) {
+          "__proto__" === t2 && (t2 = "#__proto__"), this.child.push({ [t2]: e2 });
+        }
+        addChild(t2, e2) {
+          "__proto__" === t2.tagname && (t2.tagname = "#__proto__"), t2[":@"] && Object.keys(t2[":@"]).length > 0 ? this.child.push({ [t2.tagname]: t2.child, ":@": t2[":@"] }) : this.child.push({ [t2.tagname]: t2.child }), this.addStartIndex(e2);
+        }
+        addStartIndex(t2) {
+          void 0 !== t2 && (this.child[this.child.length - 1][_] = { startIndex: t2 });
+        }
+        addEndIndex(t2) {
+          const e2 = this.child[this.child.length - 1];
+          void 0 !== e2 && void 0 !== e2[_] && void 0 === e2[_].endIndex && (e2[_].endIndex = t2);
+        }
+        static getMetaDataSymbol() {
+          return _;
+        }
+      }
+      const $ = ":A-Za-z_\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u0486\u0488-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD", P = ":A-Za-z_\xC0-\u02FF\u0370-\u037D\u037F-\u0486\u0488-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}", O = P + "\\-\\.\\d\xB7\u0300-\u036F\u0487\u203F-\u2040", I = (t2, e2, i2 = "") => {
+        const n2 = `[${t2.replace(":", "")}][${e2.replace(":", "")}]*`;
+        return { name: new RegExp(`^[${t2}][${e2}]*$`, i2), ncName: new RegExp(`^${n2}$`, i2), qName: new RegExp(`^${n2}(?::${n2})?$`, i2), nmToken: new RegExp(`^[${e2}]+$`, i2), nmTokens: new RegExp(`^[${e2}]+(?:\\s+[${e2}]+)*$`, i2) };
+      }, j = I($, $ + "\\-\\.\\d\xB7\u0300-\u036F\u203F-\u2040"), k = I(P, O, "u"), L = ":A-Za-z_", D = I(L, L + "\\-\\.\\d"), R = (t2, { xmlVersion: e2 = "1.0", asciiOnly: i2 = false } = {}) => (/* @__PURE__ */ ((t3 = "1.0", e3 = false) => e3 ? D : "1.1" === t3 ? k : j)(e2, i2)).qName.test(t2);
+      class M {
+        constructor(t2, e2) {
+          this.suppressValidationErr = !t2, this.options = t2, this.xmlVersion = e2 || 1;
+        }
+        setXmlVersion(t2 = 1) {
+          this.xmlVersion = t2;
+        }
+        readDocType(t2, e2) {
+          const i2 = /* @__PURE__ */ Object.create(null);
+          let n2 = 0;
+          if ("O" !== t2[e2 + 3] || "C" !== t2[e2 + 4] || "T" !== t2[e2 + 5] || "Y" !== t2[e2 + 6] || "P" !== t2[e2 + 7] || "E" !== t2[e2 + 8]) throw new Error("Invalid Tag instead of DOCTYPE");
+          {
+            e2 += 9;
+            let r2 = 1, s2 = false, o2 = false, a2 = null, l2 = "";
+            for (; e2 < t2.length; e2++) if (null === a2) if (s2 || o2 || '"' !== t2[e2] && "'" !== t2[e2]) if ("<" !== t2[e2] || o2) if (">" === t2[e2]) {
+              if (o2 ? "-" === t2[e2 - 1] && "-" === t2[e2 - 2] && (o2 = false, r2--) : r2--, 0 === r2) break;
+            } else "[" === t2[e2] ? s2 = true : l2 += t2[e2];
+            else {
+              if (s2 && q(t2, "!ENTITY", e2)) {
+                let r3, s3;
+                if (e2 += 7, [r3, s3, e2] = this.readEntityExp(t2, e2 + 1, this.suppressValidationErr), -1 === s3.indexOf("&")) {
+                  if (false !== this.options.enabled && null != this.options.maxEntityCount && n2 >= this.options.maxEntityCount) throw new Error(`Entity count (${n2 + 1}) exceeds maximum allowed (${this.options.maxEntityCount})`);
+                  i2[r3] = s3, n2++;
+                }
+              } else if (s2 && q(t2, "!ELEMENT", e2)) {
+                e2 += 8;
+                const { index: i3 } = this.readElementExp(t2, e2 + 1);
+                e2 = i3;
+              } else if (s2 && q(t2, "!ATTLIST", e2)) e2 += 8;
+              else if (s2 && q(t2, "!NOTATION", e2)) {
+                e2 += 9;
+                const { index: i3 } = this.readNotationExp(t2, e2 + 1, this.suppressValidationErr);
+                e2 = i3;
+              } else {
+                if (!q(t2, "!--", e2)) throw new Error("Invalid DOCTYPE");
+                o2 = true;
+              }
+              r2++, l2 = "";
+            }
+            else a2 = t2[e2], l2 += t2[e2];
+            else t2[e2] === a2 && (a2 = null), l2 += t2[e2];
+            if (null !== a2 || 0 !== r2) throw new Error("Unclosed DOCTYPE");
+          }
+          return { entities: i2, i: e2 };
+        }
+        readEntityExp(t2, e2) {
+          const i2 = e2 = V(t2, e2);
+          for (; e2 < t2.length && !/\s/.test(t2[e2]) && '"' !== t2[e2] && "'" !== t2[e2]; ) e2++;
+          let n2 = t2.substring(i2, e2);
+          if (F(n2, { xmlVersion: this.xmlVersion }), e2 = V(t2, e2), !this.suppressValidationErr) {
+            if ("SYSTEM" === t2.substring(e2, e2 + 6).toUpperCase()) throw new Error("External entities are not supported");
+            if ("%" === t2[e2]) throw new Error("Parameter entities are not supported");
+          }
+          let r2 = "";
+          if ([e2, r2] = this.readIdentifierVal(t2, e2, "entity"), false !== this.options.enabled && null != this.options.maxEntitySize && r2.length > this.options.maxEntitySize) throw new Error(`Entity "${n2}" size (${r2.length}) exceeds maximum allowed size (${this.options.maxEntitySize})`);
+          return [n2, r2, --e2];
+        }
+        readNotationExp(t2, e2) {
+          const i2 = e2 = V(t2, e2);
+          for (; e2 < t2.length && !/\s/.test(t2[e2]); ) e2++;
+          let n2 = t2.substring(i2, e2);
+          !this.suppressValidationErr && F(n2, { xmlVersion: this.xmlVersion }), e2 = V(t2, e2);
+          const r2 = t2.substring(e2, e2 + 6).toUpperCase();
+          if (!this.suppressValidationErr && "SYSTEM" !== r2 && "PUBLIC" !== r2) throw new Error(`Expected SYSTEM or PUBLIC, found "${r2}"`);
+          e2 += r2.length, e2 = V(t2, e2);
+          let s2 = null, o2 = null;
+          if ("PUBLIC" === r2) [e2, s2] = this.readIdentifierVal(t2, e2, "publicIdentifier"), '"' !== t2[e2 = V(t2, e2)] && "'" !== t2[e2] || ([e2, o2] = this.readIdentifierVal(t2, e2, "systemIdentifier"));
+          else if ("SYSTEM" === r2 && ([e2, o2] = this.readIdentifierVal(t2, e2, "systemIdentifier"), !this.suppressValidationErr && !o2)) throw new Error("Missing mandatory system identifier for SYSTEM notation");
+          return { notationName: n2, publicIdentifier: s2, systemIdentifier: o2, index: --e2 };
+        }
+        readIdentifierVal(t2, e2, i2) {
+          let n2 = "";
+          const r2 = t2[e2];
+          if ('"' !== r2 && "'" !== r2) throw new Error(`Expected quoted string, found "${r2}"`);
+          const s2 = ++e2;
+          for (; e2 < t2.length && t2[e2] !== r2; ) e2++;
+          if (n2 = t2.substring(s2, e2), t2[e2] !== r2) throw new Error(`Unterminated ${i2} value`);
+          return [++e2, n2];
+        }
+        readElementExp(t2, e2) {
+          const i2 = e2 = V(t2, e2);
+          for (; e2 < t2.length && !/\s/.test(t2[e2]); ) e2++;
+          let n2 = t2.substring(i2, e2);
+          if (!this.suppressValidationErr && !R(n2, { xmlVersion: this.xmlVersion })) throw new Error(`Invalid element name: "${n2}"`);
+          let r2 = "";
+          if ("E" === t2[e2 = V(t2, e2)] && q(t2, "MPTY", e2)) e2 += 4;
+          else if ("A" === t2[e2] && q(t2, "NY", e2)) e2 += 2;
+          else if ("(" === t2[e2]) {
+            const i3 = ++e2;
+            for (; e2 < t2.length && ")" !== t2[e2]; ) e2++;
+            if (r2 = t2.substring(i3, e2), ")" !== t2[e2]) throw new Error("Unterminated content model");
+          } else if (!this.suppressValidationErr) throw new Error(`Invalid Element Expression, found "${t2[e2]}"`);
+          return { elementName: n2, contentModel: r2.trim(), index: e2 };
+        }
+        readAttlistExp(t2, e2) {
+          let i2 = e2 = V(t2, e2);
+          for (; e2 < t2.length && !/\s/.test(t2[e2]); ) e2++;
+          let n2 = t2.substring(i2, e2);
+          for (F(n2, { xmlVersion: this.xmlVersion }), i2 = e2 = V(t2, e2); e2 < t2.length && !/\s/.test(t2[e2]); ) e2++;
+          let r2 = t2.substring(i2, e2);
+          if (!F(r2, { xmlVersion: this.xmlVersion })) throw new Error(`Invalid attribute name: "${r2}"`);
+          e2 = V(t2, e2);
+          let s2 = "";
+          if ("NOTATION" === t2.substring(e2, e2 + 8).toUpperCase()) {
+            if (s2 = "NOTATION", "(" !== t2[e2 = V(t2, e2 += 8)]) throw new Error(`Expected '(', found "${t2[e2]}"`);
+            e2++;
+            let i3 = [];
+            for (; e2 < t2.length && ")" !== t2[e2]; ) {
+              const n3 = e2;
+              for (; e2 < t2.length && "|" !== t2[e2] && ")" !== t2[e2]; ) e2++;
+              let r3 = t2.substring(n3, e2);
+              if (r3 = r3.trim(), !F(r3, { xmlVersion: this.xmlVersion })) throw new Error(`Invalid notation name: "${r3}"`);
+              i3.push(r3), "|" === t2[e2] && (e2++, e2 = V(t2, e2));
+            }
+            if (")" !== t2[e2]) throw new Error("Unterminated list of notations");
+            e2++, s2 += " (" + i3.join("|") + ")";
+          } else {
+            const i3 = e2;
+            for (; e2 < t2.length && !/\s/.test(t2[e2]); ) e2++;
+            s2 += t2.substring(i3, e2);
+            const n3 = ["CDATA", "ID", "IDREF", "IDREFS", "ENTITY", "ENTITIES", "NMTOKEN", "NMTOKENS"];
+            if (!this.suppressValidationErr && !n3.includes(s2.toUpperCase())) throw new Error(`Invalid attribute type: "${s2}"`);
+          }
+          e2 = V(t2, e2);
+          let o2 = "";
+          return "#REQUIRED" === t2.substring(e2, e2 + 8).toUpperCase() ? (o2 = "#REQUIRED", e2 += 8) : "#IMPLIED" === t2.substring(e2, e2 + 7).toUpperCase() ? (o2 = "#IMPLIED", e2 += 7) : [e2, o2] = this.readIdentifierVal(t2, e2, "ATTLIST"), { elementName: n2, attributeName: r2, attributeType: s2, defaultValue: o2, index: e2 };
+        }
+      }
+      const V = (t2, e2) => {
+        for (; e2 < t2.length && /\s/.test(t2[e2]); ) e2++;
+        return e2;
+      };
+      function q(t2, e2, i2) {
+        for (let n2 = 0; n2 < e2.length; n2++) if (e2[n2] !== t2[i2 + n2 + 1]) return false;
+        return true;
+      }
+      function F(t2, e2) {
+        if (R(t2, { xmlVersion: e2 })) return t2;
+        throw new Error(`Invalid entity name ${t2}`);
+      }
+      const U = [48, 1632, 1776, 2406, 2534, 2662, 2790, 2918, 3046, 3174, 3302, 3430, 3558, 3664, 3792, 3872, 4160, 4240, 6112, 6160, 6470, 6608, 6784, 6800, 6992, 7088, 7232, 7248, 65296, 120782, 120792, 120802, 120812, 120822, 66720, 68912, 69734, 69872, 69942, 70096, 70384, 70736, 70864, 71248, 71360, 71472, 71904, 72016, 72688, 72784, 73040, 73120, 73552, 92768, 92864, 93008, 123200, 123632, 124144, 125264, 130032], B = /* @__PURE__ */ new Map(), G = 1632, X = new Uint8Array(63904).fill(255);
+      for (const t2 of U) for (let e2 = 0; e2 < 10; e2++) {
+        const i2 = t2 + e2;
+        i2 <= 65535 ? X[i2 - G] = e2 : B.set(i2, e2);
+      }
+      const W = /* @__PURE__ */ new Set([8722, 65293, 65123]), z = /^[-+]?0x[a-fA-F0-9]+$/, Y = /^0b[01]+$/, H = /^0o[0-7]+$/, Q = /^([\-\+])?(0*)([0-9]*(\.[0-9]*)?)$/, J = { hex: true, binary: false, octal: false, leadingZeros: true, decimalPoint: ".", eNotation: true, infinity: "original", unicode: false };
+      function Z(t2, e2 = {}) {
+        if (e2 = Object.assign({}, J, e2), !t2 || "string" != typeof t2) return t2;
+        let i2 = t2.trim();
+        if (0 === i2.length) return t2;
+        if (void 0 !== e2.skipLike && e2.skipLike.test(i2)) return t2;
+        if ("0" === i2) return 0;
+        if (e2.unicode && (i2 = (function(t3) {
+          if ("string" != typeof t3) return t3;
+          const e3 = t3.length;
+          if (0 === e3) return t3;
+          let i3 = -1;
+          for (let n3 = 0; n3 < e3; n3++) {
+            const r2 = t3.charCodeAt(n3);
+            if (!(r2 >= 48 && r2 <= 57 || 45 === r2)) {
+              if (r2 < G) {
+                if (W.has(r2)) {
+                  i3 = n3;
+                  break;
+                }
+              } else if (r2 >= 55296 && r2 <= 56319) {
+                if (n3 + 1 < e3) {
+                  const e4 = t3.charCodeAt(n3 + 1);
+                  if (e4 >= 56320 && e4 <= 57343) {
+                    const t4 = 65536 + (r2 - 55296 << 10) + (e4 - 56320);
+                    if (B.has(t4)) {
+                      i3 = n3;
+                      break;
+                    }
+                  }
+                }
+              } else if (255 !== X[r2 - G] || W.has(r2)) {
+                i3 = n3;
+                break;
+              }
+            }
+          }
+          if (-1 === i3) return t3;
+          const n2 = [];
+          i3 > 0 && n2.push(t3.slice(0, i3));
+          for (let r2 = i3; r2 < e3; r2++) {
+            const i4 = t3.charCodeAt(r2);
+            if (i4 >= 48 && i4 <= 57 || 45 === i4) {
+              n2.push(t3[r2]);
+              continue;
+            }
+            if (i4 < G) {
+              n2.push(W.has(i4) ? "-" : t3[r2]);
+              continue;
+            }
+            if (i4 >= 55296 && i4 <= 56319) {
+              if (r2 + 1 < e3) {
+                const e4 = t3.charCodeAt(r2 + 1);
+                if (e4 >= 56320 && e4 <= 57343) {
+                  const t4 = 65536 + (i4 - 55296 << 10) + (e4 - 56320), s3 = B.get(t4);
+                  if (void 0 !== s3) {
+                    n2.push(String.fromCharCode(s3 + 48)), r2++;
+                    continue;
+                  }
+                }
+              }
+              n2.push(t3[r2]);
+              continue;
+            }
+            if (W.has(i4)) {
+              n2.push("-");
+              continue;
+            }
+            const s2 = X[i4 - G];
+            n2.push(255 !== s2 ? String.fromCharCode(s2 + 48) : t3[r2]);
+          }
+          return n2.join("");
+        })(i2), "0" === i2)) return 0;
+        if (e2.hex && z.test(i2)) return tt(i2, 16);
+        if (e2.binary && Y.test(i2)) return tt(i2, 2);
+        if (e2.octal && H.test(i2)) return tt(i2, 8);
+        if (isFinite(i2)) {
+          if (i2.includes("e") || i2.includes("E")) return (function(t3, e3, i3) {
+            if (!i3.eNotation) return t3;
+            const n2 = e3.match(K);
+            if (n2) {
+              let r2 = n2[1] || "";
+              const s2 = -1 === n2[3].indexOf("e") ? "E" : "e", o2 = n2[2], a2 = r2 ? t3[o2.length + 1] === s2 : t3[o2.length] === s2;
+              return o2.length > 1 && a2 ? t3 : (1 !== o2.length || !n2[3].startsWith(`.${s2}`) && n2[3][0] !== s2) && o2.length > 0 ? i3.leadingZeros && !a2 ? (e3 = (n2[1] || "") + n2[3], Number(e3)) : t3 : Number(e3);
+            }
+            return t3;
+          })(t2, i2, e2);
+          {
+            const n2 = Q.exec(i2);
+            if (n2) {
+              const r2 = n2[1] || "", s2 = n2[2];
+              let o2 = (function(t3) {
+                if (t3 && -1 !== t3.indexOf(".")) {
+                  let e3 = t3.length;
+                  for (; e3 > 0 && 48 === t3.charCodeAt(e3 - 1); ) e3--;
+                  return "." === (t3 = t3.slice(0, e3)) ? t3 = "0" : "." === t3[0] ? t3 = "0" + t3 : "." === t3[t3.length - 1] && (t3 = t3.substring(0, t3.length - 1)), t3;
+                }
+                return t3;
+              })(n2[3]);
+              const a2 = r2 ? "." === t2[s2.length + 1] : "." === t2[s2.length];
+              if (!e2.leadingZeros && (s2.length > 1 || 1 === s2.length && !a2)) return t2;
+              {
+                const n3 = Number(i2), a3 = String(n3);
+                if (0 === n3) return n3;
+                if (-1 !== a3.search(/[eE]/)) return e2.eNotation ? n3 : t2;
+                if (-1 !== i2.indexOf(".")) return "0" === a3 || a3 === o2 || a3 === `${r2}${o2}` ? n3 : t2;
+                let l2 = s2 ? o2 : i2;
+                return s2 ? l2 === a3 || r2 + l2 === a3 ? n3 : t2 : l2 === a3 || l2 === r2 + a3 ? n3 : t2;
+              }
+            }
+            return t2;
+          }
+        }
+        return (function(t3, e3, i3) {
+          const n2 = e3 === 1 / 0;
+          switch (i3.infinity.toLowerCase()) {
+            case "null":
+              return null;
+            case "infinity":
+              return e3;
+            case "string":
+              return n2 ? "Infinity" : "-Infinity";
+            default:
+              return t3;
+          }
+        })(t2, Number(i2), e2);
+      }
+      const K = /^([-+])?(0*)(\d*(\.\d*)?[eE][-\+]?\d+)$/;
+      function tt(t2, e2) {
+        const i2 = t2.trim();
+        if (2 !== e2 && 8 !== e2 || (t2 = i2.substring(2)), parseInt) return parseInt(t2, e2);
+        if (Number.parseInt) return Number.parseInt(t2, e2);
+        if (window && window.parseInt) return window.parseInt(t2, e2);
+        throw new Error("parseInt, Number.parseInt, window.parseInt are not supported");
+      }
+      class et {
+        constructor(t2) {
+          this._matcher = t2;
+        }
+        get separator() {
+          return this._matcher.separator;
+        }
+        getCurrentTag() {
+          const t2 = this._matcher.path;
+          return t2.length > 0 ? t2[t2.length - 1].tag : void 0;
+        }
+        getCurrentNamespace() {
+          const t2 = this._matcher.path;
+          return t2.length > 0 ? t2[t2.length - 1].namespace : void 0;
+        }
+        getAttrValue(t2) {
+          const e2 = this._matcher.path;
+          if (0 !== e2.length) return e2[e2.length - 1].values?.[t2];
+        }
+        hasAttr(t2) {
+          const e2 = this._matcher.path;
+          if (0 === e2.length) return false;
+          const i2 = e2[e2.length - 1];
+          return void 0 !== i2.values && t2 in i2.values;
+        }
+        getAnyParentAttr(t2) {
+          return this._matcher.getAnyParentAttr(t2);
+        }
+        hasAnyParentAttr(t2) {
+          return this._matcher.hasAnyParentAttr(t2);
+        }
+        getPosition() {
+          const t2 = this._matcher.path;
+          return 0 === t2.length ? -1 : t2[t2.length - 1].position ?? 0;
+        }
+        getCounter() {
+          const t2 = this._matcher.path;
+          return 0 === t2.length ? -1 : t2[t2.length - 1].counter ?? 0;
+        }
+        getIndex() {
+          return this.getPosition();
+        }
+        getDepth() {
+          return this._matcher.path.length;
+        }
+        toString(t2, e2 = true) {
+          return this._matcher.toString(t2, e2);
+        }
+        toArray() {
+          return this._matcher.path.map((t2) => t2.tag);
+        }
+        matches(t2) {
+          return this._matcher.matches(t2);
+        }
+        matchesAny(t2) {
+          return t2.matchesAny(this._matcher);
+        }
+      }
+      class it {
+        constructor(t2 = {}) {
+          this.separator = t2.separator || ".", this.path = [], this.siblingStacks = [], this._pathStringCache = null, this._view = new et(this), this._keptAttrs = [];
+        }
+        push(t2, e2 = null, i2 = null, n2 = null) {
+          this._pathStringCache = null, this.path.length > 0 && (this.path[this.path.length - 1].values = void 0);
+          const r2 = this.path.length;
+          let s2 = this.siblingStacks[r2];
+          s2 || (s2 = { counts: /* @__PURE__ */ new Map(), total: 0 }, this.siblingStacks[r2] = s2);
+          const o2 = i2 ? `${i2}:${t2}` : t2, a2 = s2.counts.get(o2) || 0, l2 = s2.total;
+          s2.counts.set(o2, a2 + 1), s2.total++;
+          const p2 = { tag: t2, position: l2, counter: a2 };
+          null != i2 && (p2.namespace = i2), null != e2 && (p2.values = e2), this.path.push(p2);
+          const c2 = this.path.length, h2 = null !== n2 ? n2.keep : null;
+          if (null != h2 && h2.length > 0 && e2) for (let t3 = 0; t3 < h2.length; t3++) {
+            const i3 = h2[t3];
+            void 0 !== e2[i3] && this._keptAttrs.push({ depth: c2, name: i3, value: e2[i3] });
+          }
+        }
+        pop() {
+          if (0 === this.path.length) return;
+          this._pathStringCache = null;
+          const t2 = this.path.pop();
+          this.siblingStacks.length > this.path.length + 1 && (this.siblingStacks.length = this.path.length + 1);
+          const e2 = this.path.length + 1;
+          for (; this._keptAttrs.length > 0 && this._keptAttrs[this._keptAttrs.length - 1].depth >= e2; ) this._keptAttrs.pop();
+          return t2;
+        }
+        updateCurrent(t2) {
+          if (this.path.length > 0) {
+            const e2 = this.path[this.path.length - 1];
+            null != t2 && (e2.values = t2);
+          }
+        }
+        getCurrentTag() {
+          return this.path.length > 0 ? this.path[this.path.length - 1].tag : void 0;
+        }
+        getCurrentNamespace() {
+          return this.path.length > 0 ? this.path[this.path.length - 1].namespace : void 0;
+        }
+        getAttrValue(t2) {
+          if (0 !== this.path.length) return this.path[this.path.length - 1].values?.[t2];
+        }
+        hasAttr(t2) {
+          if (0 === this.path.length) return false;
+          const e2 = this.path[this.path.length - 1];
+          return void 0 !== e2.values && t2 in e2.values;
+        }
+        getAnyParentAttr(t2) {
+          const e2 = this._keptAttrs;
+          for (let i2 = e2.length - 1; i2 >= 0; i2--) if (e2[i2].name === t2) return e2[i2].value;
+        }
+        hasAnyParentAttr(t2) {
+          const e2 = this._keptAttrs;
+          for (let i2 = e2.length - 1; i2 >= 0; i2--) if (e2[i2].name === t2) return true;
+          return false;
+        }
+        getPosition() {
+          return 0 === this.path.length ? -1 : this.path[this.path.length - 1].position ?? 0;
+        }
+        getCounter() {
+          return 0 === this.path.length ? -1 : this.path[this.path.length - 1].counter ?? 0;
+        }
+        getIndex() {
+          return this.getPosition();
+        }
+        getDepth() {
+          return this.path.length;
+        }
+        toString(t2, e2 = true) {
+          const i2 = t2 || this.separator;
+          if (i2 === this.separator && true === e2) {
+            if (null !== this._pathStringCache) return this._pathStringCache;
+            const t3 = this.path.map((t4) => t4.namespace ? `${t4.namespace}:${t4.tag}` : t4.tag).join(i2);
+            return this._pathStringCache = t3, t3;
+          }
+          return this.path.map((t3) => e2 && t3.namespace ? `${t3.namespace}:${t3.tag}` : t3.tag).join(i2);
+        }
+        toArray() {
+          return this.path.map((t2) => t2.tag);
+        }
+        reset() {
+          this._pathStringCache = null, this.path = [], this.siblingStacks = [], this._keptAttrs = [];
+        }
+        matches(t2) {
+          const e2 = t2.segments;
+          return 0 !== e2.length && (t2.hasDeepWildcard() ? this._matchWithDeepWildcard(e2) : this._matchSimple(e2));
+        }
+        _matchSimple(t2) {
+          if (this.path.length !== t2.length) return false;
+          for (let e2 = 0; e2 < t2.length; e2++) if (!this._matchSegment(t2[e2], this.path[e2], e2 === this.path.length - 1)) return false;
+          return true;
+        }
+        _matchWithDeepWildcard(t2) {
+          let e2 = this.path.length - 1, i2 = t2.length - 1;
+          for (; i2 >= 0 && e2 >= 0; ) {
+            const n2 = t2[i2];
+            if ("deep-wildcard" === n2.type) {
+              if (i2--, i2 < 0) return true;
+              const n3 = t2[i2];
+              let r2 = false;
+              for (let t3 = e2; t3 >= 0; t3--) if (this._matchSegment(n3, this.path[t3], t3 === this.path.length - 1)) {
+                e2 = t3 - 1, i2--, r2 = true;
+                break;
+              }
+              if (!r2) return false;
+            } else {
+              if (!this._matchSegment(n2, this.path[e2], e2 === this.path.length - 1)) return false;
+              e2--, i2--;
+            }
+          }
+          return i2 < 0;
+        }
+        _matchSegment(t2, e2, i2) {
+          if ("*" !== t2.tag && t2.tag !== e2.tag) return false;
+          if (void 0 !== t2.namespace && "*" !== t2.namespace && t2.namespace !== e2.namespace) return false;
+          if (void 0 !== t2.attrName) {
+            if (!i2) return false;
+            if (!e2.values || !(t2.attrName in e2.values)) return false;
+            if (void 0 !== t2.attrValue && String(e2.values[t2.attrName]) !== String(t2.attrValue)) return false;
+          }
+          if (void 0 !== t2.position) {
+            if (!i2) return false;
+            const n2 = e2.counter ?? 0;
+            if ("first" === t2.position && 0 !== n2) return false;
+            if ("odd" === t2.position && n2 % 2 != 1) return false;
+            if ("even" === t2.position && n2 % 2 != 0) return false;
+            if ("nth" === t2.position && n2 !== t2.positionValue) return false;
+          }
+          return true;
+        }
+        matchesAny(t2) {
+          return t2.matchesAny(this);
+        }
+        snapshot() {
+          return { path: this.path.map((t2) => ({ ...t2 })), siblingStacks: this.siblingStacks.map((t2) => t2 ? { counts: new Map(t2.counts), total: t2.total } : t2), keptAttrs: this._keptAttrs.map((t2) => ({ ...t2 })) };
+        }
+        restore(t2) {
+          this._pathStringCache = null, this.path = t2.path.map((t3) => ({ ...t3 })), this.siblingStacks = t2.siblingStacks.map((t3) => t3 ? { counts: new Map(t3.counts), total: t3.total } : t3), this._keptAttrs = (t2.keptAttrs || []).map((t3) => ({ ...t3 }));
+        }
+        readOnly() {
+          return this._view;
+        }
+      }
+      class nt {
+        constructor(t2, e2 = {}, i2) {
+          this.pattern = t2, this.separator = e2.separator || ".", this.segments = this._parse(t2), this.data = i2, this._hasDeepWildcard = this.segments.some((t3) => "deep-wildcard" === t3.type), this._hasAttributeCondition = this.segments.some((t3) => void 0 !== t3.attrName), this._hasPositionSelector = this.segments.some((t3) => void 0 !== t3.position);
+        }
+        _parse(t2) {
+          const e2 = [];
+          let i2 = 0, n2 = "";
+          for (; i2 < t2.length; ) t2[i2] === this.separator ? i2 + 1 < t2.length && t2[i2 + 1] === this.separator ? (n2.trim() && (e2.push(this._parseSegment(n2.trim())), n2 = ""), e2.push({ type: "deep-wildcard" }), i2 += 2) : (n2.trim() && e2.push(this._parseSegment(n2.trim())), n2 = "", i2++) : (n2 += t2[i2], i2++);
+          return n2.trim() && e2.push(this._parseSegment(n2.trim())), e2;
+        }
+        _parseSegment(t2) {
+          const e2 = { type: "tag" };
+          let i2 = null, n2 = t2;
+          const r2 = t2.match(/^([^\[]+)(\[[^\]]*\])(.*)$/);
+          if (r2 && (n2 = r2[1] + r2[3], r2[2])) {
+            const t3 = r2[2].slice(1, -1);
+            t3 && (i2 = t3);
+          }
+          let s2, o2, a2 = n2;
+          if (n2.includes("::")) {
+            const e3 = n2.indexOf("::");
+            if (s2 = n2.substring(0, e3).trim(), a2 = n2.substring(e3 + 2).trim(), !s2) throw new Error(`Invalid namespace in pattern: ${t2}`);
+          }
+          let l2 = null;
+          if (a2.includes(":")) {
+            const t3 = a2.lastIndexOf(":"), e3 = a2.substring(0, t3).trim(), i3 = a2.substring(t3 + 1).trim();
+            ["first", "last", "odd", "even"].includes(i3) || /^nth\(\d+\)$/.test(i3) ? (o2 = e3, l2 = i3) : o2 = a2;
+          } else o2 = a2;
+          if (!o2) throw new Error(`Invalid segment pattern: ${t2}`);
+          if (e2.tag = o2, s2 && (e2.namespace = s2), i2) if (i2.includes("=")) {
+            const t3 = i2.indexOf("=");
+            e2.attrName = i2.substring(0, t3).trim(), e2.attrValue = i2.substring(t3 + 1).trim();
+          } else e2.attrName = i2.trim();
+          if (l2) {
+            const t3 = l2.match(/^nth\((\d+)\)$/);
+            t3 ? (e2.position = "nth", e2.positionValue = parseInt(t3[1], 10)) : e2.position = l2;
+          }
+          return e2;
+        }
+        get length() {
+          return this.segments.length;
+        }
+        hasDeepWildcard() {
+          return this._hasDeepWildcard;
+        }
+        hasAttributeCondition() {
+          return this._hasAttributeCondition;
+        }
+        hasPositionSelector() {
+          return this._hasPositionSelector;
+        }
+        toString() {
+          return this.pattern;
+        }
+      }
+      class rt {
+        constructor() {
+          this._byDepthAndTag = /* @__PURE__ */ new Map(), this._wildcardByDepth = /* @__PURE__ */ new Map(), this._deepWildcards = [], this._deepByTerminalTag = /* @__PURE__ */ new Map(), this._patterns = /* @__PURE__ */ new Set(), this._sealed = false;
+        }
+        add(t2) {
+          if (this._sealed) throw new TypeError("ExpressionSet is sealed. Create a new ExpressionSet to add more expressions.");
+          if (this._patterns.has(t2.pattern)) return this;
+          if (this._patterns.add(t2.pattern), t2.hasDeepWildcard()) {
+            const e3 = t2.segments[t2.segments.length - 1];
+            if (e3 && "deep-wildcard" !== e3.type && "*" !== e3.tag) {
+              const i3 = e3.tag;
+              this._deepByTerminalTag.has(i3) || this._deepByTerminalTag.set(i3, []), this._deepByTerminalTag.get(i3).push(t2);
+            } else this._deepWildcards.push(t2);
+            return this;
+          }
+          const e2 = t2.length, i2 = t2.segments[t2.segments.length - 1], n2 = i2?.tag;
+          if (n2 && "*" !== n2) {
+            const i3 = `${e2}:${n2}`;
+            this._byDepthAndTag.has(i3) || this._byDepthAndTag.set(i3, []), this._byDepthAndTag.get(i3).push(t2);
+          } else this._wildcardByDepth.has(e2) || this._wildcardByDepth.set(e2, []), this._wildcardByDepth.get(e2).push(t2);
+          return this;
+        }
+        addAll(t2) {
+          for (const e2 of t2) this.add(e2);
+          return this;
+        }
+        has(t2) {
+          return this._patterns.has(t2.pattern);
+        }
+        get size() {
+          return this._patterns.size;
+        }
+        seal() {
+          return this._sealed = true, this;
+        }
+        get isSealed() {
+          return this._sealed;
+        }
+        matchesAny(t2) {
+          return null !== this.findMatch(t2);
+        }
+        findMatch(t2) {
+          const e2 = t2.getDepth(), i2 = t2.getCurrentTag(), n2 = `${e2}:${i2}`, r2 = this._byDepthAndTag.get(n2);
+          if (r2) {
+            for (let e3 = 0; e3 < r2.length; e3++) if (t2.matches(r2[e3])) return r2[e3];
+          }
+          const s2 = this._wildcardByDepth.get(e2);
+          if (s2) {
+            for (let e3 = 0; e3 < s2.length; e3++) if (t2.matches(s2[e3])) return s2[e3];
+          }
+          const o2 = this._deepByTerminalTag.get(i2);
+          if (o2) {
+            for (let e3 = 0; e3 < o2.length; e3++) if (t2.matches(o2[e3])) return o2[e3];
+          }
+          for (let e3 = 0; e3 < this._deepWildcards.length; e3++) if (t2.matches(this._deepWildcards[e3])) return this._deepWildcards[e3];
+          return null;
+        }
+      }
+      const st = { cent: "\xA2", pound: "\xA3", curren: "\xA4", yen: "\xA5", euro: "\u20AC", dollar: "$", fnof: "\u0192", inr: "\u20B9", af: "\u060B", birr: "\u1265\u122D", peso: "\u20B1", rub: "\u20BD", won: "\u20A9", yuan: "\xA5", cedil: "\xB8" }, ot = { amp: "&", apos: "'", gt: ">", lt: "<", quot: '"' }, at = { nbsp: "\xA0", copy: "\xA9", reg: "\xAE", trade: "\u2122", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", laquo: "\xAB", raquo: "\xBB", lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201C", rdquo: "\u201D", bull: "\u2022", para: "\xB6", sect: "\xA7", deg: "\xB0", frac12: "\xBD", frac14: "\xBC", frac34: "\xBE" }, lt = Object.freeze({ ALLOW: "allow", BLOCK: "block", THROW: "throw" }), pt = new Set("!?\\\\/[]$%{}^&*()<>|+");
+      function ct(t2) {
+        if ("#" === t2[0]) throw new Error(`[EntityReplacer] Invalid character '#' in entity name: "${t2}"`);
+        for (const e2 of t2) if (pt.has(e2)) throw new Error(`[EntityReplacer] Invalid character '${e2}' in entity name: "${t2}"`);
+        return t2;
+      }
+      function ht(...t2) {
+        const e2 = /* @__PURE__ */ Object.create(null);
+        for (const i2 of t2) if (i2) for (const t3 of Object.keys(i2)) {
+          const n2 = i2[t3];
+          if ("string" == typeof n2) e2[t3] = n2;
+          else if (n2 && "object" == typeof n2 && void 0 !== n2.val) {
+            const i3 = n2.val;
+            "string" == typeof i3 && (e2[t3] = i3);
+          }
+        }
+        return e2;
+      }
+      const dt = "external", ut = "base", ft = "all", gt = Object.freeze({ allow: 0, leave: 1, remove: 2, throw: 3 }), mt = /* @__PURE__ */ new Set([9, 10, 13]);
+      class xt {
+        constructor(t2 = {}) {
+          var e2;
+          this._limit = t2.limit || {}, this._maxTotalExpansions = this._limit.maxTotalExpansions || 0, this._maxExpandedLength = this._limit.maxExpandedLength || 0, this._postCheck = "function" == typeof t2.postCheck ? t2.postCheck : (t3) => t3, this._limitTiers = (e2 = this._limit.applyLimitsTo ?? dt) && e2 !== dt ? e2 === ft ? /* @__PURE__ */ new Set([ft]) : e2 === ut ? /* @__PURE__ */ new Set([ut]) : Array.isArray(e2) ? new Set(e2) : /* @__PURE__ */ new Set([dt]) : /* @__PURE__ */ new Set([dt]), this._numericAllowed = t2.numericAllowed ?? true, this._baseMap = ht(ot, t2.namedEntities || null), this._externalMap = /* @__PURE__ */ Object.create(null), this._inputMap = /* @__PURE__ */ Object.create(null), this._totalExpansions = 0, this._expandedLength = 0, this._removeSet = new Set(t2.remove && Array.isArray(t2.remove) ? t2.remove : []), this._leaveSet = new Set(t2.leave && Array.isArray(t2.leave) ? t2.leave : []);
+          const i2 = (function(t3) {
+            if (!t3) return { xmlVersion: 1, onLevel: gt.allow, nullLevel: gt.remove };
+            const e3 = 1.1 === t3.xmlVersion ? 1.1 : 1, i3 = gt[t3.onNCR] ?? gt.allow, n2 = gt[t3.nullNCR] ?? gt.remove;
+            return { xmlVersion: e3, onLevel: i3, nullLevel: Math.max(n2, gt.remove) };
+          })(t2.ncr);
+          this._ncrXmlVersion = i2.xmlVersion, this._ncrOnLevel = i2.onLevel, this._ncrNullLevel = i2.nullLevel, this._onExternalEntity = "function" == typeof t2.onExternalEntity ? t2.onExternalEntity : null, this._onInputEntity = "function" == typeof t2.onInputEntity ? t2.onInputEntity : null;
+        }
+        _applyRegistrationHook(t2, e2, i2, n2) {
+          if (!t2) return true;
+          const r2 = t2(e2, i2);
+          if (r2 === lt.BLOCK) return false;
+          if (r2 === lt.THROW) throw new Error(`[EntityDecoder] Registration of ${n2} entity "&${e2};" was rejected by hook`);
+          return true;
+        }
+        setExternalEntities(t2) {
+          if (t2) for (const e3 of Object.keys(t2)) ct(e3);
+          if (!this._onExternalEntity) return void (this._externalMap = ht(t2));
+          const e2 = ht(t2), i2 = /* @__PURE__ */ Object.create(null);
+          for (const [t3, n2] of Object.entries(e2)) this._applyRegistrationHook(this._onExternalEntity, t3, n2, "external") && (i2[t3] = n2);
+          this._externalMap = i2;
+        }
+        addExternalEntity(t2, e2) {
+          ct(t2), "string" == typeof e2 && -1 === e2.indexOf("&") && this._applyRegistrationHook(this._onExternalEntity, t2, e2, "external") && (this._externalMap[t2] = e2);
+        }
+        addInputEntities(t2) {
+          if (this._totalExpansions = 0, this._expandedLength = 0, !this._onInputEntity) return void (this._inputMap = ht(t2));
+          const e2 = ht(t2), i2 = /* @__PURE__ */ Object.create(null);
+          for (const [t3, n2] of Object.entries(e2)) this._applyRegistrationHook(this._onInputEntity, t3, n2, "input") && (i2[t3] = n2);
+          this._inputMap = i2;
+        }
+        reset() {
+          return this._inputMap = /* @__PURE__ */ Object.create(null), this._totalExpansions = 0, this._expandedLength = 0, this;
+        }
+        setXmlVersion(t2) {
+          this._ncrXmlVersion = 1.1 === t2 ? 1.1 : 1;
+        }
+        decode(t2) {
+          if ("string" != typeof t2 || 0 === t2.length) return t2;
+          if (-1 === t2.indexOf("&")) return t2;
+          const e2 = t2, i2 = [], n2 = t2.length;
+          let r2 = 0, s2 = 0;
+          const o2 = this._maxTotalExpansions > 0, a2 = this._maxExpandedLength > 0, l2 = o2 || a2;
+          for (; s2 < n2; ) {
+            if (38 !== t2.charCodeAt(s2)) {
+              s2++;
+              continue;
+            }
+            let e3 = s2 + 1;
+            for (; e3 < n2 && 59 !== t2.charCodeAt(e3) && e3 - s2 <= 32; ) e3++;
+            if (e3 >= n2 || 59 !== t2.charCodeAt(e3)) {
+              s2++;
+              continue;
+            }
+            const p3 = t2.slice(s2 + 1, e3);
+            if (0 === p3.length) {
+              s2++;
+              continue;
+            }
+            let c2, h2;
+            if (this._removeSet.has(p3)) c2 = "", void 0 === h2 && (h2 = dt);
+            else {
+              if (this._leaveSet.has(p3)) {
+                s2++;
+                continue;
+              }
+              if (35 === p3.charCodeAt(0)) {
+                const t3 = this._resolveNCR(p3);
+                if (void 0 === t3) {
+                  s2++;
+                  continue;
+                }
+                c2 = t3, h2 = ut;
+              } else {
+                const t3 = this._resolveName(p3);
+                c2 = t3?.value, h2 = t3?.tier;
+              }
+            }
+            if (void 0 !== c2) {
+              if (s2 > r2 && i2.push(t2.slice(r2, s2)), i2.push(c2), r2 = e3 + 1, s2 = r2, l2 && this._tierCounts(h2)) {
+                if (o2 && (this._totalExpansions++, this._totalExpansions > this._maxTotalExpansions)) throw new Error(`[EntityReplacer] Entity expansion count limit exceeded: ${this._totalExpansions} > ${this._maxTotalExpansions}`);
+                if (a2) {
+                  const t3 = c2.length - (p3.length + 2);
+                  if (t3 > 0 && (this._expandedLength += t3, this._expandedLength > this._maxExpandedLength)) throw new Error(`[EntityReplacer] Expanded content length limit exceeded: ${this._expandedLength} > ${this._maxExpandedLength}`);
+                }
+              }
+            } else s2++;
+          }
+          r2 < n2 && i2.push(t2.slice(r2));
+          const p2 = 0 === i2.length ? t2 : i2.join("");
+          return this._postCheck(p2, e2);
+        }
+        _tierCounts(t2) {
+          return !!this._limitTiers.has(ft) || this._limitTiers.has(t2);
+        }
+        _resolveName(t2) {
+          return t2 in this._inputMap ? { value: this._inputMap[t2], tier: dt } : t2 in this._externalMap ? { value: this._externalMap[t2], tier: dt } : t2 in this._baseMap ? { value: this._baseMap[t2], tier: ut } : void 0;
+        }
+        _classifyNCR(t2) {
+          return 0 === t2 ? this._ncrNullLevel : t2 >= 55296 && t2 <= 57343 || 1 === this._ncrXmlVersion && t2 >= 1 && t2 <= 31 && !mt.has(t2) ? gt.remove : -1;
+        }
+        _applyNCRAction(t2, e2, i2) {
+          switch (t2) {
+            case gt.allow:
+              return String.fromCodePoint(i2);
+            case gt.remove:
+              return "";
+            case gt.leave:
+              return;
+            case gt.throw:
+              throw new Error(`[EntityDecoder] Prohibited numeric character reference &${e2}; (U+${i2.toString(16).toUpperCase().padStart(4, "0")})`);
+            default:
+              return String.fromCodePoint(i2);
+          }
+        }
+        _resolveNCR(t2) {
+          const e2 = t2.charCodeAt(1);
+          let i2;
+          if (i2 = 120 === e2 || 88 === e2 ? parseInt(t2.slice(2), 16) : parseInt(t2.slice(1), 10), Number.isNaN(i2) || i2 < 0 || i2 > 1114111) return;
+          const n2 = this._classifyNCR(i2);
+          if (!this._numericAllowed && n2 < gt.remove) return;
+          const r2 = -1 === n2 ? this._ncrOnLevel : Math.max(this._ncrOnLevel, n2);
+          return this._applyNCRAction(r2, t2, i2);
+        }
+      }
+      const bt = [{ id: "sql-block-comment-open", description: "SQL block comment open: /* ... */ \u2014 unusual in legitimate user text", pattern: /\/\*/ }, { id: "sql-union-select", description: "UNION SELECT \u2014 most common SQL injection aggregation attack", pattern: /\bUNION\s{1,20}(?:ALL\s{1,20})?SELECT\b/i }, { id: "sql-drop-table", description: "DROP TABLE \u2014 destructive DDL injection", pattern: /\bDROP\s{1,20}TABLE\b/i }, { id: "sql-drop-database", description: "DROP DATABASE \u2014 destructive DDL injection", pattern: /\bDROP\s{1,20}DATABASE\b/i }, { id: "sql-insert-into", description: "INSERT INTO \u2014 data injection", pattern: /\bINSERT\s{1,20}INTO\b/i }, { id: "sql-delete-from", description: "DELETE FROM \u2014 data deletion injection", pattern: /\bDELETE\s{1,20}FROM\b/i }, { id: "sql-update-set", description: "UPDATE ... SET \u2014 data modification injection", pattern: /\bUPDATE\b[\s\S]{1,60}\bSET\b/i }, { id: "sql-exec-xp", description: "EXEC xp_ \u2014 MSSQL extended stored procedure execution", pattern: /\bEXEC(?:UTE)?\s{1,20}xp_/i }, { id: "sql-tautology-string", description: `Classic string tautology: ' OR '1'='1 or " OR "1"="1"`, pattern: /'\s{0,10}OR\s{0,10}'[^']{0,20}'\s*=\s*'[^']{0,20}/i }, { id: "sql-tautology-numeric", description: "Numeric tautology: OR 1=1", pattern: /\bOR\s{1,10}1\s*=\s*1\b/i }, { id: "sql-always-true-zero", description: "Numeric tautology: OR 0=0", pattern: /\bOR\s{1,10}0\s*=\s*0\b/i }, { id: "sql-sleep-benchmark", description: "Time-based blind injection: SLEEP() or BENCHMARK()", pattern: /\b(?:SLEEP|BENCHMARK)\s*\(/i }, { id: "sql-waitfor-delay", description: "MSSQL time-based blind injection: WAITFOR DELAY", pattern: /\bWAITFOR\s{1,20}DELAY\b/i }, { id: "sql-char-function", description: "CHAR() function \u2014 used to obfuscate injected strings", pattern: /\bCHAR\s*\(\s*\d{1,3}/i }, { id: "sql-information-schema", description: "INFORMATION_SCHEMA \u2014 reconnaissance query for table/column enumeration", pattern: /\bINFORMATION_SCHEMA\b/i }], yt = [...bt, { id: "sql-line-comment", description: "SQL line comment: -- followed by whitespace or end of string", pattern: /--(?:\s|$)/ }, { id: "sql-stacked-query", description: "Stacked queries: semicolon immediately followed by a SQL keyword", pattern: /;\s{0,10}(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|EXEC)\b/i }, { id: "sql-hex-encoding", description: "Hex-encoded string injection: 0x41414141 style (MySQL)", pattern: /\b0x[0-9a-f]{4,}/i }], Nt = [{ id: "html-script-open", description: "<script opening tag", pattern: /<script[\s>/]/i }, { id: "html-script-close", description: "</script closing tag", pattern: /<\/script[\s>]/i }, { id: "html-javascript-protocol", description: "javascript: URI scheme (with optional whitespace/encoding)", pattern: /j[\t\n\r ]*a[\t\n\r ]*v[\t\n\r ]*a[\t\n\r ]*s[\t\n\r ]*c[\t\n\r ]*r[\t\n\r ]*i[\t\n\r ]*p[\t\n\r ]*t[\t\n\r ]*:/i }, { id: "html-vbscript-protocol", description: "vbscript: URI scheme", pattern: /vbscript[\t\n\r ]*:/i }, { id: "html-data-html", description: "data:text/html URI \u2014 can execute scripts in browsers", pattern: /data[\t\n\r ]*:[\t\n\r ]*text\/html/i }, { id: "html-data-xhtml", description: "data:application/xhtml+xml URI", pattern: /data[\t\n\r ]*:[\t\n\r ]*application\/xhtml/i }, { id: "html-data-svg", description: "data:image/svg+xml URI \u2014 can execute scripts", pattern: /data[\t\n\r ]*:[\t\n\r ]*image\/svg\+xml/i }, { id: "html-inline-event-handler", description: "Inline event handler attributes: onclick=, onerror=, onload=, etc.", pattern: /\bon\w{1,30}\s*=/i }, { id: "html-entity-obfuscated-script", description: "HTML-entity-encoded <script (e.g. &#x3C;script or &lt;script)", pattern: /(?:&#x0*3[Cc];?|&#0*60;?|&lt;)\s*script/i }, { id: "html-entity-obfuscated-javascript", description: 'HTML-entity-encoded javascript: (partial \u2014 catches common &#106; or &#x6a; for "j")', pattern: /(?:&#x0*6[Aa];?|&#0*106;?)\s*(?:&#x0*61;?|a)[\s\S]{0,80}script\s*:/i }, { id: "html-style-expression", description: "CSS expression() \u2014 IE-era code execution in style attributes", pattern: /style[\s\S]{0,20}expression\s*\(/i }, { id: "html-object-embed", description: "<object or <embed tags that can load active content", pattern: /<(?:object|embed)[\s>/]/i }, { id: "html-base-tag", description: "<base href= \u2014 can hijack all relative URLs on a page", pattern: /<base[\s>]/i }, { id: "html-meta-refresh", description: '<meta http-equiv="refresh" \u2014 can redirect users', pattern: /<meta[\s\S]{0,40}http-equiv[\s\S]{0,20}refresh/i }, { id: "html-srcdoc", description: "srcdoc= attribute on iframes \u2014 embeds HTML that can run scripts", pattern: /srcdoc\s*=/i }, { id: "html-iframe", description: "<iframe tag", pattern: /<iframe[\s>/]/i }, { id: "html-form", description: "<form tag \u2014 can be used for phishing / credential harvesting injection", pattern: /<form[\s>/]/i }], Et = [{ id: "xml-cdata-injection", description: "CDATA section injection: <![CDATA[ breaks out of text node context", pattern: /<!\[CDATA\[/i }, { id: "xml-cdata-close", description: "CDATA close sequence: ]]> can terminate an enclosing CDATA section", pattern: /\]\]>/ }, { id: "xml-processing-instruction", description: "XML processing instruction: <?xml-stylesheet or <?php etc.", pattern: /<\?(?:xml[\- ]|php|asp)/i }, { id: "xml-doctype-injection", description: "DOCTYPE declaration embedded in content \u2014 can define entities", pattern: /<!DOCTYPE(?:[\s[]|$)/i }, { id: "xml-entity-system", description: "SYSTEM keyword \u2014 used in external entity declarations (XXE)", pattern: /\bSYSTEM\s+["']/i }, { id: "xml-entity-public", description: "PUBLIC keyword \u2014 used in external entity declarations (XXE)", pattern: /\bPUBLIC\s+["']/i }, { id: "xml-entity-declaration", description: "<!ENTITY declaration \u2014 defines entities, potential XXE or entity expansion", pattern: /<!ENTITY[\s%]/i }, { id: "xml-billion-laughs", description: "Entity reference chaining / billion laughs: repeated &eX; style references", pattern: /(?:&\w{1,20};){3,}/ }, { id: "xml-namespace-confusion", description: "xmlns: attribute injection \u2014 can redefine namespaces to confuse parsers", pattern: /\bxmlns\s*(?::\w{1,40})?\s*=/i }, { id: "xml-comment-injection", description: "<!-- comment injection \u2014 can hide content from some parsers", pattern: /<!--/ }, { id: "xml-comment-close", description: "--> closes an enclosing XML comment", pattern: /-->/ }, { id: "xml-pi-close", description: "?> closes an enclosing processing instruction", pattern: /\?>/ }], wt = [{ id: "svg-script-element", description: "<script element inside SVG executes JavaScript", pattern: /<script[\s>/]/i }, { id: "svg-xlink-href-javascript", description: "xlink:href with javascript: \u2014 classic SVG XSS via <a> or <use>", pattern: /xlink\s*:\s*href\s*=\s*["']?\s*javascript\s*:/i }, { id: "svg-href-javascript", description: "href= with javascript: in SVG context (<a>, <animate>, etc.)", pattern: /href\s*=\s*["']?\s*javascript\s*:/i }, { id: "svg-foreignobject", description: "<foreignObject embeds HTML inside SVG \u2014 can execute scripts", pattern: /<foreignObject[\s>/]/i }, { id: "svg-use-external", description: "<use xlink:href or href pointing to external resource (non-fragment URL)", pattern: /<use[\s\S]{0,60}(?:xlink\s*:\s*)?href\s*=\s*(?:["'][^#]|[^"'#\s>])/i }, { id: "svg-animate-href", description: '<animate attributeName="href" \u2014 can dynamically change href to javascript:', pattern: /<animate[\s\S]{0,80}attributeName\s*=\s*["'][\s]*href["']/i }, { id: "svg-animate-xlinkhref", description: '<animate attributeName="xlink:href"', pattern: /<animate[\s\S]{0,80}attributeName\s*=\s*["'][\s]*xlink\s*:\s*href["']/i }, { id: "svg-set-javascript", description: '<set to="javascript:..." \u2014 sets an attribute to a javascript: URI', pattern: /<set[\s\S]{0,80}to\s*=\s*["']?\s*javascript\s*:/i }, { id: "svg-event-handler", description: "SVG-specific event handler attributes: onload=, onerror=, onactivate=, etc.", pattern: /\bon(?:load|error|activate|begin|end|repeat|focus|blur|click|mouse\w{1,20}|key\w{1,20})\s*=/i }, { id: "svg-handler-generic", description: "Generic on* handler catch-all for SVG attributes", pattern: /\bon\w{1,30}\s*=/i }, { id: "svg-filter-feimage", description: "<feImage href= \u2014 filter primitive that can load external resources", pattern: /<feImage[\s\S]{0,80}(?:xlink\s*:\s*)?href\s*=/i }, { id: "svg-image-external", description: "<image xlink:href with http/https or javascript protocol", pattern: /<image[\s\S]{0,80}(?:xlink\s*:\s*)?href\s*=\s*["']?\s*(?:https?|javascript)\s*:/i }, { id: "svg-style-javascript", description: "style= attribute containing javascript: (e.g. background:url(javascript:...))", pattern: /style\s*=[\s\S]{0,60}javascript\s*:/i }], vt = [{ id: "shell-path-traversal-unix", description: "Unix path traversal: ../  \u2014 climbing the directory tree", pattern: /\.\.\// }, { id: "shell-path-traversal-windows", description: "Windows path traversal: ..\\ \u2014 climbing the directory tree", pattern: /\.\.\\/ }, { id: "shell-path-traversal-encoded", description: "URL-encoded path traversal: %2e%2e or %2f variants", pattern: /%2e%2e|%2f\.\.|\.\.%2f/i }, { id: "shell-null-byte", description: "Null byte injection: \\x00 or %00 \u2014 truncates strings in C-backed functions", pattern: /\x00|%00/ }, { id: "shell-semicolon", description: "Semicolon command separator: cmd1; cmd2", pattern: /;/ }, { id: "shell-pipe", description: "Pipe operator: cmd1 | cmd2", pattern: /\|/ }, { id: "shell-and-operator", description: "AND operator: cmd1 && cmd2", pattern: /&&/ }, { id: "shell-or-operator", description: "OR operator: cmd1 || cmd2", pattern: /\|\|/ }, { id: "shell-backtick", description: "Backtick command substitution: `cmd`", pattern: /`/ }, { id: "shell-dollar-paren", description: "Dollar-paren command substitution: $(cmd)", pattern: /\$\(/ }, { id: "shell-dollar-brace", description: "Dollar-brace variable expansion: ${var} \u2014 can be abused for injection", pattern: /\$\{/ }, { id: "shell-redirect-out", description: "Output redirection: cmd > file or cmd >> file", pattern: />{1,2}/ }, { id: "shell-redirect-in", description: "Input redirection: cmd < file", pattern: /</ }, { id: "shell-newline-injection", description: "Newline injection: \\n or \\r \u2014 can inject new shell commands", pattern: /[\n\r]/ }, { id: "shell-glob-star", description: "Glob expansion: * or ? \u2014 can expand to unintended files", pattern: /[/\\][*?]/ }, { id: "shell-absolute-root", description: "Absolute root path injection: string starting with / or \\ (Windows UNC)", pattern: /^(?:\/|\\\\)/ }, { id: "shell-windows-drive", description: "Windows drive letter path injection: C:\\ or D:/", pattern: /^[a-zA-Z]:[/\\]/ }, { id: "shell-curl-wget", description: "curl/wget with URL or flags \u2014 can exfiltrate data or download payloads", pattern: /\b(?:curl|wget)\s+(?:https?:\/\/|ftp:\/\/|-)/i }], St = [{ id: "redos-nested-quantifier-plus", description: "Nested + quantifier inside a group with outer quantifier: (a+)+, (.+b)*, etc.", pattern: /\([^)]*\+[^)]*\)[+*]/ }, { id: "redos-nested-quantifier-star", description: "Nested * quantifier: (a*)* or (a*)+ \u2014 catastrophic backtracking", pattern: /\([^)]*\*[^)]*\)[*+]/ }, { id: "redos-nested-groups", description: "Doubly nested quantified groups: ((a+)+) \u2014 guaranteed catastrophic", pattern: /\(\([^)]{0,40}\)[+*]\)[+*]/ }, { id: "redos-alternation-overlap", description: "Overlapping alternation under quantifier: (a|a)+ \u2014 ambiguous NFA paths", pattern: /\(([^|()]{1,20})\|(?:\1)(?:\|[^|()]{1,20}){0,5}\)[+*?]{1,2}/ }, { id: "redos-star-plus-concat", description: "(x*x)+ pattern \u2014 triggers super-linear backtracking", pattern: /\([^)]{0,10}\*[^)]{0,10}\)[+*]/ }, { id: "redos-dot-star-greedy", description: "(.*){n,} or (.+){n,} \u2014 repeated greedy dot quantifiers", pattern: /\(\.[*+]\)\{?\d/ }, { id: "redos-large-repetition", description: "Very large fixed or range repetition count {1000,} or {1000,n} \u2014 denial of service via backtracking", pattern: /\{\d{4,}(?:,\d*)?\}/ }, { id: "redos-catastrophic-alternation", description: "Long alternation with many similar branches \u2014 polynomial backtracking risk", pattern: /\([^)]{0,200}(?:\|[^|)]{0,50}){9,}\)/ }], At = `["'\\s]*:`, Tt = [{ id: "nosql-where-operator", description: "$where \u2014 executes arbitrary JavaScript server-side in MongoDB", pattern: new RegExp(`\\$where${At}`, "i") }, { id: "nosql-ne-operator", description: '$ne \u2014 "not equal" operator used to bypass equality checks', pattern: new RegExp(`\\$ne${At}`, "i") }, { id: "nosql-gt-operator", description: '$gt \u2014 "greater than" used to bypass password/value checks', pattern: new RegExp(`\\$gte?${At}`, "i") }, { id: "nosql-lt-operator", description: '$lt / $lte \u2014 "less than" bypass variants', pattern: new RegExp(`\\$lte?${At}`, "i") }, { id: "nosql-regex-operator", description: "$regex \u2014 can be used to extract data character by character (blind injection)", pattern: new RegExp(`\\$regex${At}`, "i") }, { id: "nosql-or-operator", description: "$or \u2014 logical OR; used to create always-true conditions", pattern: new RegExp(`\\$or${At}\\s*\\[`, "i") }, { id: "nosql-and-operator", description: "$and \u2014 logical AND operator injection", pattern: new RegExp(`\\$and${At}\\s*\\[`, "i") }, { id: "nosql-nor-operator", description: "$nor \u2014 logical NOR operator injection", pattern: new RegExp(`\\$nor${At}\\s*\\[`, "i") }, { id: "nosql-exists-operator", description: "$exists \u2014 can enumerate fields to determine schema", pattern: new RegExp(`\\$exists${At}`, "i") }, { id: "nosql-in-operator", description: "$in \u2014 matches any value in a list; can enumerate values", pattern: new RegExp(`\\$in${At}\\s*\\[`, "i") }, { id: "nosql-expr-operator", description: "$expr \u2014 allows aggregation expressions in queries (MongoDB 3.6+)", pattern: new RegExp(`\\$expr${At}`, "i") }, { id: "nosql-function-operator", description: "$function \u2014 executes arbitrary JavaScript in MongoDB 4.4+", pattern: new RegExp(`\\$function${At}`, "i") }, { id: "nosql-accumulator-operator", description: "$accumulator \u2014 custom aggregation with arbitrary JS execution", pattern: new RegExp(`\\$accumulator${At}`, "i") }, { id: "nosql-proto-pollution", description: "__proto__ \u2014 prototype pollution via object key injection", pattern: /__proto__/ }, { id: "nosql-constructor-prototype", description: "constructor.prototype \u2014 alternative prototype pollution vector (dot notation or JSON key)", pattern: /constructor[\s"':.,{\[]*prototype/i }, { id: "nosql-proto-bracket", description: '["__proto__"] \u2014 bracket-notation prototype pollution', pattern: /\[["']__proto__["']\]/ }], _t = [{ id: "log-crlf-injection", description: "CRLF injection: literal \\r or \\n embeds fake log lines", pattern: /[\r\n]/ }, { id: "log-url-encoded-crlf", description: "URL-encoded CRLF: %0d, %0a, %0D, %0A \u2014 decoded by some log parsers", pattern: /%0[dDaA]/ }, { id: "log-unicode-newline", description: "Unicode newline variants: U+2028 (line separator), U+2029 (paragraph separator)", pattern: /[\u2028\u2029]/ }, { id: "log-log4shell-jndi", description: "Log4Shell: ${jndi:...} triggers remote code execution in Apache Log4j", pattern: /\$\{jndi\s*:/i }, { id: "log-log4shell-obfuscated", description: "Obfuscated Log4Shell: ${::-j}... lookup-bypass prefix used to evade WAF detection", pattern: /\$\{::-/ }, { id: "log-log4j-lookup", description: "Log4j lookup syntax: ${env:...}, ${sys:...}, ${ctx:...} \u2014 data exfiltration", pattern: /\$\{(?:env|sys|ctx|main|map|sd|web|docker|k8s|spring)\s*:/i }, { id: "log-ssti-double-brace", description: "SSTI double-brace: {{expression}} \u2014 Jinja2, Twig, Handlebars, etc.", pattern: /\{\{[\s\S]{0,80}\}\}/ }, { id: "log-ssti-hash-brace", description: "SSTI hash-brace: #{expression} \u2014 Thymeleaf, Velocity, Ruby ERB", pattern: /#\{[\s\S]{0,80}\}/ }, { id: "log-ssti-dollar-brace", description: "SSTI/EL injection: ${expression with operators or method calls} \u2014 JSP EL, Freemarker, SpEL", pattern: /\$\{[^}]*(?:\.|\(|\*|\+|\bclass\b|\bruntime\b|\bprocess\b|\bexec\b)[^}]{0,80}\}/i }, { id: "log-ssti-percent-tag", description: "SSTI ERB/ASP tag: <%= expression %> \u2014 Ruby ERB, ASP", pattern: /<%=[\s\S]{0,80}%>/ }, { id: "log-null-byte", description: "Null byte: \\x00 or %00 \u2014 can truncate log entries in C-backed loggers", pattern: /\x00|%00/ }, { id: "log-ansi-escape", description: "ANSI escape sequence: ESC[ \u2014 can manipulate terminal output when logs are tailed", pattern: /\x1b\[/ }];
+      function Ct(t2, e2) {
+        const i2 = e2.label ?? "CUSTOM";
+        for (const n2 of e2) if (n2.pattern.test(t2)) return { context: i2, id: n2.id, description: n2.description, pattern: n2.pattern };
+        return null;
+      }
+      function $t(t2, e2) {
+        (function(t3) {
+          if ("string" != typeof t3) throw new TypeError("is-unsafe: first argument must be a string, got " + typeof t3);
+        })(t2), (function(t3) {
+          if (!(t3 instanceof RegExp)) {
+            if (!Array.isArray(t3)) throw new TypeError("is-unsafe: second argument must be a PatternList (e.g. HTML), an array of PatternLists (e.g. [HTML, XML]), or a RegExp. Got: " + typeof t3);
+            if (0 === t3.length) throw new TypeError("is-unsafe: context must not be an empty array");
+            if (Array.isArray(t3[0])) {
+              for (const e3 of t3) if (!Array.isArray(e3) || 0 === e3.length) throw new TypeError("is-unsafe: each context in the array must be a non-empty pattern array (PatternList)");
+            }
+          }
+        })(e2);
+        const { lists: i2, regex: n2 } = (function(t3) {
+          return t3 instanceof RegExp ? { lists: null, regex: t3 } : Array.isArray(t3[0]) ? { lists: t3, regex: null } : { lists: [t3], regex: null };
+        })(e2);
+        if (n2) return n2.test(t2);
+        for (const e3 of i2) if (null !== Ct(t2, e3)) return true;
+        return false;
+      }
+      function Pt(t2, e2) {
+        if (!t2) return {};
+        const i2 = e2.attributesGroupName ? t2[e2.attributesGroupName] : t2;
+        if (!i2) return {};
+        const n2 = {};
+        for (const t3 in i2) t3.startsWith(e2.attributeNamePrefix) ? n2[t3.substring(e2.attributeNamePrefix.length)] = i2[t3] : n2[t3] = i2[t3];
+        return n2;
+      }
+      function Ot(t2) {
+        if (!t2 || "string" != typeof t2) return;
+        const e2 = t2.indexOf(":");
+        if (-1 !== e2 && e2 > 0) {
+          const i2 = t2.substring(0, e2);
+          if ("xmlns" !== i2) return i2;
+        }
+      }
+      Nt.label = "HTML", Et.label = "XML", wt.label = "SVG", bt.label = "SQL", yt.label = "SQL-STRICT", vt.label = "SHELL", St.label = "REDOS", Tt.label = "NOSQL", _t.label = "LOG", Object.freeze({ HTML: Nt, XML: Et, SVG: wt, SQL: bt, "SQL-STRICT": yt, SHELL: vt, REDOS: St, NOSQL: Tt, LOG: _t });
+      class It {
+        constructor(t2, e2) {
+          var i2;
+          this.options = t2, this.currentNode = null, this.tagsNodeStack = [], this.parseXml = Rt, this.parseTextData = jt, this.resolveNameSpace = kt, this.buildAttributesMap = Dt, this.isItStopNode = Ft, this.replaceEntitiesValue = Vt, this.readStopNodeData = Xt, this.saveTextToParentTag = qt, this.addChild = Mt, this.ignoreAttributesFn = "function" == typeof (i2 = this.options.ignoreAttributes) ? i2 : Array.isArray(i2) ? (t3) => {
+            for (const e3 of i2) {
+              if ("string" == typeof e3 && t3 === e3) return true;
+              if (e3 instanceof RegExp && e3.test(t3)) return true;
+            }
+          } : () => false, this.entityExpansionCount = 0, this.currentExpandedLength = 0, this.doctypefound = false;
+          let n2 = { ...ot };
+          this.options.entityDecoder ? this.entityDecoder = this.options.entityDecoder : ("object" == typeof this.options.htmlEntities ? n2 = this.options.htmlEntities : true === this.options.htmlEntities && (n2 = { ...at, ...st }), this.entityDecoder = new xt({ namedEntities: { ...n2, ...e2 }, numericAllowed: this.options.htmlEntities, limit: { maxTotalExpansions: this.options.processEntities.maxTotalExpansions, maxExpandedLength: this.options.processEntities.maxExpandedLength, applyLimitsTo: this.options.processEntities.appliesTo }, onInputEntity: (t3, e3) => $t(e3, [Nt, Et]) ? lt.BLOCK : lt.ALLOW })), this.matcher = new it(), this.readonlyMatcher = this.matcher.readOnly(), this.isCurrentNodeStopNode = false, this.stopNodeExpressionsSet = new rt();
+          const r2 = this.options.stopNodes;
+          if (r2 && r2.length > 0) {
+            for (let t3 = 0; t3 < r2.length; t3++) {
+              const e3 = r2[t3];
+              "string" == typeof e3 ? this.stopNodeExpressionsSet.add(new nt(e3)) : e3 instanceof nt && this.stopNodeExpressionsSet.add(e3);
+            }
+            this.stopNodeExpressionsSet.seal();
+          }
+        }
+      }
+      function jt(t2, e2, i2, n2, r2, s2, o2) {
+        const a2 = this.options;
+        if (void 0 !== t2 && (a2.trimValues && !n2 && (t2 = t2.trim()), t2.length > 0)) {
+          o2 || (t2 = this.replaceEntitiesValue(t2, e2, i2));
+          const n3 = a2.jPath ? i2.toString() : i2, l2 = a2.tagValueProcessor(e2, t2, n3, r2, s2);
+          return null == l2 ? t2 : typeof l2 != typeof t2 || l2 !== t2 ? l2 : a2.trimValues || t2.trim() === t2 ? Wt(t2, a2.parseTagValue, a2.numberParseOptions) : t2;
+        }
+      }
+      function kt(t2) {
+        if (this.options.removeNSPrefix) {
+          const e2 = t2.split(":"), i2 = "/" === t2.charAt(0) ? "/" : "";
+          if ("xmlns" === e2[0]) return "";
+          2 === e2.length && (t2 = i2 + e2[1]);
+        }
+        return t2;
+      }
+      const Lt = new RegExp(`([^\\s=]+)\\s*(=\\s*(['"])([\\s\\S]*?)\\3)?`, "gm");
+      function Dt(t2, e2, i2, n2 = false) {
+        const r2 = this.options;
+        if (true === n2 || true !== r2.ignoreAttributes && "string" == typeof t2) {
+          const n3 = (function(t3, e3) {
+            const i3 = [];
+            let n4 = e3.exec(t3);
+            for (; n4; ) {
+              const r3 = [];
+              r3.startIndex = e3.lastIndex - n4[0].length;
+              const s3 = n4.length;
+              for (let t4 = 0; t4 < s3; t4++) r3.push(n4[t4]);
+              i3.push(r3), n4 = e3.exec(t3);
+            }
+            return i3;
+          })(t2, Lt), s2 = n3.length, o2 = {}, a2 = new Array(s2);
+          let l2 = false;
+          const p2 = {};
+          for (let t3 = 0; t3 < s2; t3++) {
+            const e3 = this.resolveNameSpace(n3[t3][1]), s3 = n3[t3][4];
+            if (e3.length && void 0 !== s3) {
+              let n4 = s3;
+              r2.trimValues && (n4 = n4.trim()), n4 = this.replaceEntitiesValue(n4, i2, this.readonlyMatcher), a2[t3] = n4, p2[e3] = n4, l2 = true;
+            }
+          }
+          l2 && "object" == typeof e2 && e2.updateCurrent && e2.updateCurrent(p2);
+          const c2 = r2.jPath ? e2.toString() : this.readonlyMatcher;
+          let h2 = false;
+          for (let t3 = 0; t3 < s2; t3++) {
+            const e3 = this.resolveNameSpace(n3[t3][1]);
+            if (this.ignoreAttributesFn(e3, c2)) continue;
+            let i3 = r2.attributeNamePrefix + e3;
+            if (e3.length) if (r2.transformAttributeName && (i3 = r2.transformAttributeName(i3)), i3 = Yt(i3, r2), void 0 !== n3[t3][4]) {
+              const n4 = a2[t3], s3 = r2.attributeValueProcessor(e3, n4, c2);
+              o2[i3] = null == s3 ? n4 : typeof s3 != typeof n4 || s3 !== n4 ? s3 : Wt(n4, r2.parseAttributeValue, r2.numberParseOptions), h2 = true;
+            } else r2.allowBooleanAttributes && (o2[i3] = true, h2 = true);
+          }
+          if (!h2) return;
+          if (r2.attributesGroupName && !r2.preserveOrder) {
+            const t3 = {};
+            return t3[r2.attributesGroupName] = o2, t3;
+          }
+          return o2;
+        }
+      }
+      const Rt = function(t2) {
+        t2 = t2.replace(/\r\n?/g, "\n");
+        const e2 = new C("!xml");
+        let i2 = e2, n2 = "";
+        this.matcher.reset(), this.entityDecoder.reset(), this.entityExpansionCount = 0, this.currentExpandedLength = 0, this.doctypefound = false;
+        const r2 = this.options, s2 = new M(r2.processEntities), o2 = t2.length;
+        for (let a2 = 0; a2 < o2; a2++) if ("<" === t2[a2]) {
+          const l2 = t2.charCodeAt(a2 + 1);
+          if (47 === l2) {
+            const s3 = Ut(t2, ">", a2, "Closing Tag is not closed.");
+            let o3 = t2.substring(a2 + 2, s3).trim();
+            if (r2.removeNSPrefix) {
+              const t3 = o3.indexOf(":");
+              -1 !== t3 && (o3 = o3.substr(t3 + 1));
+            }
+            o3 = zt(r2.transformTagName, o3, "", r2).tagName, i2 && (n2 = this.saveTextToParentTag(n2, i2, this.readonlyMatcher));
+            const l3 = this.matcher.getCurrentTag();
+            if (o3 && r2.unpairedTagsSet.has(o3)) throw new Error(`Unpaired tag can not be used as closing tag: </${o3}>`);
+            l3 && r2.unpairedTagsSet.has(l3) && (this.matcher.pop(), this.tagsNodeStack.pop()), this.matcher.pop(), this.isCurrentNodeStopNode = false, i2 = this.tagsNodeStack.pop() || e2, r2.captureMetaData && i2 && i2.addEndIndex(s3 + 1), n2 = "", a2 = s3;
+          } else if (63 === l2) {
+            let e3 = Gt(t2, a2, false, "?>");
+            if (!e3) throw new Error("Pi Tag is not closed.");
+            n2 = this.saveTextToParentTag(n2, i2, this.readonlyMatcher);
+            const o3 = this.buildAttributesMap(e3.tagExp, this.matcher, e3.tagName, true);
+            if (o3) {
+              const t3 = o3[this.options.attributeNamePrefix + "version"];
+              this.entityDecoder.setXmlVersion(Number(t3) || 1), s2.setXmlVersion(Number(t3) || 1);
+            }
+            if (r2.ignoreDeclaration && "?xml" === e3.tagName || r2.ignorePiTags) ;
+            else {
+              const t3 = new C(e3.tagName);
+              t3.add(r2.textNodeName, ""), e3.tagName !== e3.tagExp && e3.attrExpPresent && true !== r2.ignoreAttributes && (t3[":@"] = o3), this.addChild(i2, t3, this.readonlyMatcher, a2), r2.captureMetaData && i2.addEndIndex(e3.closeIndex + 2);
+            }
+            a2 = e3.closeIndex + 1;
+          } else if (33 === l2 && 45 === t2.charCodeAt(a2 + 2) && 45 === t2.charCodeAt(a2 + 3)) {
+            const e3 = Ut(t2, "-->", a2 + 4, "Comment is not closed.");
+            if (r2.commentPropName) {
+              const s3 = t2.substring(a2 + 4, e3 - 2);
+              n2 = this.saveTextToParentTag(n2, i2, this.readonlyMatcher), i2.add(r2.commentPropName, [{ [r2.textNodeName]: s3 }]);
+            }
+            a2 = e3;
+          } else if (33 === l2 && 68 === t2.charCodeAt(a2 + 2)) {
+            if (this.doctypefound) throw new Error("Multiple DOCTYPE declarations found.");
+            this.doctypefound = true;
+            const e3 = s2.readDocType(t2, a2);
+            this.entityDecoder.addInputEntities(e3.entities), a2 = e3.i;
+          } else if (33 === l2 && 91 === t2.charCodeAt(a2 + 2)) {
+            const e3 = Ut(t2, "]]>", a2, "CDATA is not closed.") - 2, s3 = t2.substring(a2 + 9, e3);
+            n2 = this.saveTextToParentTag(n2, i2, this.readonlyMatcher);
+            let o3 = this.parseTextData(s3, i2.tagname, this.readonlyMatcher, true, false, true, true);
+            null == o3 && (o3 = ""), r2.cdataPropName ? i2.add(r2.cdataPropName, [{ [r2.textNodeName]: s3 }]) : i2.add(r2.textNodeName, o3), a2 = e3 + 2;
+          } else {
+            let s3 = Gt(t2, a2, r2.removeNSPrefix);
+            if (!s3) {
+              const e3 = t2.substring(Math.max(0, a2 - 50), Math.min(o2, a2 + 50));
+              throw new Error(`readTagExp returned undefined at position ${a2}. Context: "${e3}"`);
+            }
+            let l3 = s3.tagName;
+            const p2 = s3.rawTagName;
+            let c2 = s3.tagExp, h2 = s3.attrExpPresent, d2 = s3.closeIndex;
+            if ({ tagName: l3, tagExp: c2 } = zt(r2.transformTagName, l3, c2, r2), r2.strictReservedNames && (l3 === r2.commentPropName || l3 === r2.cdataPropName || l3 === r2.textNodeName || l3 === r2.attributesGroupName)) throw new Error(`Invalid tag name: ${l3}`);
+            i2 && n2 && "!xml" !== i2.tagname && (n2 = this.saveTextToParentTag(n2, i2, this.readonlyMatcher, false));
+            const u2 = i2;
+            u2 && r2.unpairedTagsSet.has(u2.tagname) && (i2 = this.tagsNodeStack.pop(), this.matcher.pop());
+            let f2 = false;
+            c2.length > 0 && c2.lastIndexOf("/") === c2.length - 1 && (f2 = true, "/" === l3[l3.length - 1] ? (l3 = l3.substr(0, l3.length - 1), c2 = l3) : c2 = c2.substr(0, c2.length - 1), h2 = l3 !== c2);
+            let g2, m2 = null, x2 = {};
+            g2 = Ot(p2), l3 !== e2.tagname && this.matcher.push(l3, {}, g2), l3 !== c2 && h2 && (m2 = this.buildAttributesMap(c2, this.matcher, l3), m2 && (x2 = Pt(m2, r2))), l3 !== e2.tagname && (this.isCurrentNodeStopNode = this.isItStopNode());
+            const b2 = a2;
+            if (this.isCurrentNodeStopNode) {
+              let e3 = "";
+              if (f2) a2 = s3.closeIndex;
+              else if (r2.unpairedTagsSet.has(l3)) a2 = s3.closeIndex;
+              else {
+                const i3 = this.readStopNodeData(t2, p2, d2 + 1);
+                if (!i3) throw new Error(`Unexpected end of ${p2}`);
+                a2 = i3.i, e3 = i3.tagContent;
+              }
+              const n3 = new C(l3);
+              m2 && (n3[":@"] = m2), n3.add(r2.textNodeName, e3), this.matcher.pop(), this.isCurrentNodeStopNode = false, this.addChild(i2, n3, this.readonlyMatcher, b2), r2.captureMetaData && i2.addEndIndex(a2 + 1);
+            } else {
+              if (f2) {
+                ({ tagName: l3, tagExp: c2 } = zt(r2.transformTagName, l3, c2, r2));
+                const t3 = new C(l3);
+                m2 && (t3[":@"] = m2), this.addChild(i2, t3, this.readonlyMatcher, b2), r2.captureMetaData && i2.addEndIndex(d2 + 1), this.matcher.pop(), this.isCurrentNodeStopNode = false;
+              } else {
+                if (r2.unpairedTagsSet.has(l3)) {
+                  const t3 = new C(l3);
+                  m2 && (t3[":@"] = m2), this.addChild(i2, t3, this.readonlyMatcher, b2), r2.captureMetaData && i2.addEndIndex(s3.closeIndex + 1), this.matcher.pop(), this.isCurrentNodeStopNode = false, a2 = s3.closeIndex;
+                  continue;
+                }
+                {
+                  const t3 = new C(l3);
+                  if (this.tagsNodeStack.length > r2.maxNestedTags) throw new Error("Maximum nested tags exceeded");
+                  this.tagsNodeStack.push(i2), m2 && (t3[":@"] = m2), this.addChild(i2, t3, this.readonlyMatcher, b2), i2 = t3;
+                }
+              }
+              n2 = "", a2 = d2;
+            }
+          }
+        } else n2 += t2[a2];
+        return e2.child;
+      };
+      function Mt(t2, e2, i2, n2) {
+        this.options.captureMetaData || (n2 = void 0);
+        const r2 = this.options.jPath ? i2.toString() : i2, s2 = this.options.updateTag(e2.tagname, r2, e2[":@"]);
+        false === s2 || ("string" == typeof s2 ? (e2.tagname = s2, t2.addChild(e2, n2)) : t2.addChild(e2, n2));
+      }
+      function Vt(t2, e2, i2) {
+        const n2 = this.options.processEntities;
+        if (!n2 || !n2.enabled) return t2;
+        if (n2.allowedTags) {
+          const r2 = this.options.jPath ? i2.toString() : i2;
+          if (!(Array.isArray(n2.allowedTags) ? n2.allowedTags.includes(e2) : n2.allowedTags(e2, r2))) return t2;
+        }
+        if (n2.tagFilter) {
+          const r2 = this.options.jPath ? i2.toString() : i2;
+          if (!n2.tagFilter(e2, r2)) return t2;
+        }
+        return this.entityDecoder.decode(t2);
+      }
+      function qt(t2, e2, i2, n2) {
+        return t2 && (void 0 === n2 && (n2 = 0 === e2.child.length), void 0 !== (t2 = this.parseTextData(t2, e2.tagname, i2, false, !!e2[":@"] && 0 !== Object.keys(e2[":@"]).length, n2)) && "" !== t2 && e2.add(this.options.textNodeName, t2), t2 = ""), t2;
+      }
+      function Ft() {
+        return 0 !== this.stopNodeExpressionsSet.size && this.matcher.matchesAny(this.stopNodeExpressionsSet);
+      }
+      function Ut(t2, e2, i2, n2) {
+        const r2 = t2.indexOf(e2, i2);
+        if (-1 === r2) throw new Error(n2);
+        return r2 + e2.length - 1;
+      }
+      function Bt(t2, e2, i2, n2) {
+        const r2 = t2.indexOf(e2, i2);
+        if (-1 === r2) throw new Error(n2);
+        return r2;
+      }
+      function Gt(t2, e2, i2, n2 = ">") {
+        const r2 = (function(t3, e3, i3 = ">") {
+          let n3 = 0;
+          const r3 = t3.length, s3 = i3.charCodeAt(0), o3 = i3.length > 1 ? i3.charCodeAt(1) : -1;
+          let a3 = "", l3 = e3;
+          for (let i4 = e3; i4 < r3; i4++) {
+            const e4 = t3.charCodeAt(i4);
+            if (n3) e4 === n3 && (n3 = 0);
+            else if (34 === e4 || 39 === e4) n3 = e4;
+            else if (e4 === s3) {
+              if (-1 === o3) return a3 += t3.substring(l3, i4), { data: a3, index: i4 };
+              if (t3.charCodeAt(i4 + 1) === o3) return a3 += t3.substring(l3, i4), { data: a3, index: i4 };
+            } else 9 !== e4 || n3 || (a3 += t3.substring(l3, i4) + " ", l3 = i4 + 1);
+          }
+        })(t2, e2 + 1, n2);
+        if (!r2) return;
+        let s2 = r2.data;
+        const o2 = r2.index, a2 = s2.search(/\s/);
+        let l2 = s2, p2 = true;
+        -1 !== a2 && (l2 = s2.substring(0, a2), s2 = s2.substring(a2 + 1).trimStart());
+        const c2 = l2;
+        if (i2) {
+          const t3 = l2.indexOf(":");
+          -1 !== t3 && (l2 = l2.substr(t3 + 1), p2 = l2 !== r2.data.substr(t3 + 1));
+        }
+        return { tagName: l2, tagExp: s2, closeIndex: o2, attrExpPresent: p2, rawTagName: c2 };
+      }
+      function Xt(t2, e2, i2) {
+        const n2 = i2;
+        let r2 = 1;
+        const s2 = t2.length;
+        for (; i2 < s2; i2++) if ("<" === t2[i2]) {
+          const s3 = t2.charCodeAt(i2 + 1);
+          if (47 === s3) {
+            const s4 = Bt(t2, ">", i2, `${e2} is not closed`);
+            if (t2.substring(i2 + 2, s4).trim() === e2 && (r2--, 0 === r2)) return { tagContent: t2.substring(n2, i2), i: s4 };
+            i2 = s4;
+          } else if (63 === s3) i2 = Ut(t2, "?>", i2 + 1, "StopNode is not closed.");
+          else if (33 === s3 && 45 === t2.charCodeAt(i2 + 2) && 45 === t2.charCodeAt(i2 + 3)) i2 = Ut(t2, "-->", i2 + 3, "StopNode is not closed.");
+          else if (33 === s3 && 91 === t2.charCodeAt(i2 + 2)) i2 = Ut(t2, "]]>", i2, "StopNode is not closed.") - 2;
+          else {
+            const n3 = Gt(t2, i2, false);
+            n3 && ((n3 && n3.tagName) === e2 && "/" !== n3.tagExp[n3.tagExp.length - 1] && r2++, i2 = n3.closeIndex);
+          }
+        }
+      }
+      function Wt(t2, e2, i2) {
+        if (e2 && "string" == typeof t2) {
+          const e3 = t2.trim();
+          return "true" === e3 || "false" !== e3 && Z(t2, i2);
+        }
+        return void 0 !== t2 ? t2 : "";
+      }
+      function zt(t2, e2, i2, n2) {
+        if (t2) {
+          const n3 = t2(e2);
+          i2 === e2 && (i2 = n3), e2 = n3;
+        }
+        return { tagName: e2 = Yt(e2, n2), tagExp: i2 };
+      }
+      function Yt(t2, e2) {
+        if (o.includes(t2)) throw new Error(`[SECURITY] Invalid name: "${t2}" is a reserved JavaScript keyword that could cause prototype pollution`);
+        return s.includes(t2) ? e2.onDangerousProperty(t2) : t2;
+      }
+      const Ht = C.getMetaDataSymbol();
+      function Qt(t2, e2) {
+        if (!t2 || "object" != typeof t2) return {};
+        if (!e2) return t2;
+        const i2 = {};
+        for (const n2 in t2) n2.startsWith(e2) ? i2[n2.substring(e2.length)] = t2[n2] : i2[n2] = t2[n2];
+        return i2;
+      }
+      function Jt(t2, e2, i2, n2) {
+        return Zt(t2, e2, i2, n2);
+      }
+      function Zt(t2, e2, i2, n2) {
+        let r2;
+        const s2 = {};
+        for (let o2 = 0; o2 < t2.length; o2++) {
+          const a2 = t2[o2], l2 = Kt(a2);
+          if (void 0 !== l2 && l2 !== e2.textNodeName) {
+            const t3 = Qt(a2[":@"] || {}, e2.attributeNamePrefix);
+            i2.push(l2, t3);
+          }
+          if (l2 === e2.textNodeName) void 0 === r2 ? r2 = a2[l2] : r2 += "" + a2[l2];
+          else {
+            if (void 0 === l2) continue;
+            if (a2[l2]) {
+              let t3 = Zt(a2[l2], e2, i2, n2);
+              const r3 = ee(t3, e2);
+              if (0 === Object.keys(t3).length && e2.alwaysCreateTextNode && (t3[e2.textNodeName] = ""), a2[":@"] ? te(t3, a2[":@"], n2, e2) : 1 !== Object.keys(t3).length || void 0 === t3[e2.textNodeName] || e2.alwaysCreateTextNode ? 0 === Object.keys(t3).length && (e2.alwaysCreateTextNode ? t3[e2.textNodeName] = "" : t3 = "") : t3 = t3[e2.textNodeName], void 0 !== a2[Ht] && "object" == typeof t3 && null !== t3 && (t3[Ht] = a2[Ht]), void 0 !== s2[l2] && Object.prototype.hasOwnProperty.call(s2, l2)) Array.isArray(s2[l2]) || (s2[l2] = [s2[l2]]), s2[l2].push(t3);
+              else {
+                const i3 = e2.jPath ? n2.toString() : n2;
+                e2.isArray(l2, i3, r3) ? s2[l2] = [t3] : s2[l2] = t3;
+              }
+              void 0 !== l2 && l2 !== e2.textNodeName && i2.pop();
+            }
+          }
+        }
+        return "string" == typeof r2 ? r2.length > 0 && (s2[e2.textNodeName] = r2) : void 0 !== r2 && (s2[e2.textNodeName] = r2), s2;
+      }
+      function Kt(t2) {
+        const e2 = Object.keys(t2);
+        for (let t3 = 0; t3 < e2.length; t3++) {
+          const i2 = e2[t3];
+          if (":@" !== i2) return i2;
+        }
+      }
+      function te(t2, e2, i2, n2) {
+        if (e2) {
+          const r2 = Object.keys(e2), s2 = r2.length;
+          for (let o2 = 0; o2 < s2; o2++) {
+            const s3 = r2[o2], a2 = s3.startsWith(n2.attributeNamePrefix) ? s3.substring(n2.attributeNamePrefix.length) : s3, l2 = n2.jPath ? i2.toString() + "." + a2 : i2;
+            n2.isArray(s3, l2, true, true) ? t2[s3] = [e2[s3]] : t2[s3] = e2[s3];
+          }
+        }
+      }
+      function ee(t2, e2) {
+        const { textNodeName: i2 } = e2, n2 = Object.keys(t2).length;
+        return 0 === n2 || !(1 !== n2 || !t2[i2] && "boolean" != typeof t2[i2] && 0 !== t2[i2]);
+      }
+      class ie {
+        constructor(t2) {
+          this.externalEntities = {}, this.options = T(t2);
+        }
+        parse(t2, e2) {
+          if ("string" != typeof t2 && t2.toString) t2 = t2.toString();
+          else if ("string" != typeof t2) throw new Error("XML data is accepted in String or Bytes[] form.");
+          if (e2) {
+            true === e2 && (e2 = {});
+            const i3 = l(t2, e2);
+            if (true !== i3) throw Error(`${i3.err.msg}:${i3.err.line}:${i3.err.col}`);
+          }
+          const i2 = new It(this.options, this.externalEntities), n2 = i2.parseXml(t2);
+          return this.options.preserveOrder || void 0 === n2 ? n2 : Jt(n2, this.options, i2.matcher, i2.readonlyMatcher);
+        }
+        addEntity(t2, e2) {
+          if (-1 !== e2.indexOf("&")) throw new Error("Entity value can't have '&'");
+          if (-1 !== t2.indexOf("&") || -1 !== t2.indexOf(";")) throw new Error("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
+          if ("&" === e2) throw new Error("An entity with value '&' is not permitted");
+          this.externalEntities[t2] = e2;
+        }
+        static getMetaDataSymbol() {
+          return C.getMetaDataSymbol();
+        }
+      }
+      function ne(t2) {
+        return String(t2).replace(/--/g, "- -").replace(/--/g, "- -").replace(/-$/, "- ");
+      }
+      function re(t2) {
+        return String(t2).replace(/\]\]>/g, "]]]]><![CDATA[>");
+      }
+      function se(t2) {
+        return String(t2).replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+      }
+      const oe = ":A-Za-z_\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u0486\u0488-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD", ae = ":A-Za-z_\xC0-\u02FF\u0370-\u037D\u037F-\u0486\u0488-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}", le = ae + "\\-\\.\\d\xB7\u0300-\u036F\u0487\u203F-\u2040", pe = (t2, e2, i2 = "") => {
+        const n2 = `[${t2.replace(":", "")}][${e2.replace(":", "")}]*`;
+        return { name: new RegExp(`^[${t2}][${e2}]*$`, i2), ncName: new RegExp(`^${n2}$`, i2), qName: new RegExp(`^${n2}(?::${n2})?$`, i2), nmToken: new RegExp(`^[${e2}]+$`, i2), nmTokens: new RegExp(`^[${e2}]+(?:\\s+[${e2}]+)*$`, i2) };
+      }, ce = pe(oe, oe + "\\-\\.\\d\xB7\u0300-\u036F\u203F-\u2040"), he = pe(ae, le, "u"), de = (t2, { xmlVersion: e2 = "1.0" } = {}) => (/* @__PURE__ */ ((t3 = "1.0") => "1.1" === t3 ? he : ce)(e2)).qName.test(t2);
+      function ue(t2, e2, i2, n2, r2) {
+        return i2.sanitizeName ? de(t2, { xmlVersion: r2 }) ? t2 : i2.sanitizeName(t2, { isAttribute: e2, matcher: n2.readOnly() }) : t2;
+      }
+      function fe(t2, e2) {
+        let i2 = "";
+        e2.format && (i2 = "\n");
+        const n2 = [];
+        if (e2.stopNodes && Array.isArray(e2.stopNodes)) for (let t3 = 0; t3 < e2.stopNodes.length; t3++) {
+          const i3 = e2.stopNodes[t3];
+          "string" == typeof i3 ? n2.push(new nt(i3)) : i3 instanceof nt && n2.push(i3);
+        }
+        const r2 = (function(t3, e3) {
+          if (!Array.isArray(t3) || 0 === t3.length) return "1.0";
+          const i3 = t3[0];
+          if ("?xml" === ye(i3)) {
+            const t4 = i3[":@"];
+            if (t4) {
+              const i4 = e3.attributeNamePrefix + "version";
+              if (t4[i4]) return t4[i4];
+            }
+          }
+          return "1.0";
+        })(t2, e2);
+        return ge(t2, e2, i2, new it(), n2, r2);
+      }
+      function ge(t2, e2, i2, n2, r2, s2) {
+        let o2 = "", a2 = false;
+        if (e2.maxNestedTags && n2.getDepth() > e2.maxNestedTags) throw new Error("Maximum nested tags exceeded");
+        if (!Array.isArray(t2)) {
+          if (null != t2) {
+            let i3 = t2.toString();
+            return i3 = we(i3, e2), i3;
+          }
+          return "";
+        }
+        for (let l2 = 0; l2 < t2.length; l2++) {
+          const p2 = t2[l2], c2 = ye(p2);
+          if (void 0 === c2) continue;
+          const h2 = c2 === e2.textNodeName || c2 === e2.cdataPropName || c2 === e2.commentPropName || "?" === c2[0] ? c2 : ue(c2, false, e2, n2, s2), d2 = me(p2[":@"], e2);
+          n2.push(h2, d2);
+          const u2 = Ee(n2, r2);
+          if (h2 === e2.textNodeName) {
+            let t3 = p2[c2];
+            u2 || (t3 = e2.tagValueProcessor(h2, t3), t3 = we(t3, e2)), a2 && (o2 += i2), o2 += t3, a2 = false, n2.pop();
+            continue;
+          }
+          if (h2 === e2.cdataPropName) {
+            a2 && (o2 += i2), o2 += `<![CDATA[${re(p2[c2][0][e2.textNodeName])}]]>`, a2 = false, n2.pop();
+            continue;
+          }
+          if (h2 === e2.commentPropName) {
+            o2 += i2 + `<!--${ne(p2[c2][0][e2.textNodeName])}-->`, a2 = true, n2.pop();
+            continue;
+          }
+          if ("?" === h2[0]) {
+            o2 += ("?xml" === h2 ? "" : i2) + `<${h2}${Ne(p2[":@"], e2, u2, n2, s2)}?>`, a2 = true, n2.pop();
+            continue;
+          }
+          let f2 = i2;
+          "" !== f2 && (f2 += e2.indentBy);
+          const g2 = i2 + `<${h2}${Ne(p2[":@"], e2, u2, n2, s2)}`;
+          let m2;
+          m2 = u2 ? xe(p2[c2], e2) : ge(p2[c2], e2, f2, n2, r2, s2), -1 !== e2.unpairedTags.indexOf(h2) ? e2.suppressUnpairedNode ? o2 += g2 + ">" : o2 += g2 + "/>" : m2 && 0 !== m2.length || !e2.suppressEmptyNode ? m2 && m2.endsWith(">") ? o2 += g2 + `>${m2}${i2}</${h2}>` : (o2 += g2 + ">", m2 && "" !== i2 && (m2.includes("/>") || m2.includes("</")) ? o2 += i2 + e2.indentBy + m2 + i2 : o2 += m2, o2 += `</${h2}>`) : o2 += g2 + "/>", a2 = true, n2.pop();
+        }
+        return o2;
+      }
+      function me(t2, e2) {
+        if (!t2 || e2.ignoreAttributes) return null;
+        const i2 = {};
+        let n2 = false;
+        for (let r2 in t2) Object.prototype.hasOwnProperty.call(t2, r2) && (i2[r2.startsWith(e2.attributeNamePrefix) ? r2.substr(e2.attributeNamePrefix.length) : r2] = se(t2[r2]), n2 = true);
+        return n2 ? i2 : null;
+      }
+      function xe(t2, e2) {
+        if (!Array.isArray(t2)) return null != t2 ? t2.toString() : "";
+        let i2 = "";
+        for (let n2 = 0; n2 < t2.length; n2++) {
+          const r2 = t2[n2], s2 = ye(r2);
+          if (s2 === e2.textNodeName) i2 += r2[s2];
+          else if (s2 === e2.cdataPropName) i2 += r2[s2][0][e2.textNodeName];
+          else if (s2 === e2.commentPropName) i2 += r2[s2][0][e2.textNodeName];
+          else {
+            if (s2 && "?" === s2[0]) continue;
+            if (s2) {
+              const t3 = be(r2[":@"], e2), n3 = xe(r2[s2], e2);
+              n3 && 0 !== n3.length ? i2 += `<${s2}${t3}>${n3}</${s2}>` : i2 += `<${s2}${t3}/>`;
+            }
+          }
+        }
+        return i2;
+      }
+      function be(t2, e2) {
+        let i2 = "";
+        if (t2 && !e2.ignoreAttributes) for (let n2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, n2)) continue;
+          let r2 = t2[n2];
+          true === r2 && e2.suppressBooleanAttributes ? i2 += ` ${n2.substr(e2.attributeNamePrefix.length)}` : i2 += ` ${n2.substr(e2.attributeNamePrefix.length)}="${se(r2)}"`;
+        }
+        return i2;
+      }
+      function ye(t2) {
+        const e2 = Object.keys(t2);
+        for (let i2 = 0; i2 < e2.length; i2++) {
+          const n2 = e2[i2];
+          if (Object.prototype.hasOwnProperty.call(t2, n2) && ":@" !== n2) return n2;
+        }
+      }
+      function Ne(t2, e2, i2, n2, r2) {
+        let s2 = "";
+        if (t2 && !e2.ignoreAttributes) for (let o2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, o2)) continue;
+          const a2 = o2.substr(e2.attributeNamePrefix.length), l2 = i2 ? a2 : ue(a2, true, e2, n2, r2);
+          let p2;
+          i2 ? p2 = t2[o2] : (p2 = e2.attributeValueProcessor(o2, t2[o2]), p2 = we(p2, e2)), true === p2 && e2.suppressBooleanAttributes ? s2 += ` ${l2}` : s2 += ` ${l2}="${se(p2)}"`;
+        }
+        return s2;
+      }
+      function Ee(t2, e2) {
+        if (!e2 || 0 === e2.length) return false;
+        for (let i2 = 0; i2 < e2.length; i2++) if (t2.matches(e2[i2])) return true;
+        return false;
+      }
+      function we(t2, e2) {
+        if (t2 && t2.length > 0 && e2.processEntities) for (let i2 = 0; i2 < e2.entities.length; i2++) {
+          const n2 = e2.entities[i2];
+          t2 = t2.replace(n2.regex, n2.val);
+        }
+        return t2;
+      }
+      const ve = { attributeNamePrefix: "@_", attributesGroupName: false, textNodeName: "#text", ignoreAttributes: true, cdataPropName: false, format: false, indentBy: "  ", suppressEmptyNode: false, suppressUnpairedNode: true, suppressBooleanAttributes: true, tagValueProcessor: function(t2, e2) {
+        return e2;
+      }, attributeValueProcessor: function(t2, e2) {
+        return e2;
+      }, preserveOrder: false, commentPropName: false, unpairedTags: [], entities: [{ regex: new RegExp("&", "g"), val: "&amp;" }, { regex: new RegExp(">", "g"), val: "&gt;" }, { regex: new RegExp("<", "g"), val: "&lt;" }, { regex: new RegExp("'", "g"), val: "&apos;" }, { regex: new RegExp('"', "g"), val: "&quot;" }], processEntities: true, stopNodes: [], oneListGroup: false, maxNestedTags: 100, jPath: true, sanitizeName: false };
+      function Se(t2) {
+        if (this.options = Object.assign({}, ve, t2), this.options.stopNodes && Array.isArray(this.options.stopNodes) && (this.options.stopNodes = this.options.stopNodes.map((t3) => "string" == typeof t3 && t3.startsWith("*.") ? ".." + t3.substring(2) : t3)), this.stopNodeExpressions = [], this.options.stopNodes && Array.isArray(this.options.stopNodes)) for (let t3 = 0; t3 < this.options.stopNodes.length; t3++) {
+          const e3 = this.options.stopNodes[t3];
+          "string" == typeof e3 ? this.stopNodeExpressions.push(new nt(e3)) : e3 instanceof nt && this.stopNodeExpressions.push(e3);
+        }
+        var e2;
+        true === this.options.ignoreAttributes || this.options.attributesGroupName ? this.isAttribute = function() {
+          return false;
+        } : (this.ignoreAttributesFn = "function" == typeof (e2 = this.options.ignoreAttributes) ? e2 : Array.isArray(e2) ? (t3) => {
+          for (const i2 of e2) {
+            if ("string" == typeof i2 && t3 === i2) return true;
+            if (i2 instanceof RegExp && i2.test(t3)) return true;
+          }
+        } : () => false, this.attrPrefixLen = this.options.attributeNamePrefix.length, this.isAttribute = Ce), this.processTextOrObjNode = Te, this.options.format ? (this.indentate = _e, this.tagEndChar = ">\n", this.newLine = "\n") : (this.indentate = function() {
+          return "";
+        }, this.tagEndChar = ">", this.newLine = "");
+      }
+      function Ae(t2, e2, i2, n2, r2) {
+        return i2.sanitizeName ? de(t2, { xmlVersion: r2 }) ? t2 : i2.sanitizeName(t2, { isAttribute: e2, matcher: n2.readOnly() }) : t2;
+      }
+      function Te(t2, e2, i2, n2, r2) {
+        const s2 = this.extractAttributes(t2);
+        if (n2.push(e2, s2), this.checkStopNode(n2)) {
+          const r3 = this.buildRawContent(t2), s3 = this.buildAttributesForStopNode(t2);
+          return n2.pop(), this.buildObjectNode(r3, e2, s3, i2);
+        }
+        const o2 = this.j2x(t2, i2 + 1, n2, r2);
+        return n2.pop(), "?" === e2[0] ? this.buildTextValNode("", e2, o2.attrStr, i2, n2) : void 0 !== t2[this.options.textNodeName] && 1 === Object.keys(t2).length ? this.buildTextValNode(t2[this.options.textNodeName], e2, o2.attrStr, i2, n2) : this.buildObjectNode(o2.val, e2, o2.attrStr, i2);
+      }
+      function _e(t2) {
+        return this.options.indentBy.repeat(t2);
+      }
+      function Ce(t2) {
+        return !(!t2.startsWith(this.options.attributeNamePrefix) || t2 === this.options.textNodeName) && t2.substr(this.attrPrefixLen);
+      }
+      Se.prototype.build = function(t2) {
+        if (this.options.preserveOrder) return fe(t2, this.options);
+        {
+          Array.isArray(t2) && this.options.arrayNodeName && this.options.arrayNodeName.length > 1 && (t2 = { [this.options.arrayNodeName]: t2 });
+          const e2 = new it(), i2 = (function(t3, e3) {
+            const i3 = t3["?xml"];
+            if (i3 && "object" == typeof i3) {
+              if (e3.attributesGroupName && i3[e3.attributesGroupName]) {
+                const t5 = i3[e3.attributesGroupName][e3.attributeNamePrefix + "version"];
+                if (t5) return t5;
+              }
+              const t4 = i3[e3.attributeNamePrefix + "version"];
+              if (t4) return t4;
+            }
+            return "1.0";
+          })(t2, this.options);
+          return this.j2x(t2, 0, e2, i2).val;
+        }
+      }, Se.prototype.j2x = function(t2, e2, i2, n2) {
+        let r2 = "", s2 = "";
+        if (this.options.maxNestedTags && i2.getDepth() >= this.options.maxNestedTags) throw new Error("Maximum nested tags exceeded");
+        const o2 = this.options.jPath ? i2.toString() : i2, a2 = this.checkStopNode(i2);
+        for (let l2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, l2)) continue;
+          const p2 = l2 === this.options.textNodeName || l2 === this.options.cdataPropName || l2 === this.options.commentPropName || this.options.attributesGroupName && l2 === this.options.attributesGroupName || this.isAttribute(l2) || "?" === l2[0] ? l2 : Ae(l2, false, this.options, i2, n2);
+          if (void 0 === t2[l2]) this.isAttribute(l2) && (s2 += "");
+          else if (null === t2[l2]) this.isAttribute(l2) || p2 === this.options.cdataPropName || p2 === this.options.commentPropName ? s2 += "" : "?" === p2[0] ? s2 += this.indentate(e2) + "<" + p2 + "?" + this.tagEndChar : s2 += this.indentate(e2) + "<" + p2 + "/" + this.tagEndChar;
+          else if (t2[l2] instanceof Date) s2 += this.buildTextValNode(t2[l2], p2, "", e2, i2);
+          else if ("object" != typeof t2[l2]) {
+            const c2 = this.isAttribute(l2);
+            if (c2 && !this.ignoreAttributesFn(c2, o2)) {
+              const e3 = Ae(c2, true, this.options, i2, n2);
+              r2 += this.buildAttrPairStr(e3, "" + t2[l2], a2);
+            } else if (!c2) if (l2 === this.options.textNodeName) {
+              let e3 = this.options.tagValueProcessor(l2, "" + t2[l2]);
+              s2 += this.replaceEntitiesValue(e3);
+            } else {
+              i2.push(p2);
+              const n3 = this.checkStopNode(i2);
+              if (i2.pop(), n3) {
+                const i3 = "" + t2[l2];
+                s2 += "" === i3 ? this.indentate(e2) + "<" + p2 + this.closeTag(p2) + this.tagEndChar : this.indentate(e2) + "<" + p2 + ">" + i3 + "</" + p2 + this.tagEndChar;
+              } else s2 += this.buildTextValNode(t2[l2], p2, "", e2, i2);
+            }
+          } else if (Array.isArray(t2[l2])) {
+            const r3 = t2[l2].length;
+            let o3 = "", a3 = "";
+            for (let c2 = 0; c2 < r3; c2++) {
+              const r4 = t2[l2][c2];
+              if (void 0 === r4) ;
+              else if (null === r4) "?" === p2[0] ? s2 += this.indentate(e2) + "<" + p2 + "?" + this.tagEndChar : s2 += this.indentate(e2) + "<" + p2 + "/" + this.tagEndChar;
+              else if ("object" == typeof r4) if (this.options.oneListGroup) {
+                i2.push(p2);
+                const t3 = this.j2x(r4, e2 + 1, i2, n2);
+                i2.pop(), o3 += t3.val, this.options.attributesGroupName && r4.hasOwnProperty(this.options.attributesGroupName) && (a3 += t3.attrStr);
+              } else o3 += this.processTextOrObjNode(r4, p2, e2, i2, n2);
+              else if (this.options.oneListGroup) {
+                let t3 = this.options.tagValueProcessor(p2, r4);
+                t3 = this.replaceEntitiesValue(t3), o3 += t3;
+              } else {
+                i2.push(p2);
+                const t3 = this.checkStopNode(i2);
+                if (i2.pop(), t3) {
+                  const t4 = "" + r4;
+                  o3 += "" === t4 ? this.indentate(e2) + "<" + p2 + this.closeTag(p2) + this.tagEndChar : this.indentate(e2) + "<" + p2 + ">" + t4 + "</" + p2 + this.tagEndChar;
+                } else o3 += this.buildTextValNode(r4, p2, "", e2, i2);
+              }
+            }
+            this.options.oneListGroup && (o3 = this.buildObjectNode(o3, p2, a3, e2)), s2 += o3;
+          } else if (this.options.attributesGroupName && l2 === this.options.attributesGroupName) {
+            const e3 = Object.keys(t2[l2]), s3 = e3.length;
+            for (let o3 = 0; o3 < s3; o3++) {
+              const s4 = Ae(e3[o3], true, this.options, i2, n2);
+              r2 += this.buildAttrPairStr(s4, "" + t2[l2][e3[o3]], a2);
+            }
+          } else s2 += this.processTextOrObjNode(t2[l2], p2, e2, i2, n2);
+        }
+        return { attrStr: r2, val: s2 };
+      }, Se.prototype.buildAttrPairStr = function(t2, e2, i2) {
+        return i2 || (e2 = this.options.attributeValueProcessor(t2, "" + e2), e2 = this.replaceEntitiesValue(e2)), this.options.suppressBooleanAttributes && "true" === e2 ? " " + t2 : " " + t2 + '="' + se(e2) + '"';
+      }, Se.prototype.extractAttributes = function(t2) {
+        if (!t2 || "object" != typeof t2) return null;
+        const e2 = {};
+        let i2 = false;
+        if (this.options.attributesGroupName && t2[this.options.attributesGroupName]) {
+          const n2 = t2[this.options.attributesGroupName];
+          for (let t3 in n2) Object.prototype.hasOwnProperty.call(n2, t3) && (e2[t3.startsWith(this.options.attributeNamePrefix) ? t3.substring(this.options.attributeNamePrefix.length) : t3] = se(n2[t3]), i2 = true);
+        } else for (let n2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, n2)) continue;
+          const r2 = this.isAttribute(n2);
+          r2 && (e2[r2] = se(t2[n2]), i2 = true);
+        }
+        return i2 ? e2 : null;
+      }, Se.prototype.buildRawContent = function(t2) {
+        if ("string" == typeof t2) return t2;
+        if ("object" != typeof t2 || null === t2) return String(t2);
+        if (void 0 !== t2[this.options.textNodeName]) return t2[this.options.textNodeName];
+        let e2 = "";
+        for (let i2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, i2)) continue;
+          if (this.isAttribute(i2)) continue;
+          if (this.options.attributesGroupName && i2 === this.options.attributesGroupName) continue;
+          const n2 = t2[i2];
+          if (i2 === this.options.textNodeName) e2 += n2;
+          else if (Array.isArray(n2)) {
+            for (let t3 of n2) if ("string" == typeof t3 || "number" == typeof t3) e2 += `<${i2}>${t3}</${i2}>`;
+            else if ("object" == typeof t3 && null !== t3) {
+              const n3 = this.buildRawContent(t3), r2 = this.buildAttributesForStopNode(t3);
+              e2 += "" === n3 ? `<${i2}${r2}/>` : `<${i2}${r2}>${n3}</${i2}>`;
+            }
+          } else if ("object" == typeof n2 && null !== n2) {
+            const t3 = this.buildRawContent(n2), r2 = this.buildAttributesForStopNode(n2);
+            e2 += "" === t3 ? `<${i2}${r2}/>` : `<${i2}${r2}>${t3}</${i2}>`;
+          } else e2 += `<${i2}>${n2}</${i2}>`;
+        }
+        return e2;
+      }, Se.prototype.buildAttributesForStopNode = function(t2) {
+        if (!t2 || "object" != typeof t2) return "";
+        let e2 = "";
+        if (this.options.attributesGroupName && t2[this.options.attributesGroupName]) {
+          const i2 = t2[this.options.attributesGroupName];
+          for (let t3 in i2) {
+            if (!Object.prototype.hasOwnProperty.call(i2, t3)) continue;
+            const n2 = t3.startsWith(this.options.attributeNamePrefix) ? t3.substring(this.options.attributeNamePrefix.length) : t3, r2 = i2[t3];
+            true === r2 && this.options.suppressBooleanAttributes ? e2 += " " + n2 : e2 += " " + n2 + '="' + r2 + '"';
+          }
+        } else for (let i2 in t2) {
+          if (!Object.prototype.hasOwnProperty.call(t2, i2)) continue;
+          const n2 = this.isAttribute(i2);
+          if (n2) {
+            const r2 = t2[i2];
+            true === r2 && this.options.suppressBooleanAttributes ? e2 += " " + n2 : e2 += " " + n2 + '="' + r2 + '"';
+          }
+        }
+        return e2;
+      }, Se.prototype.buildObjectNode = function(t2, e2, i2, n2) {
+        if ("" === t2) return "?" === e2[0] ? this.indentate(n2) + "<" + e2 + i2 + "?" + this.tagEndChar : this.indentate(n2) + "<" + e2 + i2 + this.closeTag(e2) + this.tagEndChar;
+        if ("?" === e2[0]) return this.indentate(n2) + "<" + e2 + i2 + "?" + this.tagEndChar;
+        {
+          let r2 = "</" + e2 + this.tagEndChar, s2 = "";
+          return "?" === e2[0] && (s2 = "?", r2 = ""), !i2 && "" !== i2 || -1 !== t2.indexOf("<") ? false !== this.options.commentPropName && e2 === this.options.commentPropName && 0 === s2.length ? this.indentate(n2) + `<!--${t2}-->` + this.newLine : this.indentate(n2) + "<" + e2 + i2 + s2 + this.tagEndChar + t2 + this.indentate(n2) + r2 : this.indentate(n2) + "<" + e2 + i2 + s2 + ">" + t2 + r2;
+        }
+      }, Se.prototype.closeTag = function(t2) {
+        let e2 = "";
+        return -1 !== this.options.unpairedTags.indexOf(t2) ? this.options.suppressUnpairedNode || (e2 = "/") : e2 = this.options.suppressEmptyNode ? "/" : `></${t2}`, e2;
+      }, Se.prototype.checkStopNode = function(t2) {
+        if (!this.stopNodeExpressions || 0 === this.stopNodeExpressions.length) return false;
+        for (let e2 = 0; e2 < this.stopNodeExpressions.length; e2++) if (t2.matches(this.stopNodeExpressions[e2])) return true;
+        return false;
+      }, Se.prototype.buildTextValNode = function(t2, e2, i2, n2, r2) {
+        if (false !== this.options.cdataPropName && e2 === this.options.cdataPropName) {
+          const e3 = re(t2);
+          return this.indentate(n2) + `<![CDATA[${e3}]]>` + this.newLine;
+        }
+        if (false !== this.options.commentPropName && e2 === this.options.commentPropName) {
+          const e3 = ne(t2);
+          return this.indentate(n2) + `<!--${e3}-->` + this.newLine;
+        }
+        if ("?" === e2[0]) return this.indentate(n2) + "<" + e2 + i2 + "?" + this.tagEndChar;
+        {
+          let r3 = this.options.tagValueProcessor(e2, t2);
+          return r3 = this.replaceEntitiesValue(r3), "" === r3 ? this.indentate(n2) + "<" + e2 + i2 + this.closeTag(e2) + this.tagEndChar : this.indentate(n2) + "<" + e2 + i2 + ">" + r3 + "</" + e2 + this.tagEndChar;
+        }
+      }, Se.prototype.replaceEntitiesValue = function(t2) {
+        if (t2 && t2.length > 0 && this.options.processEntities) for (let e2 = 0; e2 < this.options.entities.length; e2++) {
+          const i2 = this.options.entities[e2];
+          t2 = t2.replace(i2.regex, i2.val);
+        }
+        return t2;
+      };
+      const $e = Se, Pe = { validate: l };
+      module2.exports = e;
+    })();
   }
 });
 
@@ -156,11 +1937,11 @@ var import_express26 = __toESM(require("express"), 1);
 
 // scripts/maintenance-core.mjs
 var import_promises = __toESM(require("node:fs/promises"), 1);
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var import_node_path3 = __toESM(require("node:path"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_crypto = __toESM(require("node:crypto"), 1);
-var import_better_sqlite32 = __toESM(require("better-sqlite3"), 1);
+var import_better_sqlite33 = __toESM(require("better-sqlite3"), 1);
 var import_node_child_process = require("node:child_process");
 var import_node_util = require("node:util");
 
@@ -551,7 +2332,7 @@ function createMaintenance(config) {
     if (!config.nativeSqlite) return { status: "unknown", error: "Ki\u1EC3m tra tham chi\u1EBFu c\u1EA7n SQLite native.", speaking: /* @__PURE__ */ new Map(), assets };
     try {
       const file = await safeFile(import_node_path3.default.dirname(config.dbPath), import_node_path3.default.basename(config.dbPath));
-      const db = new import_better_sqlite32.default(file.target, { readonly: true, fileMustExist: true, timeout: 3e3 });
+      const db = new import_better_sqlite33.default(file.target, { readonly: true, fileMustExist: true, timeout: 3e3 });
       try {
         const { loadMediaReferences: loadMediaReferences2 } = await Promise.resolve().then(() => (init_media_reference_index(), media_reference_index_exports));
         const media = loadMediaReferences2(db);
@@ -755,7 +2536,7 @@ function createMaintenance(config) {
       if (!format) fail(415, "Ch\u1EC9 xem tr\u01B0\u1EDBc \u1EA3nh PNG/JPEG/WebP/GIF v\xE0 audio WAV/MP3/OGG/M4A trong ph\u1EA1m vi media cho ph\xE9p.");
       const file = await safeFile(root.root, entry.relative, entry.fingerprint);
       if (file.stat.size <= 0 || file.stat.size > format.maxBytes) fail(413, "Gi\u1EDBi h\u1EA1n xem tr\u01B0\u1EDBc: \u1EA3nh 16 MiB, audio 32 MiB.");
-      const handle = await import_promises.default.open(file.target, import_node_fs2.constants.O_RDONLY | (import_node_fs2.constants.O_NOFOLLOW || 0));
+      const handle = await import_promises.default.open(file.target, import_node_fs3.constants.O_RDONLY | (import_node_fs3.constants.O_NOFOLLOW || 0));
       try {
         if (!same(fingerprint(await handle.stat()), entry.fingerprint)) fail(409, "File \u0111\xE3 thay \u0111\u1ED5i tr\u01B0\u1EDBc khi xem. H\xE3y qu\xE9t l\u1EA1i.");
         const header2 = Buffer.alloc(32), result = await handle.read(header2, 0, 32, 0);
@@ -776,7 +2557,7 @@ function createMaintenance(config) {
     return { entry, root, ...file };
   }
   async function checksum(target, expected) {
-    const handle = await import_promises.default.open(target, import_node_fs2.constants.O_RDONLY | (import_node_fs2.constants.O_NOFOLLOW || 0));
+    const handle = await import_promises.default.open(target, import_node_fs3.constants.O_RDONLY | (import_node_fs3.constants.O_NOFOLLOW || 0));
     try {
       if (!same(fingerprint(await handle.stat()), expected)) fail(409, "File thay \u0111\u1ED5i tr\u01B0\u1EDBc khi \u0111\u1ECDc.");
       const digest = import_node_crypto.default.createHash("sha256");
@@ -795,7 +2576,7 @@ function createMaintenance(config) {
     });
     if (wal && wal.size > 0) fail(409, "Backup c\xF2n WAL c\xF3 d\u1EEF li\u1EC7u; kh\xF4ng th\u1EC3 x\xE1c minh ch\u1EC9 m\u1ED9t file. C\u1EA7n snapshot \u0111\u1ED9c l\u1EADp.");
     if (!config.nativeSqlite) fail(503, "Ki\u1EC3m tra backup c\u1EA7n better-sqlite3.");
-    const db = new import_better_sqlite32.default(target, { readonly: true, fileMustExist: true, timeout: 3e3 });
+    const db = new import_better_sqlite33.default(target, { readonly: true, fileMustExist: true, timeout: 3e3 });
     try {
       if (db.pragma("quick_check").some((row) => Object.values(row)[0] !== "ok")) fail(409, "Backup kh\xF4ng \u0111\u1EA1t quick_check; kh\xF4ng \u0111\u01B0\u1EE3c x\xF3a.");
       if (db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table'").get().n < 1) fail(409, "Backup kh\xF4ng c\xF3 b\u1EA3ng d\u1EEF li\u1EC7u.");
@@ -877,7 +2658,7 @@ function createMaintenance(config) {
       if (!same(file.entry.fingerprint, lease.fingerprint)) fail(409, "Backup \u0111\xE3 thay \u0111\u1ED5i.");
       delete state.downloads[key2];
       await save(state);
-      const handle = await import_promises.default.open(file.target, import_node_fs2.constants.O_RDONLY | (import_node_fs2.constants.O_NOFOLLOW || 0));
+      const handle = await import_promises.default.open(file.target, import_node_fs3.constants.O_RDONLY | (import_node_fs3.constants.O_NOFOLLOW || 0));
       try {
         if (!same(fingerprint(await handle.stat()), lease.fingerprint)) fail(409, "Backup \u0111\xE3 thay \u0111\u1ED5i tr\u01B0\u1EDBc khi t\u1EA3i.");
         await consume(handle, file.entry);
@@ -906,7 +2687,7 @@ function createMaintenance(config) {
     const quotaFree = quotaInfo.status === "available" ? Math.max(0, quotaInfo.limitBytes - quotaInfo.usedBytes) : null;
     if (process.platform !== "win32" && quotaFree === null) fail(503, "Ch\u01B0a x\xE1c minh quota t\xE0i kho\u1EA3n. Kh\xF4ng t\u1EF1 t\u1EA1o backup l\u1EDBn tr\xEAn shared hosting.");
     const free = quotaFree === null ? diskFree : Math.min(diskFree, quotaFree);
-    const db = new import_better_sqlite32.default(source.target, { readonly: true, fileMustExist: true });
+    const db = new import_better_sqlite33.default(source.target, { readonly: true, fileMustExist: true });
     let estimate;
     try {
       estimate = Math.max(source.stat.size, db.pragma("page_count", { simple: true }) * db.pragma("page_size", { simple: true }));
@@ -1035,7 +2816,14 @@ function createMaintenance(config) {
     }
     return { dryRun: false, results };
   }
-  return { summary, scan, previewMedia, verifyBackup, previewDelete, deleteBackup, downloadTicket, download, createBackup, pin, hold, policy, cleanup, quarantineAction, automate, config };
+  const withMediaRelease = (actor, action) => locked(actor, "media.r2.release", async (state) => {
+    const held = (group, name) => {
+      const id3 = hash({ audio: "tts", "listening-media": "listening", "vocab-images": "vocab" }[group] + ":" + name);
+      return state.holds[id3]?.until > Date.now() || Boolean(state.pins[id3]);
+    };
+    return action(held);
+  });
+  return { summary, scan, previewMedia, verifyBackup, previewDelete, deleteBackup, downloadTicket, download, createBackup, pin, hold, policy, cleanup, quarantineAction, automate, config, withMediaRelease };
 }
 
 // scripts/hosting-inventory-core.mjs
@@ -1044,11 +2832,11 @@ var import_node_crypto3 = __toESM(require("node:crypto"), 1);
 var import_node_child_process3 = require("node:child_process");
 
 // scripts/hosting-inventory-store.mjs
-var import_node_fs3 = __toESM(require("node:fs"), 1);
+var import_node_fs4 = __toESM(require("node:fs"), 1);
 var import_promises2 = __toESM(require("node:fs/promises"), 1);
 var import_node_path4 = __toESM(require("node:path"), 1);
 var import_node_crypto2 = __toESM(require("node:crypto"), 1);
-var import_better_sqlite33 = __toESM(require("better-sqlite3"), 1);
+var import_better_sqlite34 = __toESM(require("better-sqlite3"), 1);
 var nanosecondsToMilliseconds = (value) => Number(value / 1000000n) + Number(value % 1000000n) / 1e6;
 async function metadataStat(file) {
   const s = await import_promises2.default.lstat(file, { bigint: true });
@@ -1090,11 +2878,11 @@ function safeParents(target, create = false) {
   for (const part2 of import_node_path4.default.relative(current, absolute2).split(import_node_path4.default.sep).filter(Boolean)) {
     current = import_node_path4.default.join(current, part2);
     try {
-      const s = import_node_fs3.default.lstatSync(current);
+      const s = import_node_fs4.default.lstatSync(current);
       if (s.isSymbolicLink() || !s.isDirectory()) throw new MaintenanceError(409, "Parent ch\u1EC9 m\u1EE5c/root kh\xF4ng an to\xE0n.");
     } catch (e) {
       if (e.code !== "ENOENT" || !create) throw e;
-      import_node_fs3.default.mkdirSync(current, { mode: 448 });
+      import_node_fs4.default.mkdirSync(current, { mode: 448 });
     }
   }
 }
@@ -1110,11 +2898,11 @@ function alive(pid) {
 function budget(config, reserve = 1048576) {
   let bytes = 0;
   for (const suffix of ["", "-wal", "-shm", "-journal"]) try {
-    bytes += import_node_fs3.default.lstatSync(config.file + suffix).size;
+    bytes += import_node_fs4.default.lstatSync(config.file + suffix).size;
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }
-  const stat = import_node_fs3.default.statfsSync(config.stateRoot), free = Number(stat.bavail) * Number(stat.bsize);
+  const stat = import_node_fs4.default.statfsSync(config.stateRoot), free = Number(stat.bavail) * Number(stat.bsize);
   return {
     bytes,
     limitBytes: config.budgetBytes,
@@ -1140,7 +2928,7 @@ function openStore(config, write = false) {
   safeParents(config.stateRoot, write);
   for (const suffix of ["", "-wal", "-shm", "-journal"]) {
     try {
-      const s = import_node_fs3.default.lstatSync(config.file + suffix);
+      const s = import_node_fs4.default.lstatSync(config.file + suffix);
       if (!s.isFile() || s.isSymbolicLink() || s.nlink !== 1) throw new MaintenanceError(409, "Ch\u1EC9 m\u1EE5c inventory kh\xF4ng an to\xE0n.");
     } catch (e) {
       if (e.code !== "ENOENT") throw e;
@@ -1148,8 +2936,8 @@ function openStore(config, write = false) {
     }
   }
   if (write && !budget(config).allowed) throw new MaintenanceError(507, "Thi\u1EBFu dung l\u01B0\u1EE3ng d\u1EF1 ph\xF2ng cho ch\u1EC9 m\u1EE5c inventory.");
-  const exists = import_node_fs3.default.existsSync(config.file);
-  const db = new import_better_sqlite33.default(config.file, { readonly: !write, fileMustExist: !write, timeout: 3e3 });
+  const exists = import_node_fs4.default.existsSync(config.file);
+  const db = new import_better_sqlite34.default(config.file, { readonly: !write, fileMustExist: !write, timeout: 3e3 });
   try {
     const validate = () => {
       const meta = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").get();
@@ -1162,7 +2950,7 @@ function openStore(config, write = false) {
     };
     if (write) db.transaction(validate).immediate();
     else validate();
-    if (!exists && process.platform !== "win32") import_node_fs3.default.chmodSync(config.file, 384);
+    if (!exists && process.platform !== "win32") import_node_fs4.default.chmodSync(config.file, 384);
     if (write) {
       db.pragma("journal_mode = WAL");
       db.pragma("wal_autocheckpoint = 100");
@@ -1248,17 +3036,17 @@ function getScan(db, id3) {
 
 // scripts/hosting-inventory-sources.mjs
 var import_promises3 = __toESM(require("node:fs/promises"), 1);
-var import_node_fs4 = require("node:fs");
+var import_node_fs5 = require("node:fs");
 var import_node_path5 = __toESM(require("node:path"), 1);
 var import_node_child_process2 = require("node:child_process");
 var import_node_util2 = require("node:util");
-var import_better_sqlite34 = __toESM(require("better-sqlite3"), 1);
+var import_better_sqlite35 = __toESM(require("better-sqlite3"), 1);
 var exec = (0, import_node_util2.promisify)(import_node_child_process2.execFile);
 var cleanPath = (value) => typeof value === "string" && value.length < 4096 && !/[\x00-\x1f\x7f]/.test(value) ? value : null;
 var errorStatus = (e) => ["EACCES", "EPERM"].includes(e.code) ? "permission_denied" : e.code === "ENOENT" ? "unsupported" : "failed";
 async function readConfigFile(file, max = 131072) {
   safeParents(import_node_path5.default.dirname(file));
-  const handle = await import_promises3.default.open(file, import_node_fs4.constants.O_RDONLY | (import_node_fs4.constants.O_NOFOLLOW || 0));
+  const handle = await import_promises3.default.open(file, import_node_fs5.constants.O_RDONLY | (import_node_fs5.constants.O_NOFOLLOW || 0));
   try {
     const s = await handle.stat();
     if (!s.isFile() || s.nlink !== 1 || s.size > max) throw Object.assign(new Error("Unsafe configuration"), { code: "EACCES" });
@@ -1453,7 +3241,7 @@ async function collectSources(config, adapters = {}) {
     return { status: denied || list3.length > 500 ? "partial" : "available", reason: "Kh\xF4ng th\u1EA5y process kh\xF4ng ch\u1EE9ng minh th\u01B0 m\u1EE5c v\xF4 d\u1EE5ng.", edges: found };
   });
   await source("speaking", "Worker Speaking", async () => {
-    const db = new import_better_sqlite34.default(config.dbPath, { readonly: true, fileMustExist: true });
+    const db = new import_better_sqlite35.default(config.dbPath, { readonly: true, fileMustExist: true });
     try {
       const rows = db.prepare("SELECT status,COUNT(*) count FROM speaking_jobs GROUP BY status").all();
       return { status: "available", reason: "Ch\u1EC9 aggregate b\u1EA3ng job; kh\xF4ng g\u1ECDi provider.", edges: [], tasks: [{ id: "speaking-worker", task: "Ch\u1EA5m Speaking", source: "speaking_jobs", executor: "worker \u1EE9ng d\u1EE5ng", configuration: "observed", schedule: "Theo h\xE0ng ch\u1EDD", timezone: config.timezone, execution: "observed", at, counts: rows, reason: "Tr\u1EA1ng th\xE1i l\u01B0u trong DB; ch\u01B0a c\xF3 heartbeat c\u1EE7a worker trong inventory." }] };
@@ -1738,8 +3526,8 @@ function createHostingInventory(config, options2 = {}) {
           const current = currentMap.get(rel), old = oldMap.get(rel), entry = describe(db, latest, current || old);
           const bytes = complete && !current?.issue && (current || rows.length <= 1e3) ? current?.bytes ?? 0 : null;
           const before = baseline && !old?.issue && (old || previous.length <= 1e3) ? old?.bytes ?? 0 : null;
-          const samples = [...baseline ? [{ at: baseline.finished_at || baseline.started_at, bytes: before, complete: before !== null }] : [], { at: latest.finished_at || latest.started_at, bytes, complete: bytes !== null }];
-          return { id: entry.id, label: entry.name, path: import_node_path7.default.join(config.accountRoot, rel), purpose: entry.role === "Ch\u01B0a x\xE1c \u0111\u1ECBnh" ? entry.association.label : entry.role + " \xB7 " + entry.association.label, bytes, change: bytes !== null && before !== null ? bytes - before : null, samples, note: !compatible ? "Ph\u1EA1m vi \u0111\xE3 \u0111\u1ED5i; c\u1EA7n qu\xE9t l\u1EA1i." : !complete ? "L\u01B0\u1EE3t qu\xE9t ch\u01B0a \u0111\u1EE7; ch\u01B0a t\xEDnh t\u0103ng gi\u1EA3m." : current?.issue || old?.issue ? "C\xF3 ph\u1EA7n ch\u01B0a \u0111\u1ECDc; ch\u01B0a t\xEDnh t\u0103ng gi\u1EA3m." : !baseline ? "Ch\u01B0a c\xF3 m\u1ED1c tr\u01B0\u1EDBc c\xF9ng ph\u1EA1m vi." : void 0 };
+          const samples2 = [...baseline ? [{ at: baseline.finished_at || baseline.started_at, bytes: before, complete: before !== null }] : [], { at: latest.finished_at || latest.started_at, bytes, complete: bytes !== null }];
+          return { id: entry.id, label: entry.name, path: import_node_path7.default.join(config.accountRoot, rel), purpose: entry.role === "Ch\u01B0a x\xE1c \u0111\u1ECBnh" ? entry.association.label : entry.role + " \xB7 " + entry.association.label, bytes, change: bytes !== null && before !== null ? bytes - before : null, samples: samples2, note: !compatible ? "Ph\u1EA1m vi \u0111\xE3 \u0111\u1ED5i; c\u1EA7n qu\xE9t l\u1EA1i." : !complete ? "L\u01B0\u1EE3t qu\xE9t ch\u01B0a \u0111\u1EE7; ch\u01B0a t\xEDnh t\u0103ng gi\u1EA3m." : current?.issue || old?.issue ? "C\xF3 ph\u1EA7n ch\u01B0a \u0111\u1ECDc; ch\u01B0a t\xEDnh t\u0103ng gi\u1EA3m." : !baseline ? "Ch\u01B0a c\xF3 m\u1ED1c tr\u01B0\u1EDBc c\xF9ng ph\u1EA1m vi." : void 0 };
         }).sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0) || a.path.localeCompare(b.path));
         return { root: config.accountRoot, at: latest.finished_at || latest.started_at, complete, scopeCompatible: compatible, folders: folders.slice(0, 1e3), total: folders.length, truncated: rows.length > 1e3 || previous.length > 1e3 || folders.length > 1e3 };
       }) || empty;
@@ -1869,6 +3657,454 @@ function createHostingInventory(config, options2 = {}) {
 // src/server/maintenance/router.ts
 var import_express2 = __toESM(require("express"), 1);
 
+// node_modules/aws4fetch/dist/aws4fetch.esm.js
+var encoder = new TextEncoder();
+var HOST_SERVICES = {
+  appstream2: "appstream",
+  cloudhsmv2: "cloudhsm",
+  email: "ses",
+  marketplace: "aws-marketplace",
+  mobile: "AWSMobileHubService",
+  pinpoint: "mobiletargeting",
+  queue: "sqs",
+  "git-codecommit": "codecommit",
+  "mturk-requester-sandbox": "mturk-requester",
+  "personalize-runtime": "personalize"
+};
+var UNSIGNABLE_HEADERS = /* @__PURE__ */ new Set([
+  "authorization",
+  "content-type",
+  "content-length",
+  "user-agent",
+  "presigned-expires",
+  "expect",
+  "x-amzn-trace-id",
+  "range",
+  "connection"
+]);
+var AwsClient = class {
+  constructor({ accessKeyId, secretAccessKey, sessionToken, service, region, cache, retries, initRetryMs }) {
+    if (accessKeyId == null) throw new TypeError("accessKeyId is a required option");
+    if (secretAccessKey == null) throw new TypeError("secretAccessKey is a required option");
+    this.accessKeyId = accessKeyId;
+    this.secretAccessKey = secretAccessKey;
+    this.sessionToken = sessionToken;
+    this.service = service;
+    this.region = region;
+    this.cache = cache || /* @__PURE__ */ new Map();
+    this.retries = retries != null ? retries : 10;
+    this.initRetryMs = initRetryMs || 50;
+  }
+  async sign(input, init) {
+    if (input instanceof Request) {
+      const { method, url, headers, body } = input;
+      init = Object.assign({ method, url, headers }, init);
+      if (init.body == null && headers.has("Content-Type")) {
+        init.body = body != null && headers.has("X-Amz-Content-Sha256") ? body : await input.clone().arrayBuffer();
+      }
+      input = url;
+    }
+    const signer = new AwsV4Signer(Object.assign({ url: input.toString() }, init, this, init && init.aws));
+    const signed = Object.assign({}, init, await signer.sign());
+    delete signed.aws;
+    try {
+      return new Request(signed.url.toString(), signed);
+    } catch (e) {
+      if (e instanceof TypeError) {
+        return new Request(signed.url.toString(), Object.assign({ duplex: "half" }, signed));
+      }
+      throw e;
+    }
+  }
+  async fetch(input, init) {
+    for (let i = 0; i <= this.retries; i++) {
+      const fetched = fetch(await this.sign(input, init));
+      if (i === this.retries) {
+        return fetched;
+      }
+      const res = await fetched;
+      if (res.status < 500 && res.status !== 429) {
+        return res;
+      }
+      await new Promise((resolve) => setTimeout(resolve, Math.random() * this.initRetryMs * Math.pow(2, i)));
+    }
+    throw new Error("An unknown error occurred, ensure retries is not negative");
+  }
+};
+var AwsV4Signer = class {
+  constructor({ method, url, headers, body, accessKeyId, secretAccessKey, sessionToken, service, region, cache, datetime, signQuery, appendSessionToken, allHeaders, singleEncode }) {
+    if (url == null) throw new TypeError("url is a required option");
+    if (accessKeyId == null) throw new TypeError("accessKeyId is a required option");
+    if (secretAccessKey == null) throw new TypeError("secretAccessKey is a required option");
+    this.method = method || (body ? "POST" : "GET");
+    this.url = new URL(url);
+    this.headers = new Headers(headers || {});
+    this.body = body;
+    this.accessKeyId = accessKeyId;
+    this.secretAccessKey = secretAccessKey;
+    this.sessionToken = sessionToken;
+    let guessedService, guessedRegion;
+    if (!service || !region) {
+      [guessedService, guessedRegion] = guessServiceRegion(this.url, this.headers);
+    }
+    this.service = service || guessedService || "";
+    this.region = region || guessedRegion || "us-east-1";
+    this.cache = cache || /* @__PURE__ */ new Map();
+    this.datetime = datetime || (/* @__PURE__ */ new Date()).toISOString().replace(/[:-]|\.\d{3}/g, "");
+    this.signQuery = signQuery;
+    this.appendSessionToken = appendSessionToken || this.service === "iotdevicegateway";
+    this.headers.delete("Host");
+    if (this.service === "s3" && !this.signQuery && !this.headers.has("X-Amz-Content-Sha256")) {
+      this.headers.set("X-Amz-Content-Sha256", "UNSIGNED-PAYLOAD");
+    }
+    const params = this.signQuery ? this.url.searchParams : this.headers;
+    params.set("X-Amz-Date", this.datetime);
+    if (this.sessionToken && !this.appendSessionToken) {
+      params.set("X-Amz-Security-Token", this.sessionToken);
+    }
+    this.signableHeaders = ["host", ...this.headers.keys()].filter((header2) => allHeaders || !UNSIGNABLE_HEADERS.has(header2)).sort();
+    this.signedHeaders = this.signableHeaders.join(";");
+    this.canonicalHeaders = this.signableHeaders.map((header2) => header2 + ":" + (header2 === "host" ? this.url.host : (this.headers.get(header2) || "").replace(/\s+/g, " "))).join("\n");
+    this.credentialString = [this.datetime.slice(0, 8), this.region, this.service, "aws4_request"].join("/");
+    if (this.signQuery) {
+      if (this.service === "s3" && !params.has("X-Amz-Expires")) {
+        params.set("X-Amz-Expires", "86400");
+      }
+      params.set("X-Amz-Algorithm", "AWS4-HMAC-SHA256");
+      params.set("X-Amz-Credential", this.accessKeyId + "/" + this.credentialString);
+      params.set("X-Amz-SignedHeaders", this.signedHeaders);
+    }
+    if (this.service === "s3") {
+      try {
+        this.encodedPath = decodeURIComponent(this.url.pathname.replace(/\+/g, " "));
+      } catch (e) {
+        this.encodedPath = this.url.pathname;
+      }
+    } else {
+      this.encodedPath = this.url.pathname.replace(/\/+/g, "/");
+    }
+    if (!singleEncode) {
+      this.encodedPath = encodeURIComponent(this.encodedPath).replace(/%2F/g, "/");
+    }
+    this.encodedPath = encodeRfc3986(this.encodedPath);
+    const seenKeys = /* @__PURE__ */ new Set();
+    this.encodedSearch = [...this.url.searchParams].filter(([k]) => {
+      if (!k) return false;
+      if (this.service === "s3") {
+        if (seenKeys.has(k)) return false;
+        seenKeys.add(k);
+      }
+      return true;
+    }).map((pair) => pair.map((p) => encodeRfc3986(encodeURIComponent(p)))).sort(([k1, v1], [k2, v2]) => k1 < k2 ? -1 : k1 > k2 ? 1 : v1 < v2 ? -1 : v1 > v2 ? 1 : 0).map((pair) => pair.join("=")).join("&");
+  }
+  async sign() {
+    if (this.signQuery) {
+      this.url.searchParams.set("X-Amz-Signature", await this.signature());
+      if (this.sessionToken && this.appendSessionToken) {
+        this.url.searchParams.set("X-Amz-Security-Token", this.sessionToken);
+      }
+    } else {
+      this.headers.set("Authorization", await this.authHeader());
+    }
+    return {
+      method: this.method,
+      url: this.url,
+      headers: this.headers,
+      body: this.body
+    };
+  }
+  async authHeader() {
+    return [
+      "AWS4-HMAC-SHA256 Credential=" + this.accessKeyId + "/" + this.credentialString,
+      "SignedHeaders=" + this.signedHeaders,
+      "Signature=" + await this.signature()
+    ].join(", ");
+  }
+  async signature() {
+    const date = this.datetime.slice(0, 8);
+    const cacheKey = [this.secretAccessKey, date, this.region, this.service].join();
+    let kCredentials = this.cache.get(cacheKey);
+    if (!kCredentials) {
+      const kDate = await hmac("AWS4" + this.secretAccessKey, date);
+      const kRegion = await hmac(kDate, this.region);
+      const kService = await hmac(kRegion, this.service);
+      kCredentials = await hmac(kService, "aws4_request");
+      this.cache.set(cacheKey, kCredentials);
+    }
+    return buf2hex(await hmac(kCredentials, await this.stringToSign()));
+  }
+  async stringToSign() {
+    return [
+      "AWS4-HMAC-SHA256",
+      this.datetime,
+      this.credentialString,
+      buf2hex(await hash3(await this.canonicalString()))
+    ].join("\n");
+  }
+  async canonicalString() {
+    return [
+      this.method.toUpperCase(),
+      this.encodedPath,
+      this.encodedSearch,
+      this.canonicalHeaders + "\n",
+      this.signedHeaders,
+      await this.hexBodyHash()
+    ].join("\n");
+  }
+  async hexBodyHash() {
+    let hashHeader = this.headers.get("X-Amz-Content-Sha256") || (this.service === "s3" && this.signQuery ? "UNSIGNED-PAYLOAD" : null);
+    if (hashHeader == null) {
+      if (this.body && typeof this.body !== "string" && !("byteLength" in this.body)) {
+        throw new Error("body must be a string, ArrayBuffer or ArrayBufferView, unless you include the X-Amz-Content-Sha256 header");
+      }
+      hashHeader = buf2hex(await hash3(this.body || ""));
+    }
+    return hashHeader;
+  }
+};
+async function hmac(key2, string) {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    typeof key2 === "string" ? encoder.encode(key2) : key2,
+    { name: "HMAC", hash: { name: "SHA-256" } },
+    false,
+    ["sign"]
+  );
+  return crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(string));
+}
+async function hash3(content) {
+  return crypto.subtle.digest("SHA-256", typeof content === "string" ? encoder.encode(content) : content);
+}
+var HEX_CHARS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+function buf2hex(arrayBuffer) {
+  const buffer = new Uint8Array(arrayBuffer);
+  let out = "";
+  for (let idx = 0; idx < buffer.length; idx++) {
+    const n = buffer[idx];
+    out += HEX_CHARS[n >>> 4 & 15];
+    out += HEX_CHARS[n & 15];
+  }
+  return out;
+}
+function encodeRfc3986(urlEncodedStr) {
+  return urlEncodedStr.replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+function guessServiceRegion(url, headers) {
+  const { hostname, pathname } = url;
+  if (hostname.endsWith(".on.aws")) {
+    const match2 = hostname.match(/^[^.]{1,63}\.lambda-url\.([^.]{1,63})\.on\.aws$/);
+    return match2 != null ? ["lambda", match2[1] || ""] : ["", ""];
+  }
+  if (hostname.endsWith(".r2.cloudflarestorage.com")) {
+    return ["s3", "auto"];
+  }
+  if (hostname.endsWith(".backblazeb2.com")) {
+    const match2 = hostname.match(/^(?:[^.]{1,63}\.)?s3\.([^.]{1,63})\.backblazeb2\.com$/);
+    return match2 != null ? ["s3", match2[1] || ""] : ["", ""];
+  }
+  const match = hostname.replace("dualstack.", "").match(/([^.]{1,63})\.(?:([^.]{0,63})\.)?amazonaws\.com(?:\.cn)?$/);
+  let service = match && match[1] || "";
+  let region = match && match[2];
+  if (region === "us-gov") {
+    region = "us-gov-west-1";
+  } else if (region === "s3" || region === "s3-accelerate") {
+    region = "us-east-1";
+    service = "s3";
+  } else if (service === "iot") {
+    if (hostname.startsWith("iot.")) {
+      service = "execute-api";
+    } else if (hostname.startsWith("data.jobs.iot.")) {
+      service = "iot-jobs-data";
+    } else {
+      service = pathname === "/mqtt" ? "iotdevicegateway" : "iotdata";
+    }
+  } else if (service === "autoscaling") {
+    const targetPrefix = (headers.get("X-Amz-Target") || "").split(".")[0];
+    if (targetPrefix === "AnyScaleFrontendService") {
+      service = "application-autoscaling";
+    } else if (targetPrefix === "AnyScaleScalingPlannerFrontendService") {
+      service = "autoscaling-plans";
+    }
+  } else if (region == null && service.startsWith("s3-")) {
+    region = service.slice(3).replace(/^fips-|^external-1/, "");
+    service = "s3";
+  } else if (service.endsWith("-fips")) {
+    service = service.slice(0, -5);
+  } else if (region && /-\d$/.test(service) && !/-\d$/.test(region)) {
+    [service, region] = [region, service];
+  }
+  return [HOST_SERVICES[service] || service, region || ""];
+}
+
+// src/server/maintenance/r2Probe.ts
+var samples = ["test/test.jpg", "test/test.mp3"];
+function r2Config(env) {
+  const missing = ["R2_ENDPOINT", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"].filter((name) => !env[name]?.trim());
+  if (missing.length) return { error: "Thi\u1EBFu bi\u1EBFn tr\xEAn m\xE1y ch\u1EE7: " + missing.join(", ") };
+  const endpoint = env.R2_ENDPOINT.trim().replace(/\/$/, "");
+  const bucket = env.R2_BUCKET_NAME.trim();
+  if (!/^https:\/\/[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(endpoint)) {
+    return { error: "Ki\u1EC3m tra R2_ENDPOINT. D\xF9ng \u0111\u1ECBa ch\u1EC9 S3 API c\u1EE7a t\xE0i kho\u1EA3n, kh\xF4ng k\xE8m t\xEAn kho." };
+  }
+  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) return { error: "R2_BUCKET_NAME kh\xF4ng h\u1EE3p l\u1EC7." };
+  const client = new AwsClient({
+    accessKeyId: env.R2_ACCESS_KEY_ID.trim(),
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY.trim(),
+    service: "s3",
+    region: "auto"
+  });
+  return { endpoint, bucket, client };
+}
+async function probeR2(env, read = fetch) {
+  const config = r2Config(env);
+  if ("error" in config) return { error: config.error };
+  const { endpoint, bucket, client } = config;
+  async function check(key2) {
+    const signal = AbortSignal.timeout(1e4);
+    try {
+      const { url } = await client.sign(
+        endpoint + "/" + bucket + "/" + key2 + "?X-Amz-Expires=300",
+        { method: "GET", aws: { signQuery: true } }
+      );
+      const response = await read(url, { method: "GET", headers: { Range: "bytes=0-31" }, signal, redirect: "error" });
+      const bytes = Number(/^bytes 0-31\/(\d+)$/.exec(response.headers.get("content-range") || "")?.[1]);
+      if (response.status !== 206 || !Number.isSafeInteger(bytes) || bytes < 32) {
+        await response.body?.cancel();
+        if (response.status === 404) return { key: key2, error: "Kh\xF4ng t\xECm th\u1EA5y kho ho\u1EB7c t\u1EC7p. Ki\u1EC3m tra t\xEAn v\xE0 \u0111\u01B0\u1EDDng d\u1EABn." };
+        if ([400, 401, 403].includes(response.status)) return { key: key2, error: "R2 t\u1EEB ch\u1ED1i y\xEAu c\u1EA7u. Ki\u1EC3m tra kh\xF3a, \u0111\u1ECBa ch\u1EC9 S3 v\xE0 quy\u1EC1n \u0111\u1ECDc kho." };
+        return { key: key2, error: "Kh\xF4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c ph\u1EA7n \u0111\u1EA7u t\u1EC7p (HTTP " + response.status + ")." };
+      }
+      const data = new Uint8Array(await response.arrayBuffer());
+      const matches = key2 === "test/test.jpg" ? data[0] === 255 && data[1] === 216 && data[2] === 255 : data[0] === 73 && data[1] === 68 && data[2] === 51 || data[0] === 255 && (data[1] & 224) === 224;
+      if (!matches || data.length !== 32) return { key: key2, error: "N\u1ED9i dung kh\xF4ng kh\u1EDBp \u0111\u1ECBnh d\u1EA1ng t\u1EC7p m\u1EABu." };
+      return { key: key2, bytes, url };
+    } catch {
+      return { key: key2, error: signal.aborted ? "R2 ch\u01B0a ph\u1EA3n h\u1ED3i sau 10 gi\xE2y." : "M\xE1y ch\u1EE7 ch\u01B0a k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c v\u1EDBi R2." };
+    }
+  }
+  return { files: await Promise.all(samples.map(check)) };
+}
+
+// src/server/media/r2Objects.ts
+var import_node_crypto4 = require("node:crypto");
+var import_fast_xml_parser = __toESM(require_fxp(), 1);
+var MediaError = class extends Error {
+  constructor(message, status = 409) {
+    super(message);
+    this.status = status;
+  }
+};
+var hash4 = (data) => (0, import_node_crypto4.createHash)("sha256").update(data).digest("hex");
+var types = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4"
+};
+function mediaType(group, name) {
+  const ext = /^[a-f0-9]{64}\.([a-z0-9]{3,4})$/.exec(name)?.[1];
+  if (!ext || !Object.hasOwn(types, ext) || group === "audio" && ext !== "mp3" || group === "vocab-images" && !types[ext].startsWith("image/")) return null;
+  return types[ext];
+}
+function r2Objects(env, send = fetch) {
+  const config = r2Config(env);
+  if ("error" in config) throw new MediaError(config.error, 503);
+  const { endpoint, bucket, client } = config;
+  const base = endpoint + "/" + bucket;
+  async function request(suffix, init) {
+    try {
+      const signed = await client.sign(base + suffix, init);
+      return await send(signed, { redirect: "error", signal: AbortSignal.timeout(45e3) });
+    } catch {
+      throw new MediaError("Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c v\u1EDBi R2. Ki\u1EC3m tra m\u1EA1ng r\u1ED3i th\u1EED l\u1EA1i.", 503);
+    }
+  }
+  async function reject(response) {
+    await response.body?.cancel();
+    throw new MediaError("R2 tr\u1EA3 v\u1EC1 HTTP " + response.status + ". Ki\u1EC3m tra kho, quy\u1EC1n v\xE0 t\xEAn t\u1EC7p.", 502);
+  }
+  return {
+    id: hash4(base),
+    bucket,
+    async usage() {
+      const parser = new import_fast_xml_parser.XMLParser({ parseTagValue: false, processEntities: false, isArray: (tag) => tag === "Contents" });
+      let bytes = 0, token = "";
+      const seen = /* @__PURE__ */ new Set();
+      do {
+        const params = new URLSearchParams({ "list-type": "2", "max-keys": "1000", "encoding-type": "url" });
+        if (token) params.set("continuation-token", token);
+        const res = await request("?" + params, { method: "GET" });
+        if (!res.ok) return reject(res);
+        const xml = await res.text();
+        const page = parser.parse(xml)?.ListBucketResult;
+        const entries = page?.Contents ?? [];
+        if (!["true", "false"].includes(page?.IsTruncated) || !Array.isArray(entries) || Number(page.KeyCount) !== entries.length || !xml.trimEnd().endsWith("</ListBucketResult>")) {
+          throw new MediaError("Kh\xF4ng \u0111\u1ECDc \u0111\u1EE7 danh s\xE1ch t\u1EC7p R2.");
+        }
+        for (const file of entries) {
+          if (!/^\d+$/.test(file.Size)) throw new MediaError("Dung l\u01B0\u1EE3ng R2 kh\xF4ng h\u1EE3p l\u1EC7.");
+          bytes += Number(file.Size);
+        }
+        if (page.IsTruncated === "false") break;
+        token = page.NextContinuationToken;
+        if (!token || seen.has(token)) throw new MediaError("Danh s\xE1ch R2 thi\u1EBFu trang ti\u1EBFp theo.");
+        seen.add(token);
+      } while (token);
+      return bytes;
+    },
+    async read(key2, range, head) {
+      return request("/" + key2, { method: head ? "HEAD" : "GET", headers: range ? { Range: range } : {} });
+    },
+    async put(key2, data, mime) {
+      const res = await request("/" + key2, { method: "PUT", headers: {
+        "Content-Type": mime,
+        "If-None-Match": "*",
+        "x-amz-content-sha256": hash4(data)
+      }, body: new Uint8Array(data) });
+      if (!res.ok && res.status !== 412) return reject(res);
+      await res.body?.cancel();
+      return res.ok;
+    },
+    async link(key2) {
+      return (await client.sign(base + "/" + key2 + "?X-Amz-Expires=3600", { method: "GET", aws: { signQuery: true } })).url;
+    }
+  };
+}
+async function* chunksOf(body) {
+  const reader = body.getReader();
+  try {
+    while (true) {
+      const part2 = await reader.read();
+      if (part2.done) return;
+      yield part2.value;
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+async function verifiedRead(store, file, collect = false) {
+  const res = await store.read(file.remote);
+  if (res.status !== 200 || !res.body || Number(res.headers.get("content-length")) !== file.bytes) {
+    await res.body?.cancel();
+    throw new MediaError("Kh\xF4ng \u0111\u1ECDc \u0111\u1EE7 t\u1EC7p tr\xEAn R2. HTTP " + res.status);
+  }
+  const digest = (0, import_node_crypto4.createHash)("sha256"), chunks = [];
+  let size = 0;
+  for await (const chunk of chunksOf(res.body)) {
+    size += chunk.byteLength;
+    if (size > file.bytes) throw new MediaError("T\u1EC7p tr\xEAn R2 l\u1EDBn h\u01A1n b\u1EA3n g\u1ED1c.");
+    digest.update(chunk);
+    if (collect) chunks.push(Buffer.from(chunk));
+  }
+  if (size !== file.bytes || digest.digest("hex") !== file.digest) throw new MediaError("Dung l\u01B0\u1EE3ng ho\u1EB7c SHA-256 tr\xEAn R2 kh\xF4ng kh\u1EDBp.");
+  return Buffer.concat(chunks);
+}
+
 // src/server/maintenance/hostingInventoryRouter.ts
 var import_express = __toESM(require("express"), 1);
 var import_node_events = require("node:events");
@@ -1935,7 +4171,7 @@ function createMaintenanceRouter(options2) {
       res.destroy();
       return;
     }
-    const known = error instanceof MaintenanceError;
+    const known = error instanceof MaintenanceError || error instanceof MediaError;
     res.status(known ? error.status : 500).json({ error: known ? error.message : "Kh\xF4ng th\u1EC3 ho\xE0n t\u1EA5t maintenance. Xem tr\u1EA1ng th\xE1i t\xE1c v\u1EE5 v\xE0 th\u1EED l\u1EA1i." });
   };
   const handle = (action) => (req, res) => {
@@ -1965,6 +4201,26 @@ function createMaintenanceRouter(options2) {
     res.set("Cache-Control", "private, no-store");
     next();
   });
+  router.post("/r2/probe", handle(async (req, res) => {
+    if (Object.keys(req.query).length || Object.keys(req.body ?? {}).length) {
+      return res.status(400).json({ error: "Ch\u1EC9 ki\u1EC3m tra hai t\u1EC7p m\u1EABu \u0111\xE3 \u0111\u1ECBnh s\u1EB5n." });
+    }
+    const result = await probeR2(process.env);
+    res.status("error" in result ? 503 : 200).json(result);
+  }));
+  const media = options2.media;
+  if (media) {
+    router.get("/r2/catalog", handle(async (_req, res) => {
+      const bytes = media.backup();
+      res.set({ "Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="media-r2.sqlite"', "X-Content-Type-Options": "nosniff" });
+      res.end(bytes);
+    }));
+    router.get("/r2/status", handle(async (_req, res) => res.json(media.status())));
+    router.post("/r2/usage", handle(async (_req, res) => res.json(await media.refresh())));
+    router.post("/r2/destination", handle(async (req, res) => res.json(await media.destination(req.user.id, req.body?.destination))));
+    router.post("/r2/preview", handle(async (req, res) => res.json(await media.preview(req.user.id, req.body?.action, req.body?.groups, req.body?.replaceId))));
+    router.post("/r2/step", handle(async (req, res) => res.json(await media.step(req.user.id, req.body || {}))));
+  }
   if (options2.inventory) router.use("/inventory", createHostingInventoryRouter(options2.inventory, service));
   router.get("/overview", handle(async (req, res) => {
     const d = await service.summary(req.user.id);
@@ -2026,6 +4282,491 @@ function createMaintenanceRouter(options2) {
   router.post("/policy", handle(async (req, res) => res.json(await service.policy(req.user.id, req.body?.updates, req.body?.confirmation))));
   return router;
 }
+
+// src/server/media/storage.ts
+var import_node_fs7 = __toESM(require("node:fs"), 1);
+var import_node_path9 = __toESM(require("node:path"), 1);
+var import_promises6 = require("node:stream/promises");
+var import_node_crypto6 = require("node:crypto");
+
+// src/server/media/catalog.ts
+var import_better_sqlite36 = __toESM(require("better-sqlite3"), 1);
+var import_node_fs6 = __toESM(require("node:fs"), 1);
+var import_node_path8 = __toESM(require("node:path"), 1);
+var import_node_crypto5 = require("node:crypto");
+
+// src/shared/r2Media.ts
+var mediaGroups = {
+  audio: "Audio t\u1EEB v\u1EF1ng v\xE0 m\u1EABu Speaking",
+  "vocab-images": "\u1EA2nh t\u1EEB v\u1EF1ng",
+  "listening-media": "\u1EA2nh v\xE0 audio b\xE0i t\u1EADp, \u0111\u1EC1 thi"
+};
+var mediaActions = {
+  copy: "Sao ch\xE9p v\xE0 x\xE1c minh",
+  activate: "Chuy\u1EC3n ngu\u1ED3n \u0111\u1ECDc sang R2",
+  restore: "Kh\xF4i ph\u1EE5c v\u1EC1 hosting",
+  release: "G\u1EE1 b\u1EA3n tr\xF9ng tr\xEAn hosting"
+};
+var mediaLimit = 95e8;
+var releasePhrase = (job) => "G\u1EE0 " + job.total + " B\u1EA2N TR\xD9NG";
+
+// src/server/media/catalog.ts
+var Catalog = class {
+  constructor(filename) {
+    this.filename = filename;
+  }
+  close() {
+    this.handle?.close();
+    this.handle = void 0;
+  }
+  get exists() {
+    return Boolean(this.handle) || import_node_fs6.default.existsSync(this.filename);
+  }
+  open(create) {
+    const stat = import_node_fs6.default.lstatSync(this.filename, { throwIfNoEntry: false });
+    if (stat && (!stat.isFile() || stat.nlink !== 1)) throw new MediaError("V\u1ECB tr\xED danh m\u1EE5c kh\xF4ng an to\xE0n.");
+    const db = new import_better_sqlite36.default(this.filename, { fileMustExist: !create, timeout: 3e3 });
+    if (db.pragma("application_id", { simple: true }) !== 1379028273 && (!create || db.prepare("SELECT 1 FROM sqlite_master LIMIT 1").get())) {
+      db.close();
+      throw new MediaError("T\u1EC7p danh m\u1EE5c kh\xF4ng thu\u1ED9c h\u1EC7 th\u1ED1ng media R2.");
+    }
+    return db;
+  }
+  get db() {
+    if (this.handle) return this.handle;
+    if (!import_node_fs6.default.existsSync(this.filename)) throw new MediaError("H\xE3y qu\xE9t media tr\u01B0\u1EDBc.");
+    const db = this.open(false);
+    this.handle = db;
+    return db;
+  }
+  initialize(store) {
+    import_node_fs6.default.mkdirSync(import_node_path8.default.dirname(this.filename), { recursive: true });
+    if (!this.handle) this.handle = this.open(true);
+    const db = this.db;
+    db.pragma("journal_mode = WAL");
+    db.pragma("synchronous = FULL");
+    db.pragma("application_id = 0x52324d31");
+    db.exec("CREATE TABLE IF NOT EXISTS config(id INTEGER PRIMARY KEY, store TEXT, bucket TEXT, destination TEXT, used INTEGER, measured INTEGER, job TEXT);CREATE TABLE IF NOT EXISTS files(groupId TEXT,name TEXT,remote TEXT,digest TEXT,bytes INTEGER,active INTEGER,local TEXT, PRIMARY KEY(groupId,name));CREATE TABLE IF NOT EXISTS queue(groupId TEXT,name TEXT,size INTEGER,stamp TEXT,state TEXT,message TEXT,PRIMARY KEY(groupId,name));CREATE INDEX IF NOT EXISTS steps ON queue(state);CREATE TABLE IF NOT EXISTS locks(name TEXT PRIMARY KEY,owner TEXT,untilMs INTEGER);CREATE TABLE IF NOT EXISTS reservations(owner TEXT PRIMARY KEY,untilMs INTEGER);CREATE TABLE IF NOT EXISTS audit(at INTEGER,actor TEXT,action TEXT,info TEXT)");
+    db.prepare("INSERT OR IGNORE INTO config VALUES(1,?,?,'local',NULL,NULL,NULL)").run(store.id, store.bucket);
+    db.prepare("UPDATE config SET store=?,bucket=? WHERE measured IS NULL AND job IS NULL AND NOT EXISTS(SELECT 1 FROM files)").run(store.id, store.bucket);
+    this.check(store);
+  }
+  settings() {
+    return this.db.prepare("SELECT * FROM config WHERE id=1").get();
+  }
+  check(store) {
+    if (this.settings().store !== store.id) throw new MediaError("Kho R2 hi\u1EC7n t\u1EA1i kh\xE1c kho \u0111\xE3 ghi nh\u1EADn. Ki\u1EC3m tra l\u1EA1i c\u1EA5u h\xECnh.");
+  }
+  entry(group, name) {
+    if (!this.exists) return;
+    return this.db.prepare("SELECT * FROM files WHERE groupId=? AND name=?").get(group, name);
+  }
+  save(file) {
+    this.db.prepare("INSERT OR REPLACE INTO files VALUES(@groupId,@name,@remote,@digest,@bytes,@active,@local)").run(file);
+  }
+  audit(actor, action, info) {
+    this.db.prepare("INSERT INTO audit VALUES(?,?,?,?)").run(Date.now(), actor, action, info);
+  }
+  async lock(name, action) {
+    const owner = (0, import_node_crypto5.randomUUID)(), db = this.db;
+    const until = () => Date.now() + 18e4;
+    const acquired = db.prepare("INSERT INTO locks VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET owner=excluded.owner,untilMs=excluded.untilMs WHERE locks.untilMs<?").run(name, owner, until(), Date.now());
+    if (!acquired.changes) throw new MediaError("T\xE1c v\u1EE5 \u0111ang ch\u1EA1y. Vui l\xF2ng ch\u1EDD r\u1ED3i ti\u1EBFp t\u1EE5c.");
+    const renew = db.prepare("UPDATE locks SET untilMs=? WHERE name=? AND owner=?");
+    const assertOwner = () => {
+      if (!renew.run(until(), name, owner).changes) throw new MediaError("T\xE1c v\u1EE5 h\u1EBFt h\u1EA1n. H\xE3y ki\u1EC3m tra l\u1EA1i.");
+    };
+    const timer = setInterval(() => {
+      try {
+        assertOwner();
+      } catch {
+        clearInterval(timer);
+      }
+    }, 3e4);
+    try {
+      return await action(assertOwner);
+    } finally {
+      clearInterval(timer);
+      db.prepare("DELETE FROM locks WHERE name=? AND owner=?").run(name, owner);
+    }
+  }
+  async refresh(store) {
+    this.check(store);
+    return this.lock("usage", async (own) => {
+      if (this.db.prepare("SELECT 1 FROM reservations WHERE untilMs>?").get(Date.now()))
+        throw new MediaError("\u0110ang t\u1EA3i t\u1EC7p l\xEAn R2. Th\u1EED l\u1EA1i sau.");
+      const used = await store.usage();
+      own();
+      this.db.prepare("UPDATE config SET used=?,measured=?").run(used, Date.now());
+      return used;
+    });
+  }
+  async reservedPut(store, size, send) {
+    this.check(store);
+    if ((this.settings().measured || 0) < Date.now() - 15 * 6e4) await this.refresh(store);
+    const owner = (0, import_node_crypto5.randomUUID)();
+    this.db.transaction(() => {
+      const db = this.db;
+      if (db.prepare("SELECT 1 FROM locks WHERE name='usage' AND untilMs>?").get(Date.now()))
+        throw new MediaError("\u0110ang c\u1EADp nh\u1EADt dung l\u01B0\u1EE3ng R2. Th\u1EED l\u1EA1i sau.");
+      if (!db.prepare("UPDATE config SET used=used+? WHERE used+?<=?").run(size, size, mediaLimit).changes)
+        throw new MediaError("T\u1EA1m d\u1EEBng v\xEC v\u01B0\u1EE3t ng\u01B0\u1EE1ng 9,5 GB. H\xE3y c\u1EADp nh\u1EADt dung l\u01B0\u1EE3ng kho.");
+      db.prepare("INSERT INTO reservations VALUES(?,?)").run(owner, Date.now() + 18e4);
+    }).immediate();
+    try {
+      if (!await send()) this.db.prepare("UPDATE config SET used=used-?").run(size);
+    } finally {
+      this.db.prepare("DELETE FROM reservations WHERE owner=? OR untilMs<?").run(owner, Date.now());
+    }
+  }
+  status() {
+    if (!this.exists) return { destination: "local", used: null, measured: null, bucket: null, managed: [], job: null };
+    const { destination, used, measured, bucket, job: json } = this.settings();
+    const managed = this.db.prepare('SELECT groupId AS "group",sum(active) active,count(*)-sum(active) staged,sum(bytes) bytes FROM files GROUP BY groupId').all();
+    const job = json ? JSON.parse(json) : null;
+    if (job) {
+      const stats = this.db.prepare("SELECT count(*) total,coalesce(sum(size),0) bytes,count(*) FILTER(WHERE state='done') done,count(*) FILTER(WHERE state='error') failed FROM queue").get();
+      Object.assign(job, stats);
+      job.errors = this.db.prepare("SELECT groupId||'/'||name AS key,message FROM queue WHERE state='error' LIMIT 20").all();
+    }
+    return { destination, used, measured, bucket, managed, job };
+  }
+};
+
+// src/server/media/storage.ts
+var stamp = (stat) => [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
+function allowedFile(stat) {
+  return stat.isFile() && stat.nlink === 1 && stat.size > 0 && stat.size <= 50 * 1024 * 1024;
+}
+function safeRoot(root) {
+  if (!import_node_fs7.default.lstatSync(root).isDirectory() || import_node_path9.default.relative(import_node_path9.default.resolve(root), import_node_fs7.default.realpathSync(root)) !== "")
+    throw new MediaError("Th\u01B0 m\u1EE5c media kh\xF4ng h\u1EE3p l\u1EC7 ho\u1EB7c \u0111i qua li\xEAn k\u1EBFt.");
+}
+var MediaStorage = class {
+  constructor(roots, directory, connect = () => r2Objects(process.env)) {
+    this.roots = roots;
+    this.connect = connect;
+    this.catalog = new Catalog(import_node_path9.default.join(directory, "media-r2.sqlite"));
+  }
+  remote() {
+    const store = this.connect();
+    this.catalog.check(store);
+    return store;
+  }
+  target(group, name) {
+    if (!mediaType(group, name)) throw new MediaError("T\xEAn t\u1EC7p media kh\xF4ng h\u1EE3p l\u1EC7.");
+    return import_node_path9.default.join(this.roots[group], name);
+  }
+  hasAudio(name) {
+    return Boolean(this.catalog.entry("audio", name)?.active) || import_node_fs7.default.existsSync(this.target("audio", name));
+  }
+  matches(file) {
+    if (!file.local) return false;
+    const current = import_node_fs7.default.lstatSync(this.target(file.groupId, file.name), { throwIfNoEntry: false });
+    return current && allowedFile(current) && stamp(current) === file.local;
+  }
+  async upload(group, name, data, local, active, own) {
+    const mime = mediaType(group, name);
+    if (!mime || !data.length || data.length > 50 * 1024 * 1024) throw new MediaError("T\u1EC7p media v\u01B0\u1EE3t ph\u1EA1m vi h\u1ED7 tr\u1EE3.");
+    const digest = hash4(data);
+    if (group !== "audio" && !name.startsWith(digest + ".")) throw new MediaError("N\u1ED9i dung t\u1EC7p kh\xF4ng kh\u1EDBp m\xE3 SHA-256 trong t\xEAn.");
+    const remote = group + "/" + (group === "audio" ? name.slice(0, 64) + "/" + digest + ".mp3" : name);
+    const file = { groupId: group, name, remote, digest, bytes: data.length, active, local };
+    const store = this.remote();
+    const previous = this.catalog.entry(group, name);
+    if (previous?.remote !== remote) {
+      await this.catalog.reservedPut(store, data.length, () => store.put(remote, data, mime));
+    }
+    await verifiedRead(store, file);
+    own();
+    if (local && !this.matches(file)) throw new MediaError("B\u1EA3n tr\xEAn hosting \u0111\xE3 thay \u0111\u1ED5i trong khi sao ch\xE9p.");
+    this.catalog.save(file);
+  }
+  // Existing call sites keep their original atomic local writer and public URL.
+  async write(group, name, data, writeLocal, force = false) {
+    if (!this.catalog.exists) {
+      writeLocal();
+      return;
+    }
+    await this.catalog.lock(group + "/" + name, async (own) => {
+      const current = this.catalog.entry(group, name);
+      if (current?.active && !force) return;
+      if (this.catalog.settings().destination === "r2") {
+        if (!force && !current && import_node_fs7.default.existsSync(this.target(group, name))) return;
+        await this.upload(group, name, data, null, 1, own);
+        return;
+      }
+      writeLocal();
+      if (current && force) this.catalog.db.prepare("DELETE FROM files WHERE groupId=? AND name=?").run(group, name);
+    });
+  }
+  async readImage(name, limit) {
+    const file = this.catalog.entry("listening-media", name);
+    const target = this.target("listening-media", name);
+    if (!mediaType("listening-media", name)?.startsWith("image/")) throw new MediaError("C\u1EA7n t\u1EC7p \u1EA3nh.");
+    if (file?.active) {
+      if (file.bytes > limit) throw new MediaError("\u1EA2nh v\u01B0\u1EE3t gi\u1EDBi h\u1EA1n.", 413);
+      try {
+        return await verifiedRead(this.remote(), file, true);
+      } catch {
+        if (!this.matches(file)) throw new MediaError("Kh\xF4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c \u1EA3nh t\u1EEB R2.", 503);
+      }
+    }
+    return import_node_fs7.promises.readFile(target);
+  }
+  async restore(file, own) {
+    const target = this.target(file.groupId, file.name);
+    safeRoot(this.roots[file.groupId]);
+    let current = import_node_fs7.default.lstatSync(target, { throwIfNoEntry: false });
+    if (current && (!allowedFile(current) || hash4(await import_node_fs7.promises.readFile(target)) !== file.digest)) {
+      throw new MediaError("Hosting c\xF3 t\u1EC7p c\xF9ng t\xEAn nh\u01B0ng kh\xE1c n\u1ED9i dung. Gi\u1EEF nguy\xEAn hai b\u1EA3n \u0111\u1EC3 ki\u1EC3m tra.");
+    }
+    if (!current) {
+      const bytes = await verifiedRead(this.remote(), file, true);
+      own();
+      const space = await import_node_fs7.promises.statfs(this.roots[file.groupId]);
+      if (space.bavail * space.bsize < file.bytes + 256 * 1024 * 1024) throw new MediaError("Hosting thi\u1EBFu dung l\u01B0\u1EE3ng d\u1EF1 ph\xF2ng.");
+      const tmp = target + "." + (0, import_node_crypto6.randomUUID)() + ".tmp";
+      try {
+        await import_node_fs7.promises.writeFile(tmp, bytes, { flag: "wx" });
+        own();
+        await import_node_fs7.promises.link(tmp, target);
+      } finally {
+        await import_node_fs7.promises.rm(tmp, { force: true });
+      }
+      current = import_node_fs7.default.lstatSync(target);
+    }
+    own();
+    if (!allowedFile(current) || stamp(current) !== stamp(import_node_fs7.default.lstatSync(target)) || hash4(await import_node_fs7.promises.readFile(target)) !== file.digest)
+      throw new MediaError("Ch\u01B0a x\xE1c minh \u0111\u01B0\u1EE3c t\u1EC7p \u0111\xE3 kh\xF4i ph\u1EE5c.");
+    this.catalog.save({ ...file, active: 0, local: stamp(current) });
+  }
+  serve(group) {
+    return (req, res, next) => {
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      let name;
+      try {
+        name = decodeURIComponent(req.path.slice(1));
+      } catch {
+        return res.sendStatus(400);
+      }
+      const mime = mediaType(group, name);
+      if (!mime) return next();
+      const file = this.catalog.entry(group, name);
+      if (!file?.active) return next();
+      const serve = async () => {
+        const store = this.remote();
+        if (!file.local && req.method === "GET" && req.get("sec-fetch-dest") === "audio" && req.get("sec-fetch-mode") === "no-cors" && mime.startsWith("audio/")) {
+          const url = await store.link(file.remote);
+          res.set({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", Location: url }).status(307).end();
+          return;
+        }
+        const range = req.get("range");
+        const upstream = await store.read(file.remote, range && /^bytes=\d*-\d*$/.test(range) ? range : void 0, req.method === "HEAD");
+        if (upstream.status === 416) {
+          await upstream.body?.cancel();
+          res.set("Content-Range", "bytes */" + file.bytes).status(416).end();
+          return;
+        }
+        if (![200, 206].includes(upstream.status) || upstream.status === 200 && Number(upstream.headers.get("content-length")) !== file.bytes) {
+          await upstream.body?.cancel();
+          throw new MediaError("Kh\xF4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c media.");
+        }
+        res.status(upstream.status).set({
+          "Content-Type": mime,
+          "X-Content-Type-Options": "nosniff",
+          "Accept-Ranges": "bytes",
+          "Cache-Control": group === "audio" ? "private, no-cache" : "public, max-age=31536000, immutable"
+        });
+        for (const h of ["content-length", "content-range", "etag"]) {
+          const value = upstream.headers.get(h);
+          if (value) res.set(h, value);
+        }
+        if (req.method === "HEAD" || !upstream.body) {
+          res.end();
+          return;
+        }
+        await (0, import_promises6.pipeline)(chunksOf(upstream.body), res);
+      };
+      void serve().catch(() => {
+        if (res.headersSent || res.destroyed) return res.destroy();
+        if (this.matches(file)) return next();
+        res.set("Cache-Control", "no-store").status(503).end();
+      });
+    };
+  }
+};
+
+// src/server/media/jobs.ts
+var import_node_crypto7 = require("node:crypto");
+var import_node_fs8 = __toESM(require("node:fs"), 1);
+var MediaJobs = class {
+  constructor(storage, releaseGuard) {
+    this.storage = storage;
+    this.releaseGuard = releaseGuard;
+  }
+  get catalog() {
+    return this.storage.catalog;
+  }
+  status() {
+    return this.catalog.status();
+  }
+  backup() {
+    const db = this.catalog.db;
+    if (db.pragma("quick_check", { simple: true }) !== "ok") throw new MediaError("Danh m\u1EE5c kh\xF4ng v\u01B0\u1EE3t qua ki\u1EC3m tra to\xE0n v\u1EB9n.");
+    return db.serialize();
+  }
+  async refresh() {
+    const store = this.storage.connect();
+    this.catalog.initialize(store);
+    await this.catalog.refresh(store);
+    return this.status();
+  }
+  async destination(actor, value) {
+    if (value !== "local" && value !== "r2") throw new MediaError("N\u01A1i l\u01B0u kh\xF4ng h\u1EE3p l\u1EC7.", 400);
+    if (value === "r2") {
+      await this.refresh();
+      if (this.catalog.settings().used >= mediaLimit) throw new MediaError("Kho \u0111\xE3 ch\u1EA1m ng\u01B0\u1EE1ng 9,5 GB.");
+    }
+    if (this.catalog.exists) {
+      this.catalog.db.transaction(() => {
+        this.catalog.db.prepare("UPDATE config SET destination=?").run(value);
+        this.catalog.audit(actor, "destination", value);
+      })();
+    }
+    return this.status();
+  }
+  async preview(actor, action, groups, replaceId) {
+    if (typeof action !== "string" || !Object.hasOwn(mediaActions, action) || !Array.isArray(groups) || groups.length < 1 || groups.length > 3 || new Set(groups).size !== groups.length || !groups.every((g) => typeof g === "string" && Object.hasOwn(mediaGroups, g))) throw new MediaError("Ch\u1ECDn \u0111\xFAng thao t\xE1c v\xE0 nh\xF3m media.", 400);
+    const store = this.storage.connect();
+    this.catalog.initialize(store);
+    return this.catalog.lock("job", async (own) => {
+      const current = this.status().job;
+      if (current && current.total > current.done && current.id !== replaceId)
+        throw new MediaError("C\xF2n \u0111\u1EE3t \u0111ang d\u1EDF. Ki\u1EC3m tra danh s\xE1ch tr\u01B0\u1EDBc khi qu\xE9t l\u1EA1i.");
+      if (action === "copy") await this.catalog.refresh(store);
+      const tasks = [];
+      let skipped = 0;
+      for (const group of groups) {
+        safeRoot(this.storage.roots[group]);
+        const tracked = this.catalog.db.prepare("SELECT * FROM files WHERE groupId=?").all(group);
+        if (action === "restore") {
+          for (const file of tracked) {
+            if (file.active) tasks.push({ groupId: group, name: file.name, size: file.bytes, stamp: file.digest });
+          }
+          continue;
+        }
+        const byName = new Map(tracked.map((f) => [f.name, f]));
+        const dir = await import_node_fs8.promises.opendir(this.storage.roots[group]);
+        for await (const child of dir) {
+          if (!child.isFile() || !mediaType(group, child.name)) {
+            skipped++;
+            continue;
+          }
+          const file = byName.get(child.name);
+          if (action === "copy" && file?.active || action === "activate" && (!file || file.active) || action === "release" && (!file?.active || !file.local)) {
+            skipped++;
+            continue;
+          }
+          const stat = await import_node_fs8.promises.lstat(this.storage.target(group, child.name));
+          if (!allowedFile(stat) || action !== "copy" && stamp(stat) !== file?.local) {
+            skipped++;
+            continue;
+          }
+          tasks.push({ groupId: group, name: child.name, size: stat.size, stamp: stamp(stat) });
+        }
+      }
+      own();
+      const job = { id: (0, import_node_crypto7.randomUUID)(), action, groups, created: Date.now(), skipped };
+      const db = this.catalog.db;
+      db.transaction(() => {
+        db.prepare("DELETE FROM queue").run();
+        const add = db.prepare("INSERT INTO queue VALUES(@groupId,@name,@size,@stamp,'waiting','')");
+        for (const task of tasks) add.run(task);
+        db.prepare("UPDATE config SET job=?").run(JSON.stringify(job));
+        this.catalog.audit(actor, "preview", JSON.stringify({ ...job, count: tasks.length }));
+      }).immediate();
+      return this.status();
+    });
+  }
+  async execute(task, job, actor, check, held) {
+    const { groupId: group, name } = task, storage = this.storage;
+    const target = storage.target(group, name);
+    safeRoot(storage.roots[group]);
+    const file = this.catalog.entry(group, name);
+    if (job.action === "restore") {
+      if (!file || file.digest !== task.stamp) throw new MediaError("Phi\xEAn b\u1EA3n t\u1EC7p \u0111\xE3 \u0111\u1ED5i. H\xE3y qu\xE9t l\u1EA1i.");
+      await storage.restore(file, check);
+      return;
+    }
+    const before = await import_node_fs8.promises.lstat(target);
+    if (!allowedFile(before) || stamp(before) !== task.stamp) throw new MediaError("T\u1EC7p \u0111\xE3 \u0111\u1ED5i sau khi qu\xE9t.");
+    const handle = await import_node_fs8.promises.open(target, import_node_fs8.default.constants.O_RDONLY | (import_node_fs8.default.constants.O_NOFOLLOW || 0));
+    let data;
+    try {
+      if (stamp(await handle.stat()) !== task.stamp) throw new MediaError("T\u1EC7p \u0111\xE3 \u0111\u1ED5i khi m\u1EDF.");
+      data = await handle.readFile();
+    } finally {
+      await handle.close();
+    }
+    if (job.action === "copy") {
+      if (file?.active) throw new MediaError("T\u1EC7p \u0111\xE3 chuy\u1EC3n sang R2. H\xE3y qu\xE9t l\u1EA1i.");
+      await storage.upload(group, name, data, task.stamp, 0, check);
+      return;
+    }
+    if (!file || file.local !== task.stamp || file.digest !== hash4(data)) throw new MediaError("B\u1EA3n g\u1ED1c \u0111\xE3 thay \u0111\u1ED5i.");
+    await verifiedRead(storage.remote(), file);
+    check();
+    safeRoot(storage.roots[group]);
+    if (!storage.matches(file)) throw new MediaError("T\u1EC7p hosting \u0111\xE3 thay \u0111\u1ED5i.");
+    if (job.action === "activate") {
+      this.catalog.save({ ...file, active: 1 });
+      return;
+    }
+    if (job.action !== "release" || !file.active || !held || held(group, name)) throw new MediaError("T\u1EC7p \u0111ang \u0111\u01B0\u1EE3c b\u1EA3o v\u1EC7.");
+    this.catalog.audit(actor, "release-intent", JSON.stringify({ id: job.id, group, name, sha256: file.digest }));
+    import_node_fs8.default.unlinkSync(target);
+    this.catalog.save({ ...file, local: null });
+    this.catalog.audit(actor, "released", group + "/" + name);
+  }
+  async step(actor, input) {
+    return this.catalog.lock("job", async (owner) => {
+      const job = this.status().job;
+      if (!job || job.id !== input.id) throw new MediaError("\u0110\u1EE3t x\u1EED l\xFD \u0111\xE3 thay \u0111\u1ED5i. H\xE3y t\u1EA3i l\u1EA1i trang.");
+      if (job.action === "release" && (input.backup !== true || input.confirmation !== releasePhrase(job)))
+        throw new MediaError("C\u1EA7n b\u1EA3n sao l\u01B0u \u0111\u1ED9c l\u1EADp v\xE0 x\xE1c nh\u1EADn \u0111\xFAng s\u1ED1 t\u1EC7p.", 400);
+      const db = this.catalog.db;
+      if (input.retry === true) db.prepare("UPDATE queue SET state='waiting',message='' WHERE state='error'").run();
+      const batch = db.prepare("SELECT * FROM queue WHERE state='waiting' ORDER BY rowid LIMIT 8").all();
+      const started = Date.now();
+      const run2 = async (held) => {
+        for (const item of batch) {
+          if (Date.now() - started > 8e3) break;
+          owner();
+          let failure2 = "";
+          try {
+            await this.catalog.lock(item.groupId + "/" + item.name, async (own) => {
+              await this.execute(item, job, actor, () => {
+                own();
+                owner();
+              }, held);
+            });
+          } catch (e) {
+            failure2 = e instanceof MediaError ? e.message : "Kh\xF4ng x\u1EED l\xFD \u0111\u01B0\u1EE3c t\u1EC7p. Ki\u1EC3m tra quy\u1EC1n v\xE0 dung l\u01B0\u1EE3ng.";
+          }
+          owner();
+          db.prepare("UPDATE queue SET state=?,message=? WHERE groupId=? AND name=?").run(failure2 ? "error" : "done", failure2, item.groupId, item.name);
+          if (failure2) break;
+        }
+      };
+      if (job.action === "release") await this.releaseGuard(actor, run2);
+      else await run2();
+      const result = this.status();
+      this.catalog.audit(actor, "step", JSON.stringify({ id: job.id, done: result.job?.done, failed: result.job?.failed }));
+      return result;
+    });
+  }
+};
 
 // server.ts
 var import_path5 = __toESM(require("path"), 1);
@@ -2128,8 +4869,8 @@ function migrateSpeakingSchema(db) {
 }
 
 // src/lib/storage/sqliteConfig.ts
-var import_node_path8 = __toESM(require("node:path"), 1);
-var DEFAULT_SQLITE_PATH = import_node_path8.default.join(process.cwd(), ".data", "app.sqlite");
+var import_node_path10 = __toESM(require("node:path"), 1);
+var DEFAULT_SQLITE_PATH = import_node_path10.default.join(process.cwd(), ".data", "app.sqlite");
 function parseBoolean(name, fallback) {
   const raw = process.env[name];
   if (raw === void 0 || raw.trim() === "") return fallback;
@@ -2167,7 +4908,7 @@ function resolveDatabasePath(production) {
     throw new Error("SQLITE_DB_PATH is required when NODE_ENV=production and STORAGE_MODE=sqlite.");
   }
   const selected = configured || DEFAULT_SQLITE_PATH;
-  return import_node_path8.default.isAbsolute(selected) ? import_node_path8.default.normalize(selected) : import_node_path8.default.resolve(selected);
+  return import_node_path10.default.isAbsolute(selected) ? import_node_path10.default.normalize(selected) : import_node_path10.default.resolve(selected);
 }
 function resolveSQLiteStorageConfig() {
   const production = process.env.NODE_ENV === "production";
@@ -2193,8 +4934,8 @@ function resolveSQLiteStorageConfig() {
   };
 }
 function redactSQLitePath(dbPath) {
-  const parentName = import_node_path8.default.basename(import_node_path8.default.dirname(dbPath));
-  return `${parentName ? `${parentName}/` : ""}${import_node_path8.default.basename(dbPath)}`;
+  const parentName = import_node_path10.default.basename(import_node_path10.default.dirname(dbPath));
+  return `${parentName ? `${parentName}/` : ""}${import_node_path10.default.basename(dbPath)}`;
 }
 
 // src/lib/storage/sqliteInstrumentation.ts
@@ -2275,19 +5016,19 @@ function recordSQLiteTransaction(driver, durationMs, error) {
 }
 
 // src/lib/storage/sqliteStorageFactory.ts
-var import_node_fs6 = __toESM(require("node:fs"), 1);
-var import_node_path11 = __toESM(require("node:path"), 1);
+var import_node_fs10 = __toESM(require("node:fs"), 1);
+var import_node_path13 = __toESM(require("node:path"), 1);
 
 // src/lib/storage/betterSqliteStorage.ts
 var import_node_module = require("node:module");
-var import_node_path9 = __toESM(require("node:path"), 1);
-var require2 = (0, import_node_module.createRequire)(import_node_path9.default.join(process.cwd(), "package.json"));
+var import_node_path11 = __toESM(require("node:path"), 1);
+var require2 = (0, import_node_module.createRequire)(import_node_path11.default.join(process.cwd(), "package.json"));
 function callStatement(statement, method, params) {
   return params.length > 0 ? statement[method](...params) : statement[method]();
 }
 async function openBetterSQLite(config) {
-  const Database5 = require2("better-sqlite3");
-  const db = new Database5(config.dbPath, {
+  const Database7 = require2("better-sqlite3");
+  const db = new Database7(config.dbPath, {
     fileMustExist: !config.allowCreate,
     timeout: config.busyTimeoutMs
   });
@@ -2405,13 +5146,13 @@ async function openBetterSQLite(config) {
 }
 
 // src/lib/storage/sqlJsStorage.ts
-var import_node_fs5 = __toESM(require("node:fs"), 1);
-var import_node_path10 = __toESM(require("node:path"), 1);
+var import_node_fs9 = __toESM(require("node:fs"), 1);
+var import_node_path12 = __toESM(require("node:path"), 1);
 var import_node_module2 = require("node:module");
-var require3 = (0, import_node_module2.createRequire)(import_node_path10.default.join(process.cwd(), "package.json"));
+var require3 = (0, import_node_module2.createRequire)(import_node_path12.default.join(process.cwd(), "package.json"));
 async function openSqlJsSQLite(config) {
   const walPath = `${config.dbPath}-wal`;
-  if (import_node_fs5.default.existsSync(walPath) && import_node_fs5.default.statSync(walPath).size > 0) {
+  if (import_node_fs9.default.existsSync(walPath) && import_node_fs9.default.statSync(walPath).size > 0) {
     throw new Error(
       "sql.js rollback refused: a non-empty SQLite WAL sidecar exists. Run the native rollback preparation command first."
     );
@@ -2419,7 +5160,7 @@ async function openSqlJsSQLite(config) {
   const initSqlJs = require3("sql.js");
   const wasmPath = require3.resolve("sql.js/dist/sql-wasm.wasm");
   const SQL = await initSqlJs({ locateFile: () => wasmPath });
-  const existing = import_node_fs5.default.existsSync(config.dbPath) ? import_node_fs5.default.readFileSync(config.dbPath) : void 0;
+  const existing = import_node_fs9.default.existsSync(config.dbPath) ? import_node_fs9.default.readFileSync(config.dbPath) : void 0;
   const db = existing ? new SQL.Database(existing) : new SQL.Database();
   const all2 = (sql, params = []) => {
     const startedAt = performance.now();
@@ -2508,12 +5249,12 @@ async function openSqlJsSQLite(config) {
 
 // src/lib/storage/sqliteStorageFactory.ts
 async function openSQLiteDriver(config) {
-  const exists = import_node_fs6.default.existsSync(config.dbPath);
+  const exists = import_node_fs10.default.existsSync(config.dbPath);
   if (!exists && !config.allowCreate) {
-    throw new Error(`SQLite database file does not exist: ${import_node_path11.default.basename(config.dbPath)}`);
+    throw new Error(`SQLite database file does not exist: ${import_node_path13.default.basename(config.dbPath)}`);
   }
   if (!exists && config.allowCreate) {
-    import_node_fs6.default.mkdirSync(import_node_path11.default.dirname(config.dbPath), { recursive: true });
+    import_node_fs10.default.mkdirSync(import_node_path13.default.dirname(config.dbPath), { recursive: true });
   }
   if (config.driver === "better-sqlite3") return openBetterSQLite(config);
   if (config.driver === "sqljs") return openSqlJsSQLite(config);
@@ -5637,8 +8378,8 @@ function getJsonImportCandidates() {
 function backupJsonFile(sourcePath2) {
   try {
     const backupDir = import_path.default.dirname(sqliteDbPath);
-    const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:T]/g, "-").slice(0, 16);
-    const backupPath = import_path.default.join(backupDir, `db-backup-${stamp}.json`);
+    const stamp2 = (/* @__PURE__ */ new Date()).toISOString().replace(/[:T]/g, "-").slice(0, 16);
+    const backupPath = import_path.default.join(backupDir, `db-backup-${stamp2}.json`);
     if (!import_fs.default.existsSync(backupPath)) {
       import_fs.default.copyFileSync(sourcePath2, backupPath);
     }
@@ -6577,12 +9318,12 @@ function validateStudentDisplayName(value) {
 }
 
 // src/lib/serverLearningRuns.ts
-var import_node_crypto4 = __toESM(require("node:crypto"), 1);
+var import_node_crypto8 = __toESM(require("node:crypto"), 1);
 function normalizeRunKeyPart(value) {
   return String(value || "").normalize("NFKC").trim().slice(0, 240);
 }
 function deterministicRunDocumentId(prefix, parts) {
-  const digest = import_node_crypto4.default.createHash("sha256").update(parts.map(normalizeRunKeyPart).join("")).digest("hex");
+  const digest = import_node_crypto8.default.createHash("sha256").update(parts.map(normalizeRunKeyPart).join("")).digest("hex");
   return `${prefix}-${digest.slice(0, 40)}`;
 }
 function normalizeClientStartedAt(value, fallback = (/* @__PURE__ */ new Date()).toISOString()) {
@@ -6656,9 +9397,10 @@ function getQuizQuestionText(item, questionType) {
 var import_express3 = __toESM(require("express"), 1);
 
 // src/server/learning-history/learningHistoryAuth.ts
-var import_node_crypto7 = __toESM(require("node:crypto"), 1);
+var import_node_crypto11 = __toESM(require("node:crypto"), 1);
 
 // src/shared/competition/types.ts
+var PRACTICE_LIMIT = 50;
 var SUBJECT_LABELS = { english: "IOE Ti\u1EBFng Anh", math: "To\xE1n", "math-english": "To\xE1n Ti\u1EBFng Anh", vietnamese: "Ti\u1EBFng Vi\u1EC7t" };
 var SUBJECTS = Object.keys(SUBJECT_LABELS);
 var isSubject = (value) => typeof value === "string" && SUBJECTS.some((subject) => subject === value);
@@ -6735,7 +9477,7 @@ function competitionReviewDetail(input) {
 }
 
 // src/server/speaking/sessions.ts
-var import_node_crypto6 = __toESM(require("node:crypto"), 1);
+var import_node_crypto10 = __toESM(require("node:crypto"), 1);
 
 // src/shared/speaking/types.ts
 var KIND_LABELS = { word: "T\u1EEB v\u1EF1ng", sentence: "C\xE2u", dialogue: "H\u1ED9i tho\u1EA1i", passage: "\u0110o\u1EA1n v\u0103n" };
@@ -6820,7 +9562,7 @@ function publicLesson(lesson) {
 }
 
 // src/server/speaking/repository.ts
-var import_node_crypto5 = __toESM(require("node:crypto"), 1);
+var import_node_crypto9 = __toESM(require("node:crypto"), 1);
 var queryAll = sqliteQueryAll;
 var queryOne = sqliteQueryOne;
 var transaction = sqliteImmediateTransaction;
@@ -6869,7 +9611,7 @@ async function saveLesson(actor, input, id3, revision) {
     const row = id3 ? db.one("SELECT data_json FROM speaking_lessons WHERE id=?", [id3]) : void 0;
     const previous = id3 ? owned(row ? decode(row) : void 0, actor) : void 0;
     if (previous && previous.revision !== revision) throw new SpeakingError(409, "REVISION_CONFLICT", "B\xE0i \u0111\xE3 \u0111\u01B0\u1EE3c s\u1EEDa \u1EDF n\u01A1i kh\xE1c. H\xE3y t\u1EA3i l\u1EA1i.");
-    const lesson = { ...data, id: previous?.id || import_node_crypto5.default.randomUUID(), ownerId: previous?.ownerId || actor.id, revision: (previous?.revision || 0) + 1, versionId: "", status: "draft", createdAt: previous?.createdAt || now2, updatedAt: now2 };
+    const lesson = { ...data, id: previous?.id || import_node_crypto9.default.randomUUID(), ownerId: previous?.ownerId || actor.id, revision: (previous?.revision || 0) + 1, versionId: "", status: "draft", createdAt: previous?.createdAt || now2, updatedAt: now2 };
     db.run(
       "INSERT INTO speaking_lessons(id,owner_id,status,grade,kind,revision,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,grade=excluded.grade,kind=excluded.kind,revision=excluded.revision,updated_at=excluded.updated_at,data_json=excluded.data_json",
       [lesson.id, lesson.ownerId, lesson.status, lesson.grade, lesson.kind, lesson.revision, lesson.createdAt, now2, JSON.stringify(lesson)]
@@ -7002,7 +9744,7 @@ async function prepareSession(actor, studentName, lessonId, clientRunId, context
     }
     const active = db.one("SELECT COUNT(*) n FROM speaking_sessions WHERE owner_key=? AND status='in_progress'", [actor.ownerKey]);
     if ((active?.n || 0) >= 10) throw new SpeakingError(429, "SESSION_LIMIT", "H\xE3y ho\xE0n th\xE0nh c\xE1c b\u1ED9 \u0111ang h\u1ECDc tr\u01B0\u1EDBc khi m\u1EDF l\u01B0\u1EE3t m\u1EDBi.");
-    const id3 = import_node_crypto6.default.randomUUID(), now2 = (/* @__PURE__ */ new Date()).toISOString();
+    const id3 = import_node_crypto10.default.randomUUID(), now2 = (/* @__PURE__ */ new Date()).toISOString();
     db.run("INSERT INTO speaking_sessions(id,owner_key,lesson_id,version_id,client_run_id,status,student_name,user_id,guest_id,class_id,class_name,total_items,created_at,data_json) VALUES (?,?,?,?,?,'in_progress',?,?,?,?,?,?,?,?)", [id3, actor.ownerKey, lessonId, snapshot.versionId, clientRunId, studentName, actor.kind === "user" ? actor.id : null, actor.kind === "guest" ? actor.id : null, context.classId || null, context.className || "", items.length, now2, JSON.stringify({ lesson: snapshot })]);
     return sessionView(db, sessionRow(db, id3, actor));
   });
@@ -10574,9 +13316,9 @@ function safeGuestId(value) {
 function tokenMatches(token, expectedHash) {
   if (!token || token.length < 32 || token.length > 512) return false;
   if (!/^[a-f0-9]{64}$/i.test(expectedHash)) return false;
-  const actual = import_node_crypto7.default.createHash("sha256").update(token).digest();
+  const actual = import_node_crypto11.default.createHash("sha256").update(token).digest();
   const expected = Buffer.from(expectedHash, "hex");
-  return actual.length === expected.length && import_node_crypto7.default.timingSafeEqual(actual, expected);
+  return actual.length === expected.length && import_node_crypto11.default.timingSafeEqual(actual, expected);
 }
 async function resolveLearningHistoryActor(req) {
   const user = req.user;
@@ -11164,9 +13906,9 @@ function parseListeningPart2InputVariants(value) {
 // src/server/listening/listeningValidation.ts
 var isText = (value, max = 500) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
 var unique = (values) => new Set(values).size === values.length;
-function validateRegion(region, path21, errors) {
+function validateRegion(region, path23, errors) {
   if (!region || !["rect", "ellipse", "polygon"].includes(region.shape)) {
-    errors.push(`${path21}: v\xF9ng t\u01B0\u01A1ng t\xE1c kh\xF4ng h\u1EE3p l\u1EC7.`);
+    errors.push(`${path23}: v\xF9ng t\u01B0\u01A1ng t\xE1c kh\xF4ng h\u1EE3p l\u1EC7.`);
     return;
   }
   for (const [key2, value] of Object.entries({
@@ -11176,25 +13918,25 @@ function validateRegion(region, path21, errors) {
     height: region.height
   })) {
     if (!Number.isFinite(value) || value < 0 || value > 1) {
-      errors.push(`${path21}.${key2}: ph\u1EA3i n\u1EB1m trong kho\u1EA3ng 0\u20131.`);
+      errors.push(`${path23}.${key2}: ph\u1EA3i n\u1EB1m trong kho\u1EA3ng 0\u20131.`);
     }
   }
   if (region.width <= 0 || region.height <= 0 || region.x + region.width > 1 || region.y + region.height > 1) {
-    errors.push(`${path21}: v\xF9ng t\u01B0\u01A1ng t\xE1c v\u01B0\u1EE3t ra ngo\xE0i h\xECnh.`);
+    errors.push(`${path23}: v\xF9ng t\u01B0\u01A1ng t\xE1c v\u01B0\u1EE3t ra ngo\xE0i h\xECnh.`);
   }
   if (region.shape === "polygon") {
     if (!Array.isArray(region.points) || region.points.length < 3) {
-      errors.push(`${path21}: polygon c\u1EA7n \xEDt nh\u1EA5t 3 \u0111i\u1EC3m.`);
+      errors.push(`${path23}: polygon c\u1EA7n \xEDt nh\u1EA5t 3 \u0111i\u1EC3m.`);
     } else {
       region.points.forEach((point, index) => {
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) {
-          errors.push(`${path21}.points[${index}]: \u0111i\u1EC3m ph\u1EA3i n\u1EB1m trong kho\u1EA3ng 0\u20131.`);
+          errors.push(`${path23}.points[${index}]: \u0111i\u1EC3m ph\u1EA3i n\u1EB1m trong kho\u1EA3ng 0\u20131.`);
         }
       });
     }
   }
   if (region && !isValidListeningRegion(region)) {
-    errors.push(`${path21}: h\xECnh h\u1ECDc r\u1ED7ng, t\u1EF1 c\u1EAFt ho\u1EB7c kh\xF4ng h\u1EE3p l\u1EC7.`);
+    errors.push(`${path23}: h\xECnh h\u1ECDc r\u1ED7ng, t\u1EF1 c\u1EAFt ho\u1EB7c kh\xF4ng h\u1EE3p l\u1EC7.`);
   }
 }
 function regionsOverlap(a, b) {
@@ -11204,12 +13946,12 @@ function regionsOverlap(a, b) {
   const bottom = Math.min(a.y + a.height, b.y + b.height);
   return right - left > 0.01 && bottom - top > 0.01;
 }
-function validateRegionCollection(items, path21, errors) {
-  items.forEach((item, index) => validateRegion(item.region, `${path21}[${index}].region`, errors));
+function validateRegionCollection(items, path23, errors) {
+  items.forEach((item, index) => validateRegion(item.region, `${path23}[${index}].region`, errors));
   for (let first = 0; first < items.length; first += 1) {
     for (let second = first + 1; second < items.length; second += 1) {
       if (regionsOverlap(items[first].region, items[second].region)) {
-        errors.push(`${path21}: v\xF9ng "${items[first].id}" ch\u1ED3ng l\xEAn v\xF9ng "${items[second].id}".`);
+        errors.push(`${path23}: v\xF9ng "${items[first].id}" ch\u1ED3ng l\xEAn v\xF9ng "${items[second].id}".`);
       }
     }
   }
@@ -11533,7 +14275,7 @@ function sanitizeListeningContentForStudent(content) {
 }
 
 // src/server/listening-smart-import/service.ts
-var import_node_crypto8 = __toESM(require("node:crypto"), 1);
+var import_node_crypto12 = __toESM(require("node:crypto"), 1);
 
 // src/features/listening/part2TextLayout.ts
 var blankPattern = /\{\{([a-zA-Z0-9_-]+)\}\}/g;
@@ -12881,7 +15623,7 @@ async function createListeningSmartImportCandidate(input) {
   const selectedProvider = input.preferredProvider || DEFAULT_SMART_IMPORT_AI_PROVIDER_ID;
   let raw;
   if (input.images.length && input.analyzeVision) {
-    const requestId = `limport-analysis-${import_node_crypto8.default.randomUUID()}`;
+    const requestId = `limport-analysis-${import_node_crypto12.default.randomUUID()}`;
     const usedProviders = /* @__PURE__ */ new Set();
     const analyzeAndParse = async (prompt, images, schema2, schemaName, validateResponse) => {
       let parsed;
@@ -12922,7 +15664,7 @@ Your previous response was not valid for the required JSON schema and extraction
         } catch (reason) {
           const returnedProvider = cleanText(result.provider, 60) || "AI";
           lastParseError = cleanText(reason?.message || "JSON kh\xF4ng h\u1EE3p l\u1EC7.", 240);
-          const digest = import_node_crypto8.default.createHash("sha256").update(result.text).digest("hex").slice(0, 16);
+          const digest = import_node_crypto12.default.createHash("sha256").update(result.text).digest("hex").slice(0, 16);
           console.warn(`[ListeningSmartImport] request=${requestId} part=${input.part} schema=${schemaName} provider=${returnedProvider} attempt=${attempt} invalid-response length=${result.text.length} sha256=${digest}: ${lastParseError}`);
           if (attempt === 2) {
             const invalidJsonError = new Error(`Nh\xE0 cung c\u1EA5p AI tr\u1EA3 d\u1EEF li\u1EC7u kh\xF4ng h\u1EE3p l\u1EC7 cho Part ${input.part}. Draft ch\u01B0a \u0111\u01B0\u1EE3c thay \u0111\u1ED5i.`);
@@ -13116,7 +15858,7 @@ Your previous response was not valid for the required JSON schema and extraction
   warnings.push(...list(raw?.warnings).map((value) => cleanText(value, 500)).filter(Boolean));
   const data = normalizeData(input.part, raw, input.currentPart, warnings);
   return {
-    id: `limport-${import_node_crypto8.default.randomUUID()}`,
+    id: `limport-${import_node_crypto12.default.randomUUID()}`,
     moduleId: "mover",
     part: input.part,
     basePartHash: input.basePartHash,
@@ -13148,7 +15890,7 @@ function getListeningSmartImportRoleDefinitions(part2) {
 }
 
 // src/server/listening-pdf-import/manifest.ts
-var import_node_crypto9 = __toESM(require("node:crypto"), 1);
+var import_node_crypto13 = __toESM(require("node:crypto"), 1);
 var manifestSchema = {
   type: "object",
   additionalProperties: false,
@@ -13303,7 +16045,7 @@ async function createListeningPdfManifest(input) {
     error.status = 503;
     throw error;
   }
-  const requestId = `lpdf-manifest-${import_node_crypto9.default.randomUUID()}`;
+  const requestId = `lpdf-manifest-${import_node_crypto13.default.randomUUID()}`;
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
@@ -13339,9 +16081,9 @@ The previous manifest was invalid: ${lastError}. Re-read the visible PDF page la
 }
 
 // src/server/listening-pdf-import/transientSources.ts
-var import_node_crypto10 = __toESM(require("node:crypto"), 1);
-var import_node_fs7 = __toESM(require("node:fs"), 1);
-var import_node_path12 = __toESM(require("node:path"), 1);
+var import_node_crypto14 = __toESM(require("node:crypto"), 1);
+var import_node_fs11 = __toESM(require("node:fs"), 1);
+var import_node_path14 = __toESM(require("node:path"), 1);
 var SUPPORTED_MIME_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/webp"]);
 var EXTENSIONS = {
   "image/jpeg": ".jpg",
@@ -13351,20 +16093,20 @@ var EXTENSIONS = {
 var safeEqual = (left, right) => {
   const leftBuffer = Buffer.from(left);
   const rightBuffer = Buffer.from(right);
-  return leftBuffer.length === rightBuffer.length && import_node_crypto10.default.timingSafeEqual(leftBuffer, rightBuffer);
+  return leftBuffer.length === rightBuffer.length && import_node_crypto14.default.timingSafeEqual(leftBuffer, rightBuffer);
 };
 var sourcePath = (directory, payload) => {
   const extension = EXTENSIONS[payload.mimeType];
   if (!extension || !/^[0-9a-f-]{36}$/i.test(payload.sourceId)) throw new Error("Ngu\u1ED3n PDF t\u1EA1m kh\xF4ng h\u1EE3p l\u1EC7.");
-  const root = import_node_path12.default.resolve(directory);
-  const filePath = import_node_path12.default.resolve(directory, `${payload.sourceId}${extension}`);
-  if (!filePath.startsWith(`${root}${import_node_path12.default.sep}`)) throw new Error("\u0110\u01B0\u1EDDng d\u1EABn ngu\u1ED3n PDF t\u1EA1m kh\xF4ng h\u1EE3p l\u1EC7.");
+  const root = import_node_path14.default.resolve(directory);
+  const filePath = import_node_path14.default.resolve(directory, `${payload.sourceId}${extension}`);
+  if (!filePath.startsWith(`${root}${import_node_path14.default.sep}`)) throw new Error("\u0110\u01B0\u1EDDng d\u1EABn ngu\u1ED3n PDF t\u1EA1m kh\xF4ng h\u1EE3p l\u1EC7.");
   return filePath;
 };
 function createListeningPdfTransientSourceStore(options2) {
   const ttlMs = Math.min(30 * 60 * 1e3, Math.max(60 * 1e3, options2.ttlMs || 10 * 60 * 1e3));
-  import_node_fs7.default.mkdirSync(options2.directory, { recursive: true });
-  const sign = (encoded) => import_node_crypto10.default.createHmac("sha256", options2.secret).update(`listening-pdf-source:${encoded}`).digest("base64url");
+  import_node_fs11.default.mkdirSync(options2.directory, { recursive: true });
+  const sign = (encoded) => import_node_crypto14.default.createHmac("sha256", options2.secret).update(`listening-pdf-source:${encoded}`).digest("base64url");
   const decode3 = (token, ownerId) => {
     const [encoded, signature, extra] = String(token || "").split(".");
     if (!encoded || !signature || extra || !safeEqual(signature, sign(encoded))) {
@@ -13382,7 +16124,7 @@ function createListeningPdfTransientSourceStore(options2) {
   };
   const removePayload = async (payload) => {
     const filePath = sourcePath(options2.directory, payload);
-    await import_node_fs7.default.promises.rm(filePath, { force: true });
+    await import_node_fs11.default.promises.rm(filePath, { force: true });
   };
   return {
     async create(ownerId, mimeType, data) {
@@ -13391,14 +16133,14 @@ function createListeningPdfTransientSourceStore(options2) {
       }
       const payload = {
         version: 1,
-        sourceId: import_node_crypto10.default.randomUUID(),
+        sourceId: import_node_crypto14.default.randomUUID(),
         ownerId,
         mimeType,
         expiresAt: Date.now() + ttlMs
       };
       const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
       const filePath = sourcePath(options2.directory, payload);
-      await import_node_fs7.default.promises.writeFile(filePath, data, { flag: "wx" });
+      await import_node_fs11.default.promises.writeFile(filePath, data, { flag: "wx" });
       const cleanupTimer = setTimeout(() => {
         void removePayload(payload);
       }, ttlMs + 1e3);
@@ -13410,7 +16152,7 @@ function createListeningPdfTransientSourceStore(options2) {
       const filePath = sourcePath(options2.directory, payload);
       let data;
       try {
-        data = await import_node_fs7.default.promises.readFile(filePath);
+        data = await import_node_fs11.default.promises.readFile(filePath);
       } catch (reason) {
         if (reason?.code === "ENOENT") throw new Error("Ngu\u1ED3n PDF t\u1EA1m kh\xF4ng c\xF2n t\u1ED3n t\u1EA1i. Vui l\xF2ng t\u1EA3i l\u1EA1i.");
         throw reason;
@@ -13857,12 +16599,16 @@ function createListeningRouter(dependencies) {
         }
         const digest = sha256(buffer);
         const storageKey = `${digest}${extension}`;
-        const finalPath = import_path3.default.join(mediaDir, storageKey);
-        temporaryPath = import_path3.default.join(mediaDir, `.${digest}.${import_crypto.default.randomUUID()}.tmp`);
-        import_fs3.default.writeFileSync(temporaryPath, buffer, { flag: "wx" });
-        if (import_fs3.default.existsSync(finalPath)) import_fs3.default.unlinkSync(temporaryPath);
-        else import_fs3.default.renameSync(temporaryPath, finalPath);
-        temporaryPath = "";
+        const writeLocal = () => {
+          const finalPath = import_path3.default.join(mediaDir, storageKey);
+          temporaryPath = import_path3.default.join(mediaDir, `.${digest}.${import_crypto.default.randomUUID()}.tmp`);
+          import_fs3.default.writeFileSync(temporaryPath, buffer, { flag: "wx" });
+          if (import_fs3.default.existsSync(finalPath)) import_fs3.default.unlinkSync(temporaryPath);
+          else import_fs3.default.renameSync(temporaryPath, finalPath);
+          temporaryPath = "";
+        };
+        if (dependencies.mediaStorage) await dependencies.mediaStorage.write("listening-media", storageKey, buffer, writeLocal);
+        else writeLocal();
         const existingSnapshot = await db.collection("listening_assets").where("storageKey", "==", storageKey).get();
         let existing = null;
         existingSnapshot.forEach((document) => {
@@ -14130,7 +16876,7 @@ function createListeningRouter(dependencies) {
         const root = import_path3.default.resolve(mediaDir);
         const filePath = import_path3.default.resolve(mediaDir, asset.storageKey);
         if (!filePath.startsWith(`${root}${import_path3.default.sep}`)) throw apiError(400, "\u0110\u01B0\u1EDDng d\u1EABn \u1EA3nh ngu\u1ED3n kh\xF4ng h\u1EE3p l\u1EC7.");
-        const data = await import_fs3.default.promises.readFile(filePath);
+        const data = dependencies.mediaStorage ? await dependencies.mediaStorage.readImage(asset.storageKey, IMAGE_MAX_BYTES) : await import_fs3.default.promises.readFile(filePath);
         if (data.length > IMAGE_MAX_BYTES) throw apiError(413, "M\u1ED9t \u1EA3nh ngu\u1ED3n v\u01B0\u1EE3t qu\xE1 gi\u1EDBi h\u1EA1n dung l\u01B0\u1EE3ng.");
         totalImageBytes += data.length;
         if (totalImageBytes > 30 * 1024 * 1024) throw apiError(413, "T\u1ED5ng dung l\u01B0\u1EE3ng \u1EA3nh ngu\u1ED3n v\u01B0\u1EE3t qu\xE1 30 MB.");
@@ -16758,7 +19504,7 @@ function sanitizeMoverReadingWritingAnswers(inputContent, input) {
 }
 
 // src/server/mover-reading-writing/moverReadingWritingSmartImportService.ts
-var import_node_crypto11 = __toESM(require("node:crypto"), 1);
+var import_node_crypto15 = __toESM(require("node:crypto"), 1);
 
 // src/features/exam-platform/chatGptJsonOutput.ts
 var CHATGPT_COPYABLE_JSON_OUTPUT_INSTRUCTION = [
@@ -17059,7 +19805,7 @@ function providerRequestError(reason) {
   return error;
 }
 async function createMoverReadingWritingSmartImportCandidate(input) {
-  const requestId = import_node_crypto11.default.randomUUID();
+  const requestId = import_node_crypto15.default.randomUUID();
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const correction = attempt === 1 ? "" : [
@@ -17090,7 +19836,7 @@ async function createMoverReadingWritingSmartImportCandidate(input) {
       const normalized7 = validateAndNormalizeMoverReadingWritingImport(input.part, parseJson5(result.text));
       const providerWarnings = Array.isArray(result.errors) ? result.errors.map((error) => String(error).slice(0, 300)).filter(Boolean) : [];
       return {
-        id: `mrw-import-${import_node_crypto11.default.randomUUID()}`,
+        id: `mrw-import-${import_node_crypto15.default.randomUUID()}`,
         moduleId: "mover",
         paperId: "reading-writing",
         part: input.part,
@@ -17504,7 +20250,7 @@ function createMoverReadingWritingRouter(dependencies) {
         if (!filePath.startsWith(`${root}${import_path4.default.sep}`)) throw apiError2(400, "\u0110\u01B0\u1EDDng d\u1EABn \u1EA3nh ngu\u1ED3n v\u01B0\u1EE3t ngo\xE0i th\u01B0 m\u1EE5c media.");
         let data;
         try {
-          data = await import_fs4.default.promises.readFile(filePath);
+          data = dependencies.mediaStorage ? await dependencies.mediaStorage.readImage(storageKey, SMART_IMPORT_IMAGE_MAX_BYTES) : await import_fs4.default.promises.readFile(filePath);
         } catch {
           throw apiError2(404, "File \u1EA3nh ngu\u1ED3n kh\xF4ng c\xF2n t\u1ED3n t\u1EA1i tr\xEAn m\xE1y ch\u1EE7.");
         }
@@ -18639,7 +21385,7 @@ function getWritingGradingProviders(config) {
 }
 
 // src/server/exam-platform/starterSceneRouter.ts
-var import_node_crypto12 = __toESM(require("node:crypto"), 1);
+var import_node_crypto16 = __toESM(require("node:crypto"), 1);
 var import_express7 = __toESM(require("express"), 1);
 
 // src/features/listening-library/routes.ts
@@ -18859,7 +21605,7 @@ function createStarterSceneRouter({ db, authenticateUser: authenticateUser2, req
         if (seenIds.has(value.id) || seenSets.has(value.setId)) throw failure(400, "M\u1ED9t b\xE0i ch\u1EC9 xu\u1EA5t hi\u1EC7n m\u1ED9t l\u1EA7n trong danh s\xE1ch.");
         seenIds.add(value.id);
         seenSets.add(value.setId);
-        return { id: prior ? prior.id : import_node_crypto12.default.randomUUID(), setId: value.setId };
+        return { id: prior ? prior.id : import_node_crypto16.default.randomUUID(), setId: value.setId };
       });
       if (req.user?.role !== "super_admin") {
         const foreign = (entry) => !manage(req.user, byId.get(entry.setId));
@@ -20133,7 +22879,7 @@ function isLocalServerAuthBypassAllowed(input) {
 }
 
 // src/server/learning-history/learningAttemptProjector.ts
-var import_node_crypto13 = __toESM(require("node:crypto"), 1);
+var import_node_crypto17 = __toESM(require("node:crypto"), 1);
 
 // src/lib/grammarPassages.ts
 var GRAMMAR_PASSAGE_MAX_LENGTH = 1e5;
@@ -20307,7 +23053,7 @@ function studyDateInBangkok(value) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 function deterministicLearningAttemptId(sourceType, sourceRecordId) {
-  const digest = import_node_crypto13.default.createHash("sha256").update(`learning-attempt-v1:${sourceType}:${sourceRecordId}`).digest("hex");
+  const digest = import_node_crypto17.default.createHash("sha256").update(`learning-attempt-v1:${sourceType}:${sourceRecordId}`).digest("hex");
   return `attempt-${digest.slice(0, 40)}`;
 }
 function resolveOwnership(source) {
@@ -20696,7 +23442,7 @@ function projectGrammarAttempt(grammarAttempt, grammarSet = {}, options2 = {}) {
 }
 
 // src/server/publicStudentIdentity.ts
-var import_node_crypto14 = __toESM(require("node:crypto"), 1);
+var import_node_crypto18 = __toESM(require("node:crypto"), 1);
 function normalizedName(value) {
   return String(value || "").normalize("NFKC").trim().toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").slice(0, 300);
 }
@@ -20704,7 +23450,7 @@ function createPublicStudentKey(data, secret) {
   const identity = String(
     data?.ownerKey || (data?.userId ? `user:${data.userId}` : "") || (data?.guestId ? `guest:${data.guestId}` : "") || (data?.studentId ? `student:${data.studentId}` : "") || `name:${normalizedName(data?.studentName || "H\u1ECDc sinh")}`
   ).normalize("NFKC").trim().slice(0, 300);
-  return `student-${import_node_crypto14.default.createHmac("sha256", secret).update(identity).digest("hex").slice(0, 24)}`;
+  return `student-${import_node_crypto18.default.createHmac("sha256", secret).update(identity).digest("hex").slice(0, 24)}`;
 }
 function sanitizePublicStudentRecord(value, secret) {
   const {
@@ -20931,7 +23677,7 @@ function resolveTrustedRole(decodedToken, storedProfile = {}, bootstrapEmails) {
 }
 
 // src/server/httpHardening.ts
-var import_node_crypto15 = __toESM(require("node:crypto"), 1);
+var import_node_crypto19 = __toESM(require("node:crypto"), 1);
 var DEFAULT_JSON_BODY_LIMIT = "100kb";
 function parseTrustedProxyHops(value) {
   if (value === void 0 || value === null || value === "") return 0;
@@ -21031,7 +23777,7 @@ function createFixedWindowRateLimiter(options2) {
 function safeEqualSecret(provided, configured) {
   const left = Buffer.from(String(provided || ""));
   const right = Buffer.from(String(configured || ""));
-  return left.length > 0 && left.length === right.length && import_node_crypto15.default.timingSafeEqual(left, right);
+  return left.length > 0 && left.length === right.length && import_node_crypto19.default.timingSafeEqual(left, right);
 }
 
 // src/server/legacySessionAccess.ts
@@ -21056,14 +23802,14 @@ function canUseLegacyGuestSessionUpdate(options2) {
 }
 
 // src/server/runtimeConfig.ts
-var import_node_path13 = __toESM(require("node:path"), 1);
+var import_node_path15 = __toESM(require("node:path"), 1);
 function resolvePersistentDirectory(options2) {
   const configured = options2.env[options2.variable]?.trim();
-  if (configured) return import_node_path13.default.resolve(configured);
+  if (configured) return import_node_path15.default.resolve(configured);
   if (options2.env.NODE_ENV === "production") {
     throw new Error(`${options2.variable} is required in production.`);
   }
-  return import_node_path13.default.resolve(options2.cwd || process.cwd(), ".data", options2.localDirectory);
+  return import_node_path15.default.resolve(options2.cwd || process.cwd(), ".data", options2.localDirectory);
 }
 function resolveDevQuotaApiKey(env, warn = console.warn) {
   const configured = env.DEVQUOTA_API_KEY?.trim();
@@ -21486,12 +24232,12 @@ function httpBodyError() {
 }
 
 // src/server/vocab-images/service.ts
-var import_node_crypto17 = __toESM(require("node:crypto"), 1);
-var import_node_fs8 = __toESM(require("node:fs"), 1);
-var import_node_path14 = __toESM(require("node:path"), 1);
+var import_node_crypto21 = __toESM(require("node:crypto"), 1);
+var import_node_fs12 = __toESM(require("node:fs"), 1);
+var import_node_path16 = __toESM(require("node:path"), 1);
 
 // src/server/vocab-images/downloadSecurity.ts
-var import_promises6 = __toESM(require("node:dns/promises"), 1);
+var import_promises7 = __toESM(require("node:dns/promises"), 1);
 var import_node_net2 = __toESM(require("node:net"), 1);
 var MIME_ALIASES = {
   "image/jpeg": "image/jpeg",
@@ -21527,7 +24273,7 @@ function hostnameMatchesAllowlist(hostname, allowedHosts) {
   });
 }
 async function defaultResolveHost(hostname) {
-  const records3 = await import_promises6.default.lookup(hostname, { all: true, verbatim: true });
+  const records3 = await import_promises7.default.lookup(hostname, { all: true, verbatim: true });
   return records3.map((record4) => ({ address: record4.address, family: record4.family }));
 }
 async function assertSafeUrl(value, allowedHosts, resolveHost) {
@@ -21643,7 +24389,7 @@ async function downloadImageSecurely(sourceUrl, options2) {
 }
 
 // src/server/vocab-images/generationProviders.ts
-var import_node_crypto16 = __toESM(require("node:crypto"), 1);
+var import_node_crypto20 = __toESM(require("node:crypto"), 1);
 var STALI_IMAGE_MODEL = "req/gpt-image-2";
 var DEVQUOTA_IMAGE_MODEL = "gpt-image-2";
 var SEEDVIS_NANO_BANANA_2_MODEL = "NARWHAL";
@@ -21776,7 +24522,7 @@ function seedvisProvider(input) {
       const headers = {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": import_node_crypto16.default.randomUUID()
+        "Idempotency-Key": import_node_crypto20.default.randomUUID()
       };
       const created = await fetchUpstream(input.fetchImpl, `${baseUrl}/developer/generations`, {
         method: "POST",
@@ -21922,7 +24668,7 @@ var BATCH_JOB_RESULT_COLLECTION = "vocab_image_batch_job_results";
 var BATCH_JOB_TTL_MS = 24 * 60 * 60 * 1e3;
 var BATCH_JOB_LEASE_MS = 60 * 1e3;
 var BATCH_JOB_HEARTBEAT_MS = 20 * 1e3;
-var BATCH_WORKER_INSTANCE_ID = `vimgworker-${process.pid}-${import_node_crypto17.default.randomUUID()}`;
+var BATCH_WORKER_INSTANCE_ID = `vimgworker-${process.pid}-${import_node_crypto21.default.randomUUID()}`;
 function httpError2(status, message) {
   return Object.assign(new Error(message), { status });
 }
@@ -21937,7 +24683,7 @@ function isGenerationProviderId(value) {
   return value === "stali" || value === "devquota" || value === "seedvis-nano-banana-2" || value === "seedvis-nano-banana-pro";
 }
 function cleanFileName(value) {
-  const baseName = import_node_path14.default.basename(String(value || "image")).replace(/[\u0000-\u001f<>:"/\\|?*]+/g, "-").trim();
+  const baseName = import_node_path16.default.basename(String(value || "image")).replace(/[\u0000-\u001f<>:"/\\|?*]+/g, "-").trim();
   return (baseName || "image").slice(0, 180);
 }
 function createConcurrencyLimiter(concurrency) {
@@ -21996,8 +24742,8 @@ var VocabImageLibraryService = class {
   }
   async storeBytes(input) {
     const validated = validateImageBytes(input.bytes, input.declaredMimeType, this.maxBytes);
-    const sha2564 = import_node_crypto17.default.createHash("sha256").update(input.bytes).digest("hex");
-    const idHash = import_node_crypto17.default.createHash("sha256").update(`${input.provider}:${sha2564}`).digest("hex");
+    const sha2564 = import_node_crypto21.default.createHash("sha256").update(input.bytes).digest("hex");
+    const idHash = import_node_crypto21.default.createHash("sha256").update(`${input.provider}:${sha2564}`).digest("hex");
     const id3 = `vimg-${idHash.slice(0, 40)}`;
     const storageKey = `${sha2564}.${validated.extension}`;
     const publicPrefix = `/${this.options.publicPrefix.replace(/^\/+|\/+$/g, "")}`;
@@ -22009,21 +24755,25 @@ var VocabImageLibraryService = class {
       if (asset2?.sha256 === sha2564 && asset2?.publicUrl === publicUrl) return asset2;
       throw httpError2(409, "M\xE3 \u1EA3nh qu\u1EA3n l\xFD \u0111\xE3 t\u1ED3n t\u1EA1i v\u1EDBi n\u1ED9i dung kh\xE1c.");
     }
-    import_node_fs8.default.mkdirSync(this.options.imageDir, { recursive: true });
-    const finalPath = import_node_path14.default.join(this.options.imageDir, storageKey);
-    if (!import_node_fs8.default.existsSync(finalPath)) {
-      const temporaryPath = import_node_path14.default.join(this.options.imageDir, `.tmp-${process.pid}-${import_node_crypto17.default.randomUUID()}`);
-      try {
-        import_node_fs8.default.writeFileSync(temporaryPath, input.bytes, { flag: "wx" });
+    const writeLocal = () => {
+      import_node_fs12.default.mkdirSync(this.options.imageDir, { recursive: true });
+      const finalPath = import_node_path16.default.join(this.options.imageDir, storageKey);
+      if (!import_node_fs12.default.existsSync(finalPath)) {
+        const temporaryPath = import_node_path16.default.join(this.options.imageDir, `.tmp-${process.pid}-${import_node_crypto21.default.randomUUID()}`);
         try {
-          import_node_fs8.default.renameSync(temporaryPath, finalPath);
-        } catch (error) {
-          if (!import_node_fs8.default.existsSync(finalPath)) throw error;
+          import_node_fs12.default.writeFileSync(temporaryPath, input.bytes, { flag: "wx" });
+          try {
+            import_node_fs12.default.renameSync(temporaryPath, finalPath);
+          } catch (error) {
+            if (!import_node_fs12.default.existsSync(finalPath)) throw error;
+          }
+        } finally {
+          if (import_node_fs12.default.existsSync(temporaryPath)) import_node_fs12.default.unlinkSync(temporaryPath);
         }
-      } finally {
-        if (import_node_fs8.default.existsSync(temporaryPath)) import_node_fs8.default.unlinkSync(temporaryPath);
       }
-    }
+    };
+    if (this.options.mediaStorage) await this.options.mediaStorage.write("vocab-images", storageKey, input.bytes, writeLocal);
+    else writeLocal();
     const timestamp = this.now().toISOString();
     const asset = {
       id: id3,
@@ -22068,7 +24818,7 @@ var VocabImageLibraryService = class {
         bytes: downloaded.bytes,
         declaredMimeType: downloaded.mimeType,
         provider: provider2.id,
-        externalId: generated.requestId || `${provider2.id}-${import_node_crypto17.default.randomUUID()}`,
+        externalId: generated.requestId || `${provider2.id}-${import_node_crypto21.default.randomUUID()}`,
         title: `\u1EA2nh t\u1EEB v\u1EF1ng: ${term}`,
         author: `${provider2.label} \xB7 ${provider2.model}`,
         license: "\u1EA2nh do AI t\u1EA1o theo y\xEAu c\u1EA7u c\u1EE7a gi\xE1o vi\xEAn",
@@ -22088,7 +24838,7 @@ var VocabImageLibraryService = class {
   async upload(input, actorId) {
     if (!input.rightsConfirmed) throw httpError2(400, "Gi\xE1o vi\xEAn ph\u1EA3i x\xE1c nh\u1EADn c\xF3 quy\u1EC1n s\u1EED d\u1EE5ng \u1EA3nh tr\u01B0\u1EDBc khi t\u1EA3i l\xEAn.");
     const fileName = cleanFileName(input.fileName);
-    const sha = import_node_crypto17.default.createHash("sha256").update(input.bytes).digest("hex");
+    const sha = import_node_crypto21.default.createHash("sha256").update(input.bytes).digest("hex");
     return this.storeBytes({
       bytes: input.bytes,
       declaredMimeType: input.declaredMimeType,
@@ -22109,7 +24859,7 @@ var VocabImageLibraryService = class {
     const prepared = this.prepareBatch(rawProvider, rawItems);
     const now2 = this.now();
     const job = {
-      id: `vimgjob-${import_node_crypto17.default.randomUUID()}`,
+      id: `vimgjob-${import_node_crypto21.default.randomUUID()}`,
       actorId: clean2(actorId, 200),
       provider: prepared.providerChoice,
       status: "queued",
@@ -23780,7 +26530,7 @@ function isWeakVocabularyExample(example, word) {
   return normalizedExample.startsWith("the word ") || normalizedExample.startsWith("this word ") || normalizedExample.includes("appears often in everyday english") || normalizedExample.includes("students should practice") || normalizedExample.includes("is a vocabulary word");
 }
 function hashText(value) {
-  return Array.from(value || "").reduce((hash3, char) => (hash3 << 5) - hash3 + char.charCodeAt(0) | 0, 0);
+  return Array.from(value || "").reduce((hash5, char) => (hash5 << 5) - hash5 + char.charCodeAt(0) | 0, 0);
 }
 function buildFallbackExample(word, meaning) {
   const wordForSentence = String(word || "").trim() || "learning";
@@ -24831,7 +27581,7 @@ function createGrammarAttemptRepository(options2) {
 }
 
 // src/server/grammar/passageExercises.ts
-var import_node_crypto18 = require("node:crypto");
+var import_node_crypto22 = require("node:crypto");
 var fail4 = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
@@ -24902,7 +27652,7 @@ function updateBankAnswers(attempt, payload, timestamp) {
     used.add(tokenId);
     const isCorrect = bank.has(question.correctOptionId || "") && grammarTokenText(bank.get(tokenId).text) === grammarTokenText(bank.get(question.correctOptionId).text);
     return {
-      id: `grammar-bank-answer-${(0, import_node_crypto18.createHash)("sha256").update(`${attempt.id}:${id3}`).digest("hex").slice(0, 32)}`,
+      id: `grammar-bank-answer-${(0, import_node_crypto22.createHash)("sha256").update(`${attempt.id}:${id3}`).digest("hex").slice(0, 32)}`,
       attemptQuestionId: id3,
       questionId: question.questionId,
       selectedOptionId: tokenId,
@@ -24926,7 +27676,7 @@ function grammarReviewEnabled(attempt, set) {
 }
 
 // src/server/grammar/mixedExercises.ts
-var import_node_crypto19 = require("node:crypto");
+var import_node_crypto23 = require("node:crypto");
 var fail5 = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
@@ -25042,7 +27792,7 @@ function updateMixedAnswers(attempt, payload, timestamp, buildAnswer) {
   if (!block || !bankMutation && !question || payload.blockId !== void 0 && payload.blockId !== block.id) return fail5(400, "Nh\xF3m b\xE0i ho\u1EB7c c\xE2u h\u1ECFi kh\xF4ng h\u1EE3p l\u1EC7.");
   if (bankMutation && (block.type !== "passage_drag_drop" || payload.attemptQuestionId !== void 0 || !payload.bankAnswers || typeof payload.bankAnswers !== "object" || Array.isArray(payload.bankAnswers))) return fail5(400, "Danh s\xE1ch v\u1ECB tr\xED th\u1EBB t\u1EEB kh\xF4ng h\u1EE3p l\u1EC7.");
   if (!bankMutation && (block.type === "passage_drag_drop" || question?.questionType !== "multiple_choice")) return fail5(400, "C\xE2u h\u1ECFi c\u1EA7n l\u01B0u theo \u0111\xFAng d\u1EA1ng b\xE0i.");
-  const mutationHash = (0, import_node_crypto19.createHash)("sha256").update(JSON.stringify(bankMutation ? { blockId: block.id, bankAnswers: Object.entries(payload.bankAnswers).sort(([left], [right]) => left.localeCompare(right)) } : { blockId: block.id, attemptQuestionId: question.id, selectedOptionId: payload.selectedOptionId })).digest("hex");
+  const mutationHash = (0, import_node_crypto23.createHash)("sha256").update(JSON.stringify(bankMutation ? { blockId: block.id, bankAnswers: Object.entries(payload.bankAnswers).sort(([left], [right]) => left.localeCompare(right)) } : { blockId: block.id, attemptQuestionId: question.id, selectedOptionId: payload.selectedOptionId })).digest("hex");
   if (attempt.lastAnswerMutationId === payload.mutationId) {
     if (attempt.lastAnswerMutationHash !== mutationHash) return fail5(409, "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho \u0111\xE1p \xE1n kh\xE1c.");
     return { attempt, answer: question ? attempt.answers.find((answer2) => answer2.attemptQuestionId === question.id) : void 0, feedback: null };
@@ -26715,19 +29465,16 @@ function createAccountRouter(options2) {
   return router;
 }
 
-// src/server/ioe-violympic/router.ts
-var import_express24 = __toESM(require("express"), 1);
-
-// src/server/ioe-violympic/practice.ts
-var import_node_crypto22 = __toESM(require("node:crypto"), 1);
+// src/server/ioe-violympic/ioePapers.ts
+var import_node_crypto26 = __toESM(require("node:crypto"), 1);
 
 // src/shared/competition/imageFiles.ts
 var object2 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 function imagePath(value) {
   if (typeof value !== "string" || !value || value !== value.trim()) throw new Error("T\xEAn \u1EA3nh ph\u1EA3i l\xE0 \u0111\u01B0\u1EDDng d\u1EABn kh\xF4ng r\u1ED7ng, kh\xF4ng c\xF3 kho\u1EA3ng tr\u1EAFng \u1EDF \u0111\u1EA7u/cu\u1ED1i.");
-  const path21 = value.replaceAll("\\", "/").normalize("NFC");
-  if (path21.length > 500 || /[\u0000-\u001f\u007f:]/.test(path21) || path21.startsWith("/") || path21.split("/").some((part2) => !part2 || part2 === "." || part2 === "..")) throw new Error(`\u0110\u01B0\u1EDDng d\u1EABn kh\xF4ng h\u1EE3p l\u1EC7: ${value}`);
-  return path21;
+  const path23 = value.replaceAll("\\", "/").normalize("NFC");
+  if (path23.length > 500 || /[\u0000-\u001f\u007f:]/.test(path23) || path23.startsWith("/") || path23.split("/").some((part2) => !part2 || part2 === "." || part2 === "..")) throw new Error(`\u0110\u01B0\u1EDDng d\u1EABn kh\xF4ng h\u1EE3p l\u1EC7: ${value}`);
+  return path23;
 }
 function references(node) {
   const result = [];
@@ -26961,7 +29708,6 @@ var IMPORT_SUBJECT_PROMPTS = {
   },
   english: {
     language: "Gi\u1EEF nguy\xEAn n\u1ED9i dung ti\u1EBFng Anh c\u1EE7a c\xE2u h\u1ECFi, \u0111o\u1EA1n v\u0103n, ph\u01B0\u01A1ng \xE1n v\xE0 \u0111\xE1p \xE1n. Vi\u1EBFt explanation b\u1EB1ng ti\u1EBFng Vi\u1EC7t d\u1EC5 hi\u1EC3u; ch\u1EC9 ch\xFA gi\u1EA3i ngh\u0129a t\u1EEB/c\u1EA5u tr\xFAc khi c\u1EA7n.",
-    metadata: "Th\xEAm domain (vocabulary/grammar/reading/listening) v\xE0 difficulty (1\u20135 theo l\u1EDBp) v\xEC b\u1ED9 ch\u1ECDn c\xE2u c\u1EE7a m\xF4n n\xE0y d\xF9ng hai ti\xEAu ch\xED \u0111\xF3.",
     teaching: "Gi\u1EA3i th\xEDch ngh\u0129a t\u1EEB, d\u1EA5u hi\u1EC7u ng\u1EEF ph\xE1p ho\u1EB7c chi ti\u1EBFt l\xE0m b\u1EB1ng ch\u1EE9ng \u0111\u1ECDc/nghe gi\xFAp ch\u1ECDn hay vi\u1EBFt \u0111\xE1p \xE1n. Kh\xF4ng b\u1ECBa n\u1ED9i dung b\xE0i nghe ho\u1EB7c \u0111o\u1EA1n v\u0103n ch\u01B0a c\xF3 trong ngu\u1ED3n; n\u1EBFu thi\u1EBFu th\xEC ghi r\xF5 ph\u1EA7n c\u1EA7n gi\xE1o vi\xEAn cung c\u1EA5p trong teacherNote."
   }
 };
@@ -26974,7 +29720,6 @@ function buildImportPrompt(scope) {
     'Ch\u1EC9 tr\u1EA3 m\u1ED9t JSON {"questions":[...]}. M\u1ED7i c\xE2u g\u1ED3m title (y\xEAu c\u1EA7u/ti\xEAu \u0111\u1EC1 ngu\u1ED3n), sourceNumber (s\u1ED1 c\xE2u ngu\u1ED3n), prompt (nguy\xEAn v\u0103n c\xE2u h\u1ECFi), options, answer, explanation (h\u01B0\u1EDBng d\u1EABn gi\u1EA3i cho h\u1ECDc sinh), teacherNote (ghi ch\xFA ri\xEAng cho gi\xE1o vi\xEAn; kh\xF4ng c\xF3 th\xEC ""). passage ch\u1EC9 th\xEAm khi ngu\u1ED3n c\xF3 \u0111o\u1EA1n v\u0103n b\u1EB1ng ch\u1EEF d\xF9ng chung cho nhi\u1EC1u c\xE2u, ch\xE9p nguy\xEAn v\u0103n; n\u1EBFu kh\xF4ng c\xF3 th\xEC b\u1ECF ho\u1EB7c \u0111\u1EC3 "". Ch\u1EC9 d\xF9ng c\xE1c tr\u01B0\u1EDDng \u0111\u01B0\u1EE3c y\xEAu c\u1EA7u trong prompt n\xE0y.',
     "Tr\u1EAFc nghi\u1EC7m m\u1ED9t \u0111\xE1p \xE1n: options l\xE0 m\u1EA3ng chu\u1ED7i, gi\u1EEF \u0111\u1EE7 ph\u01B0\u01A1ng \xE1n ch\u1EEF theo th\u1EE9 t\u1EF1 ngu\u1ED3n, kh\xF4ng \xE9p 4; answer l\xE0 nh\xE3n A/B/... \u0111\xFAng. Tr\u1EA3 l\u1EDDi ng\u1EAFn: options:[], answer l\xE0 \u0111\xE1p \xE1n ngu\u1ED3n. Kh\xF4ng th\xEAm questionType.",
     ...subjectPrompt.answers ? [subjectPrompt.answers] : [],
-    ...subjectPrompt.metadata ? [subjectPrompt.metadata] : [],
     'H\xCCNH \u1EA2NH: gi\xE1o vi\xEAn t\u1EF1 t\u1EA3i \u1EA3nh v\xE0o c\xE2u h\u1ECFi/ph\u01B0\u01A1ng \xE1n. Kh\xF4ng di\u1EC5n gi\u1EA3i h\xECnh ho\u1EB7c bi\u1EC3u \u0111\u1ED3 th\xE0nh d\u1EEF ki\u1EC7n trong prompt/passage; kh\xF4ng d\u1ECBch h\xECnh th\xE0nh text ho\u1EB7c emoji/icon. Ph\u01B0\u01A1ng \xE1n ch\u1EC9 c\xF3 h\xECnh gi\u1EEF ch\u1ED7 b\u1EB1ng {"text":""}; c\xF3 ch\u1EEF v\xE0 h\xECnh th\xEC ch\u1EC9 ch\xE9p ch\u1EEF g\u1ED1c. V\xED d\u1EE5 options:[{"text":""},{"text":""},{"text":""},{"text":""}], answer gi\u1EEF nh\xE3n ngu\u1ED3n. Kh\xF4ng b\u1ECF ph\u01B0\u01A1ng \xE1n h\xECnh hay \u0111\u1ED5i d\u1EA1ng c\xE2u; gi\xE1o vi\xEAn g\u1EAFn \u1EA3nh tr\u01B0\u1EDBc khi l\u01B0u. Ch\u1EC9 \u0111\u1ECDc h\xECnh \u0111\u1EC3 vi\u1EBFt explanation; nh\u1EADn x\xE9t t\u1EEB h\xECnh ch\u1EC9 n\u1EB1m trong l\u1EDDi gi\u1EA3i.',
     "explanation ph\u1EA3i d\u1EA1y tr\u1EBB t\u01B0 duy v\xE0 c\xE1ch l\xE0m, kh\xF4ng ch\u1EC9 ch\xE9p \u0111\xE1p \xE1n:",
     "1. Ngu\u1ED3n c\xF3 h\u01B0\u1EDBng d\u1EABn \u0111\u1EA7y \u0111\u1EE7: ki\u1EC3m tra, gi\u1EEF c\xE1ch l\xE0m \u0111\xFAng v\xE0 vi\u1EBFt r\xF5 t\u1EEBng b\u01B0\u1EDBc; b\u1ED5 sung l\xFD do ho\u1EB7c b\u01B0\u1EDBc c\xF2n thi\u1EBFu.",
@@ -26989,38 +29734,16 @@ function buildImportPrompt(scope) {
 }
 
 // src/server/ioe-violympic/repository.ts
-var import_node_crypto21 = __toESM(require("node:crypto"), 1);
+var import_node_crypto25 = __toESM(require("node:crypto"), 1);
 
 // src/server/ioe-violympic/selection.ts
-var import_node_crypto20 = __toESM(require("node:crypto"), 1);
-function allocate(total, weights) {
-  const sum = Object.values(weights).reduce((a, b) => a + b, 0);
-  const rows = Object.entries(weights).map(([key2, w]) => ({ key: key2, count: Math.floor(total * w / sum), remainder: total * w / sum % 1 }));
-  rows.sort((a, b) => b.remainder - a.remainder || a.key.localeCompare(b.key));
-  const remainder = total - rows.reduce((n, r) => n + r.count, 0);
-  rows.slice(0, remainder).forEach((r) => r.count++);
-  return Object.fromEntries(rows.map((r) => [r.key, r.count]));
-}
+var import_node_crypto24 = __toESM(require("node:crypto"), 1);
 function blueprint(scope) {
-  const total = defaultCount(scope.subject, scope.grade);
-  const weights = {
-    school: { 1: 45, 2: 40, 3: 15 },
-    district: { 1: 20, 2: 40, 3: 30, 4: 10 },
-    province: { 1: 10, 2: 25, 3: 40, 4: 20, 5: 5 },
-    national: { 1: 5, 2: 15, 3: 35, 4: 30, 5: 15 },
-    practice: scope.grade <= 2 ? { 1: 50, 2: 35, 3: 15 } : scope.grade <= 5 ? { 1: 20, 2: 40, 3: 30, 4: 10 } : { 1: 10, 2: 30, 3: 40, 4: 15, 5: 5 }
-  };
-  return {
-    ...scope,
-    total,
-    durationMinutes: 30,
-    domains: scope.subject === "english" ? allocate(total, scope.grade <= 2 ? { vocabulary: 45, grammar: 30, reading: 10, listening: 15 } : { vocabulary: 35, grammar: 35, reading: 15, listening: 15 }) : {},
-    difficulties: scope.subject === "english" ? allocate(total, weights[scope.level]) : {}
-  };
+  return { ...scope, total: defaultCount(scope.subject, scope.grade), durationMinutes: 30, domains: {}, difficulties: {} };
 }
 function fingerprint2(q) {
   const normalize = (v) => v.normalize("NFKC").toLocaleLowerCase("vi").replace(/\s+/g, " ").trim();
-  return import_node_crypto20.default.createHash("sha256").update(JSON.stringify([
+  return import_node_crypto24.default.createHash("sha256").update(JSON.stringify([
     q.subject,
     q.grade,
     q.level,
@@ -27035,60 +29758,10 @@ function fingerprint2(q) {
 function shuffle(items) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
-    const j = import_node_crypto20.default.randomInt(i + 1);
+    const j = import_node_crypto24.default.randomInt(i + 1);
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
-}
-function exactAllocation(pool, b) {
-  const domains = Object.keys(b.domains), difficulties = Object.keys(b.difficulties);
-  const size = 2 + domains.length + difficulties.length, sink = size - 1;
-  const capacity = Array.from({ length: size }, () => Array(size).fill(0));
-  const original = capacity.map((r) => [...r]);
-  const buckets = /* @__PURE__ */ new Map();
-  pool.forEach((q) => {
-    const key2 = `${q.domain}:${q.difficulty}`;
-    buckets.set(key2, [...buckets.get(key2) || [], q]);
-  });
-  domains.forEach((d, i) => {
-    capacity[0][i + 1] = b.domains[d];
-    difficulties.forEach((f, j) => {
-      capacity[i + 1][domains.length + j + 1] = buckets.get(`${d}:${f}`)?.length || 0;
-    });
-  });
-  difficulties.forEach((f, j) => {
-    capacity[domains.length + j + 1][sink] = b.difficulties[f];
-  });
-  capacity.forEach((r, i) => r.forEach((n, j) => {
-    original[i][j] = n;
-  }));
-  let flow = 0;
-  while (true) {
-    const prev = Array(size).fill(-1), queue = [0];
-    prev[0] = 0;
-    for (const u of queue) {
-      for (let v = 0; v < size; v++) if (prev[v] < 0 && capacity[u][v] > 0) {
-        prev[v] = u;
-        queue.push(v);
-      }
-    }
-    if (prev[sink] < 0) break;
-    let amount = Infinity;
-    for (let v = sink; v !== 0; v = prev[v]) amount = Math.min(amount, capacity[prev[v]][v]);
-    for (let v = sink; v !== 0; v = prev[v]) {
-      const u = prev[v];
-      capacity[u][v] -= amount;
-      capacity[v][u] += amount;
-    }
-    flow += amount;
-  }
-  if (flow !== b.total) return null;
-  const selected = [];
-  domains.forEach((d, i) => difficulties.forEach((f, j) => {
-    const count = original[i + 1][domains.length + j + 1] - capacity[i + 1][domains.length + j + 1];
-    selected.push(...(buckets.get(`${d}:${f}`) || []).slice(0, count));
-  }));
-  return selected;
 }
 function selectQuestions(input, b) {
   const seen = /* @__PURE__ */ new Set();
@@ -27099,26 +29772,7 @@ function selectQuestions(input, b) {
     return true;
   });
   if (pool.length < b.total) throw new CompetitionError(409, "BANK_INSUFFICIENT", `Kho c\xF3 ${pool.length} c\xE2u h\u1EE3p l\u1EC7 kh\xF4ng tr\xF9ng; c\u1EA7n ${b.total}, c\xF2n thi\u1EBFu ${b.total - pool.length} c\xE2u.`);
-  if (b.subject !== "english") return { questions: shuffle(pool.slice(0, b.total)), relaxed: false, warnings: [] };
-  const exact = exactAllocation(pool, b);
-  if (exact) return { questions: shuffle(exact), relaxed: false, warnings: [] };
-  const domains = {}, difficulties = {};
-  const selected = [], remaining = [...pool];
-  while (selected.length < b.total) {
-    let best = 0, priority = -Infinity;
-    remaining.forEach((q2, i) => {
-      const p = (b.domains[q2.domain] || 0) - (domains[q2.domain] || 0) + (b.difficulties[q2.difficulty] || 0) - (difficulties[q2.difficulty] || 0);
-      if (p > priority) {
-        priority = p;
-        best = i;
-      }
-    });
-    const [q] = remaining.splice(best, 1);
-    selected.push(q);
-    domains[q.domain] = (domains[q.domain] || 0) + 1;
-    difficulties[q.difficulty] = (difficulties[q.difficulty] || 0) + 1;
-  }
-  return { questions: shuffle(selected), relaxed: true, warnings: ["Kho ch\u01B0a \u0111\xE1p \u1EE9ng \u0111\u1EE7 t\u1EEBng nh\xF3m c\u1EE7a ma tr\u1EADn IOE; \u0111\xE3 n\u1EDBi quota v\xE0 gi\u1EEF \u0111\u1EE7 t\u1ED5ng s\u1ED1 c\xE2u."] };
+  return { questions: pool.slice(0, b.total), relaxed: false, warnings: [] };
 }
 
 // src/server/ioe-violympic/repository.ts
@@ -27134,7 +29788,7 @@ function registerMedia(db, resourceId, type, questions, now2) {
   const attached = questions.flatMap((q) => [...q.media, ...q.options.flatMap((o) => o.media), ...q.pairs ? [...q.pairs.left, ...q.pairs.right].flatMap((o) => o.media) : []]);
   const unique3 = new Map(attached.map((m) => [m.url, m]));
   unique3.forEach((m) => {
-    const id3 = import_node_crypto21.default.createHash("sha256").update(`${resourceId}:${m.url}`).digest("hex");
+    const id3 = import_node_crypto25.default.createHash("sha256").update(`${resourceId}:${m.url}`).digest("hex");
     const data = { id: id3, assetId: m.assetId || "", url: m.url, resourceId, resourceType: type, createdAt: now2 };
     db.run("INSERT OR IGNORE INTO competition_asset_usages(id,asset_id,url,resource_id,resource_type,created_at,data_json) VALUES (?,?,?,?,?,?,?)", [id3, m.assetId || null, m.url, resourceId, type, now2, JSON.stringify(data)]);
   });
@@ -27200,7 +29854,7 @@ function snapshotBank(db, scope, now2) {
     title: info.title,
     source: "bank",
     ownerId: "competition-shared-bank",
-    versionId: import_node_crypto21.default.randomUUID(),
+    versionId: import_node_crypto25.default.randomUUID(),
     visibility: "public",
     status: "published",
     total: b.total,
@@ -27240,6 +29894,13 @@ async function listBank(actor, filters, search, page) {
   ]);
   return { items: rows.map((row) => decode2(row)), total: count?.total || 0, page, pageSize: 30 };
 }
+function insertBankQuestion(db, actor, q, now2) {
+  const id3 = import_node_crypto25.default.randomUUID(), question = { ...q, id: id3, ownerId: actor.id, revision: 1 };
+  db.run("INSERT INTO competition_questions(id,owner_id,subject,grade,level,revision,fingerprint,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?,?)", [id3, actor.id, q.subject, q.grade, q.level, 1, fingerprint2(q), now2, now2, JSON.stringify(question)]);
+  db.run("INSERT INTO competition_question_versions(id,question_id,revision,created_at,data_json) VALUES (?,?,?,?,?)", [`${id3}:1`, id3, 1, now2, JSON.stringify(question)]);
+  registerMedia(db, `${id3}:1`, "question-version", [question], now2);
+  return id3;
+}
 async function saveQuestions(actor, scope, rows, requestId) {
   if (!Array.isArray(rows) || rows.length < 1 || rows.length > 50) throw new CompetitionError(400, "INVALID_BATCH", "M\u1ED7i l\u01B0\u1EE3t l\u01B0u t\u1EEB 1 \u0111\u1EBFn 50 c\xE2u.");
   const normalized7 = rows.map((q, i) => {
@@ -27250,24 +29911,18 @@ async function saveQuestions(actor, scope, rows, requestId) {
     }
   });
   await validateMediaOwnership(actor, normalized7);
-  const hash3 = import_node_crypto21.default.createHash("sha256").update(JSON.stringify([scope, rows])).digest("hex");
-  const importId = import_node_crypto21.default.createHash("sha256").update(`${actor.id}:${requestId}`).digest("hex");
+  const hash5 = import_node_crypto25.default.createHash("sha256").update(JSON.stringify([scope, rows])).digest("hex");
+  const importId = import_node_crypto25.default.createHash("sha256").update(`${actor.id}:${requestId}`).digest("hex");
   return transaction2((db) => {
     const existing = db.one("SELECT payload_hash,data_json FROM competition_imports WHERE id=?", [importId]);
     if (existing) {
-      if (existing.payload_hash !== hash3) throw new CompetitionError(409, "IDEMPOTENCY_CONFLICT", "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho n\u1ED9i dung kh\xE1c.");
+      if (existing.payload_hash !== hash5) throw new CompetitionError(409, "IDEMPOTENCY_CONFLICT", "M\xE3 l\u01B0u \u0111\xE3 \u0111\u01B0\u1EE3c d\xF9ng cho n\u1ED9i dung kh\xE1c.");
       return decode2(existing);
     }
     const now2 = (/* @__PURE__ */ new Date()).toISOString(), ids = [];
-    for (const q of normalized7) {
-      const id3 = import_node_crypto21.default.randomUUID(), question = { ...q, id: id3, ownerId: actor.id, revision: 1 };
-      db.run("INSERT INTO competition_questions(id,owner_id,subject,grade,level,revision,fingerprint,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?,?)", [id3, actor.id, scope.subject, scope.grade, scope.level, 1, fingerprint2(q), now2, now2, JSON.stringify(question)]);
-      db.run("INSERT INTO competition_question_versions(id,question_id,revision,created_at,data_json) VALUES (?,?,?,?,?)", [`${id3}:1`, id3, 1, now2, JSON.stringify(question)]);
-      registerMedia(db, `${id3}:1`, "question-version", [question], now2);
-      ids.push(id3);
-    }
+    for (const q of normalized7) ids.push(insertBankQuestion(db, actor, q, now2));
     const result = { ids, count: ids.length };
-    db.run("INSERT INTO competition_imports(id,owner_id,payload_hash,created_at,data_json) VALUES (?,?,?,?,?)", [importId, actor.id, hash3, now2, JSON.stringify(result)]);
+    db.run("INSERT INTO competition_imports(id,owner_id,payload_hash,created_at,data_json) VALUES (?,?,?,?,?)", [importId, actor.id, hash5, now2, JSON.stringify(result)]);
     return result;
   });
 }
@@ -27302,7 +29957,7 @@ async function archiveQuestions(actor, ids) {
 async function createPaper(actor, scope, title, visibility) {
   return transaction2((db) => {
     const b = blueprint(scope), selection = selectQuestions(bankPool(db, actor, scope), b);
-    const now2 = (/* @__PURE__ */ new Date()).toISOString(), id3 = import_node_crypto21.default.randomUUID(), versionId = import_node_crypto21.default.randomUUID();
+    const now2 = (/* @__PURE__ */ new Date()).toISOString(), id3 = import_node_crypto25.default.randomUUID(), versionId = import_node_crypto25.default.randomUUID();
     const paper2 = { ...scope, id: id3, ownerId: actor.id, title: text9(title, 300, true), versionId, visibility, status: "published", total: b.total, durationMinutes: b.durationMinutes, createdAt: now2, blueprint: b, relaxed: selection.relaxed, warnings: selection.warnings };
     db.run("INSERT INTO competition_papers(id,owner_id,subject,grade,level,status,visibility,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?,?)", [id3, actor.id, scope.subject, scope.grade, scope.level, "published", visibility, now2, now2, JSON.stringify(paper2)]);
     db.run("INSERT INTO competition_paper_versions(id,paper_id,created_at,data_json) VALUES (?,?,?,?)", [versionId, id3, now2, JSON.stringify({ paper: paper2, questions: selection.questions })]);
@@ -27314,9 +29969,9 @@ async function getPaper(id3) {
   const row = await queryOne2("SELECT data_json FROM competition_papers WHERE id=?", [id3]);
   return row ? decode2(row) : void 0;
 }
-async function listPapers(actor) {
+async function listPapers(actor, ioeOnly = false) {
   const where = actor ? actor.role === "super_admin" ? "status<>'archived'" : "status<>'archived' AND owner_id=?" : "status='published' AND visibility='public'";
-  return (await queryAll2(`SELECT data_json FROM competition_papers WHERE ${where} AND COALESCE(json_extract(data_json,'$.source'),'') NOT IN ('bank','mistakes') ORDER BY created_at DESC LIMIT 200`, actor && actor.role !== "super_admin" ? [actor.id] : [])).map((row) => decode2(row));
+  return (await queryAll2(`SELECT data_json FROM competition_papers WHERE ${where} ${ioeOnly ? "AND subject='english'" : ""} AND COALESCE(json_extract(data_json,'$.source'),'') NOT IN ('bank','mistakes') ORDER BY ${ioeOnly ? "updated_at DESC" : "created_at DESC LIMIT 200"}`, actor && actor.role !== "super_admin" ? [actor.id] : [])).map((row) => decode2(row));
 }
 function inventoryRows(db, actor) {
   const owner = actor.role === "super_admin" ? "" : "AND owner_id=?", params = owner ? [actor.id] : [];
@@ -27373,12 +30028,157 @@ async function listResults2(actor, filters, page = 1) {
     return { items, total, page, pageSize };
   });
 }
-function shuffledSnapshot(questions) {
+function shuffledSnapshot(questions, settings = {}) {
   const relabel = (options2) => shuffle(options2).map((o, i) => ({ ...o, label: String.fromCharCode(65 + i) }));
-  return shuffle(questions).map((q) => ({ ...q, options: relabel(q.options), ...q.pairs ? { pairs: { left: relabel(q.pairs.left), right: relabel(q.pairs.right) } } : {} }));
+  const ordered = settings.shuffleQuestions === false ? questions : shuffle(questions);
+  return ordered.map((q) => settings.shuffleOptions === false && q.interaction !== "ordering" ? q : { ...q, options: relabel(q.options), ...q.pairs ? { pairs: { left: relabel(q.pairs.left), right: relabel(q.pairs.right) } } : {} });
 }
 
+// src/server/ioe-violympic/ioePapers.ts
+function ioeScope(value) {
+  const scope = parseScope(value);
+  if (scope.subject !== "english") throw new CompetitionError(400, "IOE_ONLY", "Ch\u1EC9 h\u1ED7 tr\u1EE3 b\u1ED9 \u0111\u1EC1 IOE Ti\u1EBFng Anh.");
+  return scope;
+}
+function ownedPaper(db, actor, id3) {
+  const row = db.one("SELECT data_json FROM competition_papers WHERE id=? AND subject='english' AND status<>'archived'", [id3]);
+  const paper2 = requireOwned(row ? decode2(row) : void 0, actor);
+  if (paper2.source) throw new CompetitionError(400, "INVALID_PAPER", "Ch\u1EC9 c\xF3 th\u1EC3 s\u1EEDa b\u1ED9 \u0111\u1EC1 c\u1ED1 \u0111\u1ECBnh.");
+  return paper2;
+}
+function versionQuestions(db, paper2) {
+  const row = db.one("SELECT data_json FROM competition_paper_versions WHERE paper_id=? AND id=?", [paper2.id, paper2.versionId]);
+  if (!row) throw new CompetitionError(404, "VERSION_NOT_FOUND", "Kh\xF4ng t\xECm th\u1EA5y phi\xEAn b\u1EA3n \u0111\u1EC1.");
+  return decode2(row).questions;
+}
+function readIoePaper(actor, id3) {
+  return transaction2((db) => {
+    const paper2 = ownedPaper(db, actor, id3);
+    return { paper: paper2, questions: versionQuestions(db, paper2) };
+  });
+}
+function sampleIoeQuestions(actor, input) {
+  const scope = ioeScope(input), count = record3(input).count;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 200)
+    throw new CompetitionError(400, "INVALID_COUNT", "Ch\u1ECDn t\u1EEB 1 \u0111\u1EBFn 200 c\xE2u.");
+  const omit = record3(input).omit ?? [];
+  if (!Array.isArray(omit) || omit.length > 200) throw new CompetitionError(400, "INVALID_COUNT", "Danh s\xE1ch c\xE2u \u0111\xE3 ch\u1ECDn kh\xF4ng h\u1EE3p l\u1EC7.");
+  const excluded = new Set(omit.map((q) => fingerprint2(normalizeQuestion5(q, scope))));
+  return transaction2((db) => {
+    const pool = bankPool(db, actor, scope).filter((q) => !excluded.has(fingerprint2(q)));
+    return selectQuestions(pool, { ...blueprint(scope), total: count }).questions;
+  });
+}
+function answerKey(q) {
+  const spec = q.answerSpec;
+  const option = (id3) => {
+    const o = q.options.find((item) => item.id === id3);
+    return [o?.text, o?.media.map((m) => m.url)];
+  };
+  if (spec.kind === "single-choice") return JSON.stringify(option(spec.correctOptionId));
+  if (spec.kind === "ordering") return JSON.stringify(spec.orderedTokenIds.map(option));
+  if (spec.kind === "text") return JSON.stringify([...spec.acceptedAnswers].sort());
+  return JSON.stringify(spec);
+}
+function contribute(db, actor, questions, now2) {
+  const conflicts = [];
+  let added = 0;
+  questions.forEach((q, index) => {
+    const existing = db.all("SELECT data_json FROM competition_questions WHERE fingerprint=? AND archived=0", [fingerprint2(q)]);
+    if (existing.length) {
+      if (existing.some((row) => answerKey(decode2(row)) !== answerKey(q))) conflicts.push(index + 1);
+    } else {
+      insertBankQuestion(db, actor, q, now2);
+      added++;
+    }
+  });
+  return { added, skipped: questions.length - added, conflicts };
+}
+async function saveIoePaper(actor, input) {
+  const body = record3(input), scope = ioeScope(body);
+  const title = text9(body.title, 300, true, "T\xEAn b\u1ED9 \u0111\u1EC1"), description = text9(body.description, 2e3);
+  const { durationMinutes, status, visibility } = body;
+  if (typeof durationMinutes !== "number" || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180)
+    throw new CompetitionError(400, "INVALID_DURATION", "Th\u1EDDi gian t\u1EEB 1 \u0111\u1EBFn 180 ph\xFAt.");
+  if (status !== "draft" && status !== "published" || visibility !== "public" && visibility !== "assignment")
+    throw new CompetitionError(400, "INVALID_STATE", "Ch\u1ECDn tr\u1EA1ng th\xE1i v\xE0 ph\u1EA1m vi \u0111\u0103ng \u0111\u1EC1.");
+  if (!Array.isArray(body.questions) || body.questions.length < 1 || body.questions.length > 200)
+    throw new CompetitionError(400, "INVALID_COUNT", "B\u1ED9 \u0111\u1EC1 c\u1EA7n t\u1EEB 1 \u0111\u1EBFn 200 c\xE2u.");
+  const requestId = text9(body.requestId, 128, true);
+  const importId = "ioe-paper:" + import_node_crypto26.default.createHash("sha256").update(JSON.stringify([actor.id, requestId])).digest("hex");
+  const hash5 = import_node_crypto26.default.createHash("sha256").update(JSON.stringify(body)).digest("hex");
+  const seen = /* @__PURE__ */ new Map();
+  const normalized7 = body.questions.map((row, i) => {
+    let q;
+    try {
+      q = normalizeQuestion5(row, scope);
+    } catch (e) {
+      throw new CompetitionError(422, "INVALID_QUESTION", "C\xE2u " + (i + 1) + " \u2014 " + (e instanceof Error ? e.message : "Kh\xF4ng h\u1EE3p l\u1EC7."));
+    }
+    const key2 = fingerprint2(q);
+    if (seen.has(key2)) throw new CompetitionError(422, "DUPLICATE", "C\xE2u " + (i + 1) + " tr\xF9ng c\xE2u " + seen.get(key2) + ". Vui l\xF2ng ki\u1EC3m tra l\u1EA1i.");
+    seen.set(key2, i + 1);
+    return q;
+  });
+  await validateMediaOwnership(actor, normalized7);
+  return transaction2((db) => {
+    const prior = db.one("SELECT payload_hash,data_json FROM competition_imports WHERE id=?", [importId]);
+    if (prior) {
+      if (prior.payload_hash !== hash5) throw new CompetitionError(409, "REQUEST_CONFLICT", "M\xE3 l\u01B0u \u0111\xE3 s\u1EED d\u1EE5ng.");
+      return decode2(prior);
+    }
+    const old = body.id ? ownedPaper(db, actor, text9(body.id, 160, true)) : void 0;
+    if (old && (old.versionId !== body.versionId || old.grade !== scope.grade || old.level !== scope.level))
+      throw new CompetitionError(409, "VERSION_CONFLICT", "B\u1ED9 \u0111\u1EC1 \u0111\xE3 thay \u0111\u1ED5i. H\xE3y m\u1EDF l\u1EA1i phi\xEAn b\u1EA3n m\u1EDBi nh\u1EA5t.");
+    const ids = new Map(old ? versionQuestions(db, old).map((q) => [fingerprint2(q), q.id]) : []);
+    const now2 = (/* @__PURE__ */ new Date()).toISOString(), ownerId = old?.ownerId || actor.id;
+    const questions = normalized7.map((q) => ({ ...q, id: ids.get(fingerprint2(q)) || import_node_crypto26.default.randomUUID(), ownerId, revision: 1 }));
+    const paper2 = {
+      ...scope,
+      id: old?.id || import_node_crypto26.default.randomUUID(),
+      versionId: import_node_crypto26.default.randomUUID(),
+      ownerId,
+      title,
+      description,
+      status,
+      visibility,
+      createdAt: old?.createdAt || now2,
+      durationMinutes,
+      total: questions.length,
+      shuffleQuestions: body.shuffleQuestions !== false,
+      shuffleOptions: body.shuffleOptions !== false,
+      allowRetry: body.allowRetry !== false,
+      showExplanation: body.showExplanation !== false,
+      contributeOnPublish: status === "draft" && body.addToBank === true,
+      blueprint: { ...blueprint(scope), total: questions.length, durationMinutes },
+      relaxed: false,
+      warnings: []
+    };
+    db.run(
+      `INSERT INTO competition_papers(id,owner_id,subject,grade,level,status,visibility,created_at,updated_at,data_json)
+      VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,visibility=excluded.visibility,
+      updated_at=excluded.updated_at,data_json=excluded.data_json`,
+      [paper2.id, ownerId, scope.subject, scope.grade, scope.level, status, visibility, paper2.createdAt, now2, JSON.stringify(paper2)]
+    );
+    db.run(
+      "INSERT INTO competition_paper_versions(id,paper_id,created_at,data_json) VALUES (?,?,?,?)",
+      [paper2.versionId, paper2.id, now2, JSON.stringify({ paper: paper2, questions })]
+    );
+    registerMedia(db, paper2.versionId, "paper-version", questions, now2);
+    const result = { paper: paper2, ...body.addToBank === true && status === "published" ? contribute(db, actor, questions, now2) : { added: 0, skipped: 0, conflicts: [] } };
+    db.run(
+      "INSERT INTO competition_imports(id,owner_id,payload_hash,created_at,data_json) VALUES (?,?,?,?,?)",
+      [importId, actor.id, hash5, now2, JSON.stringify(result)]
+    );
+    return result;
+  });
+}
+
+// src/server/ioe-violympic/router.ts
+var import_express24 = __toESM(require("express"), 1);
+
 // src/server/ioe-violympic/practice.ts
+var import_node_crypto27 = __toESM(require("node:crypto"), 1);
 function mistakeScope(id3) {
   return id3.startsWith("mistakes-") ? bankScope(`bank-${id3.slice("mistakes-".length)}`) : void 0;
 }
@@ -27386,6 +30186,8 @@ var topicId = (scope) => `mistakes-${scope.subject}-${scope.grade}-${scope.level
 var sameScope = (a, b) => a.subject === b.subject && a.grade === b.grade && a.level === b.level;
 function pendingQuestions(db, ownerKey) {
   const pending = /* @__PURE__ */ new Map();
+  const ids = /* @__PURE__ */ new Map();
+  const scores = {};
   let cursor = 0, completedCount = 0, lastScore = null;
   for (; ; ) {
     const batch = db.all(`SELECT d.rowid AS sequence,a.data_json,d.data_json AS detail_json
@@ -27394,22 +30196,32 @@ function pendingQuestions(db, ownerKey) {
     if (!batch.length) break;
     for (const record4 of batch) {
       const attempt = JSON.parse(record4.data_json);
+      if (!attempt.paper.source && attempt.paper.subject === "english") scores[attempt.paper.id] = attempt.result.score;
       const detail = JSON.parse(record4.detail_json);
       const questions = new Map(attempt.questions.map((q) => [q.id, q]));
       for (const row of detail.rows) {
         if (row.unanswered) continue;
-        if (row.isCorrect) pending.delete(row.question.id);
-        else {
-          const snapshot = questions.get(row.question.id);
-          if (snapshot) pending.set(snapshot.id, snapshot);
-        }
+        const snapshot = questions.get(row.question.id);
+        if (!snapshot) continue;
+        const key2 = snapshot.subject === "english" ? fingerprint2(snapshot.pairs ? {
+          ...snapshot,
+          pairs: {
+            left: [...snapshot.pairs.left].sort((a, b) => a.id.localeCompare(b.id)),
+            right: [...snapshot.pairs.right].sort((a, b) => a.id.localeCompare(b.id))
+          }
+        } : snapshot) : snapshot.id;
+        const previous = ids.get(snapshot.id);
+        if (previous && pending.get(previous)?.id === snapshot.id) pending.delete(previous);
+        ids.set(snapshot.id, key2);
+        pending.delete(key2);
+        if (!row.isCorrect) pending.set(key2, snapshot);
       }
       completedCount++;
       lastScore = attempt.result.score;
       cursor = record4.sequence;
     }
   }
-  return { questions: [...pending.values()], completedCount, lastScore };
+  return { questions: [...pending.values()], completedCount, lastScore, scores };
 }
 function topic2(scope, questions) {
   return {
@@ -27422,23 +30234,25 @@ function topic2(scope, questions) {
     visibility: "assignment",
     available: questions.length,
     ready: questions.length > 0,
-    total: Math.min(10, questions.length),
+    total: Math.min(PRACTICE_LIMIT, questions.length),
     durationMinutes: 30,
-    previews: questions.slice(0, 3).map((q) => ({ id: q.id, prompt: q.prompt.slice(0, 200) }))
+    previews: questions.slice(0, PRACTICE_LIMIT).map((q) => ({ id: q.id, prompt: q.prompt.slice(0, 200) }))
   };
 }
 async function getPracticeReport(ownerKey) {
   return transaction2((db) => {
-    const { questions, completedCount, lastScore } = pendingQuestions(db, ownerKey);
+    const { questions, completedCount, lastScore, scores } = pendingQuestions(db, ownerKey);
     const groups = /* @__PURE__ */ new Map();
     questions.forEach((q) => {
       const id3 = topicId(q);
-      groups.set(id3, [...groups.get(id3) || [], q]);
+      if (!groups.has(id3)) groups.set(id3, []);
+      groups.get(id3).push(q);
     });
     return {
       pendingCount: questions.length,
       completedCount,
       lastScore,
+      scores,
       topics: [...groups.values()].map((qs) => topic2(qs[0], qs)).sort((a, b) => a.subject.localeCompare(b.subject) || a.grade - b.grade || a.level.localeCompare(b.level))
     };
   });
@@ -27449,14 +30263,14 @@ async function getMistakeTopic(ownerKey, scope) {
 function snapshotMistakes(db, ownerKey, scope, now2) {
   const pending = pendingQuestions(db, ownerKey).questions.filter((q) => sameScope(q, scope));
   if (!pending.length) throw new CompetitionError(409, "PRACTICE_EMPTY", "Kh\xF4ng c\xF2n c\xE2u sai trong nh\xF3m n\xE0y. H\xE3y quay l\u1EA1i Luy\u1EC7n t\u1EADp \u0111\u1EC3 c\u1EADp nh\u1EADt.");
-  const questions = shuffle(pending).slice(0, 10), info = topic2(scope, pending);
+  const questions = pending.slice(0, PRACTICE_LIMIT), info = topic2(scope, pending);
   const paper2 = {
     ...scope,
     id: info.id,
     title: info.title,
     source: "mistakes",
     ownerId: "competition-private-practice",
-    versionId: import_node_crypto22.default.randomUUID(),
+    versionId: import_node_crypto27.default.randomUUID(),
     visibility: "assignment",
     status: "published",
     total: questions.length,
@@ -27476,7 +30290,7 @@ function snapshotMistakes(db, ownerKey, scope, now2) {
 }
 
 // src/server/ioe-violympic/engine.ts
-var import_node_crypto23 = __toESM(require("node:crypto"), 1);
+var import_node_crypto28 = __toESM(require("node:crypto"), 1);
 
 // src/server/ioe-violympic/graderRegistry.ts
 var CORRECT = { isCorrect: true, scoreRatio: 1 };
@@ -27717,13 +30531,13 @@ function createCompetitionEngine(secret, clock = Date.now) {
   if (secret.length < 24) throw new Error("Competition ticket requires the configured B signing secret.");
   const nowIso5 = () => new Date(clock()).toISOString();
   const ticket = (a) => {
-    const payload = Buffer.from(JSON.stringify({ id: a.id, owner: import_node_crypto23.default.createHash("sha256").update(a.ownerKey).digest("hex"), version: a.paper.versionId, v: 1 })).toString("base64url");
-    return `${payload}.${import_node_crypto23.default.createHmac("sha256", secret).update(payload).digest("base64url")}`;
+    const payload = Buffer.from(JSON.stringify({ id: a.id, owner: import_node_crypto28.default.createHash("sha256").update(a.ownerKey).digest("hex"), version: a.paper.versionId, v: 1 })).toString("base64url");
+    return `${payload}.${import_node_crypto28.default.createHmac("sha256", secret).update(payload).digest("base64url")}`;
   };
   const verify = (value, a) => {
     if (typeof value !== "string" || value.length > 1e3) return false;
     const actual = Buffer.from(value), expected = Buffer.from(ticket(a));
-    return actual.length === expected.length && import_node_crypto23.default.timingSafeEqual(actual, expected);
+    return actual.length === expected.length && import_node_crypto28.default.timingSafeEqual(actual, expected);
   };
   const load = (db, id3, actor, signed) => {
     const row = db.one("SELECT data_json FROM competition_attempts WHERE id=? AND owner_key=?", [id3, actor.ownerKey]);
@@ -27742,6 +30556,7 @@ function createCompetitionEngine(secret, clock = Date.now) {
     deadline: a.deadline,
     serverNow: nowIso5(),
     durationMinutes: a.paper.durationMinutes,
+    ...a.paper.allowRetry === false ? { allowRetry: false } : {},
     ...a.paper.source ? { source: a.paper.source } : {},
     ...a.result ? { result: a.result } : {}
   });
@@ -27768,7 +30583,7 @@ function createCompetitionEngine(secret, clock = Date.now) {
         isCorrect: grade.isCorrect,
         unanswered: grade.errorCode === "UNANSWERED",
         pointsAwarded: grade.scoreRatio * 10,
-        explanation: splitTeacherFeedback(q.explanation).explanation
+        explanation: a.paper.showExplanation === false ? "" : splitTeacherFeedback(q.explanation).explanation
       };
     });
     const rawScore = rows.reduce((n, q) => n + q.pointsAwarded, 0), maxScore = rows.length * 10;
@@ -27798,7 +30613,7 @@ function createCompetitionEngine(secret, clock = Date.now) {
       if (a2.paper.id !== paperId || (a2.assignmentId || "") !== (context.assignmentId || "")) throw new CompetitionError(409, "RUN_CONFLICT", "M\xE3 l\u01B0\u1EE3t l\xE0m \u0111\xE3 d\xF9ng cho b\xE0i kh\xE1c.");
       return session(expire(db, a2));
     }
-    const id3 = import_node_crypto23.default.randomUUID(), createdAt = nowIso5();
+    const id3 = import_node_crypto28.default.randomUUID(), createdAt = nowIso5();
     const scope = bankScope(paperId), mistakes = mistakeScope(paperId);
     let paper2, questions;
     if (mistakes) {
@@ -27811,6 +30626,17 @@ function createCompetitionEngine(secret, clock = Date.now) {
       const row = db.one("SELECT data_json FROM competition_papers WHERE id=? AND status='published'", [paperId]);
       if (!row) throw new CompetitionError(404, "PAPER_NOT_FOUND", "Kh\xF4ng t\xECm th\u1EA5y \u0111\u1EC1.");
       paper2 = decode2(row);
+      if (paper2.allowRetry === false) {
+        const prior = db.one(
+          "SELECT data_json FROM competition_attempts WHERE owner_key=? AND paper_id=? AND (status<>'prepared' OR created_at>?) ORDER BY created_at DESC LIMIT 1",
+          [actor.ownerKey, paper2.id, new Date(clock() - 864e5).toISOString()]
+        );
+        if (prior) {
+          const attempt = expire(db, decode2(prior));
+          if (attempt.status === "completed") throw new CompetitionError(409, "ALREADY_COMPLETED", "Em \u0111\xE3 ho\xE0n th\xE0nh \u0111\u1EC1 n\xE0y. H\xE3y xem l\u1EA1i trong l\u1ECBch s\u1EED.");
+          return session(attempt);
+        }
+      }
       const versionRow = db.one("SELECT data_json FROM competition_paper_versions WHERE id=? AND paper_id=?", [paper2.versionId, paper2.id]);
       if (!versionRow) throw new CompetitionError(409, "PAPER_VERSION_MISSING", "\u0110\u1EC1 ch\u01B0a c\xF3 b\u1EA3n ph\xE1t h\xE0nh.");
       ({ questions } = decode2(versionRow));
@@ -27823,7 +30649,7 @@ function createCompetitionEngine(secret, clock = Date.now) {
       userId: actor.kind === "user" ? actor.id : null,
       guestId: actor.kind === "guest" ? actor.id : null,
       paper: paper2,
-      questions: shuffledSnapshot(questions),
+      questions: shuffledSnapshot(questions, paper2),
       answers: {},
       status: "prepared",
       revision: 0,
@@ -27891,7 +30717,7 @@ function integer4(value, min, max, fallback) {
   if (!Number.isInteger(n) || n < min || n > max) throw new CompetitionError(400, "INVALID_INPUT", "S\u1ED1 kh\xF4ng h\u1EE3p l\u1EC7.");
   return n;
 }
-var publicPaper = (p) => ({ id: p.id, title: p.title, subject: p.subject, grade: p.grade, level: p.level, total: p.total, durationMinutes: p.durationMinutes, visibility: p.visibility });
+var publicPaper = (p) => ({ id: p.id, title: p.title, subject: p.subject, grade: p.grade, level: p.level, total: p.total, durationMinutes: p.durationMinutes, visibility: p.visibility, description: p.description, allowRetry: p.allowRetry });
 function createCompetitionRouter(options2) {
   const router = import_express24.default.Router(), engine = createCompetitionEngine(options2.ticketSecret);
   const sendError5 = (res, error) => {
@@ -27916,6 +30742,7 @@ function createCompetitionRouter(options2) {
     next();
   });
   router.use(options2.rateLimit);
+  router.get("/ioe-papers", handle(async (_req, res) => res.json((await listPapers(void 0, true)).map(publicPaper))));
   router.get("/papers", handle(async (_req, res) => res.json((await listPapers()).map(publicPaper))));
   router.get("/bank-topics", handle(async (_req, res) => res.json(await listBankTopics())));
   router.get("/practice", handle(async (req, res) => res.json(await getPracticeReport((await resolveLearningHistoryActor(req)).ownerKey))));
@@ -27945,6 +30772,10 @@ function createCompetitionRouter(options2) {
     if (!Array.isArray(ids) || !ids.length || ids.length > 100 || ids.some((id3) => typeof id3 !== "string" || id3.length > 160) || new Set(ids).size !== ids.length) throw new CompetitionError(400, "INVALID_INPUT", "Ch\u1ECDn t\u1EEB 1 \u0111\u1EBFn 100 c\xE2u kh\xE1c nhau.");
     res.json(await archiveQuestions(staff(req), ids));
   }));
+  router.get("/admin/ioe-papers", handle(async (req, res) => res.json(await listPapers(staff(req), true))));
+  router.get("/admin/ioe-papers/:id", handle(async (req, res) => res.json(await readIoePaper(staff(req), req.params.id))));
+  router.post("/admin/ioe-papers", handle(async (req, res) => res.status(201).json(await saveIoePaper(staff(req), req.body))));
+  router.post("/admin/ioe-sample", handle(async (req, res) => res.json(await sampleIoeQuestions(staff(req), req.body))));
   router.get("/admin/papers", handle(async (req, res) => res.json(await listPapers(staff(req)))));
   router.post("/admin/papers", handle(async (req, res) => {
     if (req.body.visibility !== "public" && req.body.visibility !== "assignment") throw new CompetitionError(400, "INVALID_INPUT", "Ch\u1ECDn c\xF4ng khai ho\u1EB7c giao l\u1EDBp.");
@@ -28052,7 +30883,7 @@ function createCompetitionRouter(options2) {
 var import_express25 = __toESM(require("express"), 1);
 
 // src/server/speaking/providers.ts
-var import_node_crypto24 = __toESM(require("node:crypto"), 1);
+var import_node_crypto29 = __toESM(require("node:crypto"), 1);
 
 // src/server/speaking/azureSession.ts
 function cancellationError(sdk2, code) {
@@ -28299,8 +31130,8 @@ function createProviders(env = process.env) {
     async assess(input) {
       if (!speechsuper.configured) throw new SpeakingError(503, "PROVIDER_NOT_CONFIGURED", "Ch\u01B0a c\u1EA5u h\xECnh SpeechSuper.");
       if (input.durationSeconds > 180) throw new SpeakingError(422, "PROVIDER_DURATION", "SpeechSuper h\u1ED7 tr\u1EE3 t\u1ED1i \u0111a 180 gi\xE2y.");
-      const started = Date.now(), timestamp = String(started), userId = import_node_crypto24.default.randomUUID(), appKey = env.SPEECHSUPER_APP_KEY, secret = env.SPEECHSUPER_SECRET_KEY;
-      const sha = (s) => import_node_crypto24.default.createHash("sha1").update(s).digest("hex");
+      const started = Date.now(), timestamp = String(started), userId = import_node_crypto29.default.randomUUID(), appKey = env.SPEECHSUPER_APP_KEY, secret = env.SPEECHSUPER_SECRET_KEY;
+      const sha = (s) => import_node_crypto29.default.createHash("sha1").update(s).digest("hex");
       const coreType = input.lesson.kind === "word" ? "word.eval.promax" : input.lesson.kind === "passage" ? "para.eval" : "sent.eval.promax";
       const params = {
         connect: { cmd: "connect", param: { sdk: { version: 16777472, source: 9, protocol: 2 }, app: { applicationId: appKey, timestamp, sig: sha(appKey + timestamp + secret) } } },
@@ -28310,7 +31141,7 @@ function createProviders(env = process.env) {
           request: {
             coreType,
             refText: input.lesson.referenceText,
-            tokenId: import_node_crypto24.default.randomUUID(),
+            tokenId: import_node_crypto29.default.randomUUID(),
             dict_type: "IPA88",
             dict_dialect: input.lesson.locale === "en-US" ? "en_us" : "en_br",
             scale: 100,
@@ -28340,9 +31171,9 @@ function createProviders(env = process.env) {
 }
 
 // src/server/speaking/service.ts
-var import_node_crypto25 = __toESM(require("node:crypto"), 1);
-var import_promises7 = __toESM(require("node:fs/promises"), 1);
-var import_node_path15 = __toESM(require("node:path"), 1);
+var import_node_crypto30 = __toESM(require("node:crypto"), 1);
+var import_promises8 = __toESM(require("node:fs/promises"), 1);
+var import_node_path17 = __toESM(require("node:path"), 1);
 
 // src/shared/speaking/audioQuality.ts
 var SAMPLE_RATE = 16e3;
@@ -28409,9 +31240,9 @@ function createSpeakingService(options2) {
   const queueCapacity = Math.max(1, options2.queueCapacity ?? 100), pendingLimit = Math.max(queueCapacity, options2.pendingLimit ?? 1e3);
   const file = (id3) => {
     if (!/^[0-9a-f-]{36}$/.test(id3)) throw notFound2();
-    return import_node_path15.default.join(options2.audioDir, `${id3}.wav`);
+    return import_node_path17.default.join(options2.audioDir, `${id3}.wav`);
   };
-  const ticket = (a) => import_node_crypto25.default.createHmac("sha256", options2.secret).update(`${a.id}|${a.ownerKey}|${a.lesson.versionId}`).digest("base64url");
+  const ticket = (a) => import_node_crypto30.default.createHmac("sha256", options2.secret).update(`${a.id}|${a.ownerKey}|${a.lesson.versionId}`).digest("base64url");
   const view = (raw, includeTicket = false) => {
     const a = raw;
     const { ownerKey: _o, audioHash: _h, audioExpiresAt: _e, ...v } = a;
@@ -28428,7 +31259,7 @@ function createSpeakingService(options2) {
     else if (a.ownerKey !== actor.ownerKey) throw notFound2();
     if (signed !== void 0) {
       const expected = Buffer.from(ticket(a)), given = Buffer.from(signed);
-      if (given.length !== expected.length || !import_node_crypto25.default.timingSafeEqual(given, expected)) throw new SpeakingError(403, "INVALID_TICKET", "L\u01B0\u1EE3t \u0111\u1ECDc ch\u01B0a \u0111\u01B0\u1EE3c x\xE1c minh.");
+      if (given.length !== expected.length || !import_node_crypto30.default.timingSafeEqual(given, expected)) throw new SpeakingError(403, "INVALID_TICKET", "L\u01B0\u1EE3t \u0111\u1ECDc ch\u01B0a \u0111\u01B0\u1EE3c x\xE1c minh.");
     }
     return a;
   }
@@ -28467,44 +31298,44 @@ function createSpeakingService(options2) {
       if (session?.status === "completed") throw new SpeakingError(409, "SESSION_COMPLETED", "B\u1ED9 \u0111\xE3 ho\xE0n th\xE0nh. H\xE3y m\u1EDF l\u01B0\u1EE3t luy\u1EC7n m\u1EDBi.");
       const now2 = (/* @__PURE__ */ new Date()).toISOString(), count = db.one("SELECT COUNT(*) n FROM speaking_attempts WHERE owner_key=? AND created_at>=?", [actor.ownerKey, now2.slice(0, 10)]);
       if ((count?.n || 0) >= dailyLimit) throw new SpeakingError(429, "DAILY_LIMIT", `B\u1EA1n \u0111\xE3 d\xF9ng ${dailyLimit} l\u01B0\u1EE3t \u0111\u1ECDc h\xF4m nay. C\xF3 th\u1EC3 ti\u1EBFp t\u1EE5c b\u1ED9 v\xE0o ng\xE0y sau.`);
-      const a = { id: import_node_crypto25.default.randomUUID(), ownerKey: actor.ownerKey, lesson: snapshot, status: "prepared", createdAt: now2, completedAt: null, durationSeconds: null, assessment: null, feedback: null, feedbackState: "disabled", error: "", ...selection ? { sessionId: selection.sessionId, itemId: selection.itemId, itemNumber } : {} };
+      const a = { id: import_node_crypto30.default.randomUUID(), ownerKey: actor.ownerKey, lesson: snapshot, status: "prepared", createdAt: now2, completedAt: null, durationSeconds: null, assessment: null, feedback: null, feedbackState: "disabled", error: "", ...selection ? { sessionId: selection.sessionId, itemId: selection.itemId, itemNumber } : {} };
       const values = [a.id, actor.ownerKey, lessonId, snapshot.versionId, clientRunId, a.status, studentName, actor.kind === "user" ? actor.id : null, actor.kind === "guest" ? actor.id : null, context.classId || null, context.className || "", now2, JSON.stringify(a), selection?.sessionId || null, selection?.itemId || null];
       db.run(`INSERT INTO speaking_attempts(id,owner_key,lesson_id,version_id,client_run_id,status,student_name,user_id,guest_id,class_id,class_name,created_at,data_json,session_id,item_id) VALUES (${values.map(() => "?").join(",")})`, values);
       return view(a, true);
     });
   }
   async function upload(actor, id3, signed, wav) {
-    const initial = await access(actor, id3, signed), hash3 = import_node_crypto25.default.createHash("sha256").update(wav).digest("hex");
+    const initial = await access(actor, id3, signed), hash5 = import_node_crypto30.default.createHash("sha256").update(wav).digest("hex");
     if (initial.audioHash) {
-      if (initial.audioHash !== hash3) throw new SpeakingError(409, "AUDIO_CONFLICT", "L\u01B0\u1EE3t n\xE0y \u0111\xE3 nh\u1EADn b\u1EA3n thu kh\xE1c. H\xE3y t\u1EA1o l\u01B0\u1EE3t \u0111\u1ECDc m\u1EDBi.");
+      if (initial.audioHash !== hash5) throw new SpeakingError(409, "AUDIO_CONFLICT", "L\u01B0\u1EE3t n\xE0y \u0111\xE3 nh\u1EADn b\u1EA3n thu kh\xE1c. H\xE3y t\u1EA1o l\u01B0\u1EE3t \u0111\u1ECDc m\u1EDBi.");
       return view(initial, true);
     }
     if (initial.status !== "prepared" || Date.now() - Date.parse(initial.createdAt) > 864e5) throw new SpeakingError(409, "ATTEMPT_EXPIRED", "L\u01B0\u1EE3t \u0111\u1ECDc \u0111\xE3 h\u1EBFt h\u1EA1n. H\xE3y t\u1EA1o l\u01B0\u1EE3t m\u1EDBi.");
     const provider2 = options2.providers[initial.lesson.provider];
     if (!provider2.configured) throw new SpeakingError(503, "PROVIDER_NOT_CONFIGURED", "Gi\xE1o vi\xEAn ch\u01B0a c\u1EA5u h\xECnh d\u1ECBch v\u1EE5 ch\u1EA5m gi\u1ECDng.");
     const quality = inspectWav(wav, Math.min(initial.lesson.maxSeconds, provider2.maxSeconds));
-    await import_promises7.default.mkdir(options2.audioDir, { recursive: true });
-    const temporary = `${file(id3)}.${import_node_crypto25.default.randomUUID()}.tmp`;
+    await import_promises8.default.mkdir(options2.audioDir, { recursive: true });
+    const temporary = `${file(id3)}.${import_node_crypto30.default.randomUUID()}.tmp`;
     try {
-      await import_promises7.default.writeFile(temporary, wav, { flag: "wx", mode: 384 });
+      await import_promises8.default.writeFile(temporary, wav, { flag: "wx", mode: 384 });
       try {
-        await import_promises7.default.link(temporary, file(id3));
+        await import_promises8.default.link(temporary, file(id3));
       } catch (e) {
         if (e.code !== "EEXIST") throw e;
-        if (import_node_crypto25.default.createHash("sha256").update(await import_promises7.default.readFile(file(id3))).digest("hex") !== hash3) throw new SpeakingError(409, "AUDIO_CONFLICT", "L\u01B0\u1EE3t n\xE0y \u0111\xE3 nh\u1EADn b\u1EA3n thu kh\xE1c.");
+        if (import_node_crypto30.default.createHash("sha256").update(await import_promises8.default.readFile(file(id3))).digest("hex") !== hash5) throw new SpeakingError(409, "AUDIO_CONFLICT", "L\u01B0\u1EE3t n\xE0y \u0111\xE3 nh\u1EADn b\u1EA3n thu kh\xE1c.");
       }
     } finally {
-      await import_promises7.default.unlink(temporary).catch(() => {
+      await import_promises8.default.unlink(temporary).catch(() => {
       });
     }
     return transaction((db) => {
       const a = decode(db.one("SELECT data_json FROM speaking_attempts WHERE id=?", [id3]));
       if (a.audioHash) {
-        if (a.audioHash !== hash3) throw new SpeakingError(409, "AUDIO_CONFLICT", "B\u1EA3n thu kh\xF4ng kh\u1EDBp.");
+        if (a.audioHash !== hash5) throw new SpeakingError(409, "AUDIO_CONFLICT", "B\u1EA3n thu kh\xF4ng kh\u1EDBp.");
         return view(a, true);
       }
       const queueState = admission(db, actor.ownerKey);
-      a.audioHash = hash3;
+      a.audioHash = hash5;
       a.audioExpiresAt = new Date(Date.now() + retentionDays * 864e5).toISOString();
       a.durationSeconds = quality.durationSeconds;
       a.status = "queued";
@@ -28517,7 +31348,7 @@ function createSpeakingService(options2) {
   }
   async function retry(actor, id3, signed) {
     await access(actor, id3, signed);
-    const recording = await import_promises7.default.stat(file(id3)).catch(() => {
+    const recording = await import_promises8.default.stat(file(id3)).catch(() => {
       throw new SpeakingError(409, "RETRY_UNAVAILABLE", "B\u1EA3n thu kh\xF4ng c\xF2n kh\u1EA3 d\u1EE5ng. H\xE3y t\u1EA1o l\u01B0\u1EE3t m\u1EDBi.");
     });
     if (Date.now() - recording.mtimeMs >= 864e5) throw new SpeakingError(409, "RETRY_UNAVAILABLE", "B\u1EA3n thu \u0111\xE3 h\u1EBFt th\u1EDDi h\u1EA1n 24 gi\u1EDD. H\xE3y t\u1EA1o l\u01B0\u1EE3t m\u1EDBi.");
@@ -28549,7 +31380,7 @@ function createSpeakingService(options2) {
       }
       const j = db.one("SELECT id,attempt_id,kind FROM speaking_jobs WHERE status IN ('queued','waiting') ORDER BY created_at,id LIMIT 1");
       if (!j) return void 0;
-      const lease = import_node_crypto25.default.randomUUID();
+      const lease = import_node_crypto30.default.randomUUID();
       db.run("UPDATE speaking_jobs SET status='running',lease_token=?,lease_until=?,tries=tries+1,updated_at=? WHERE id=? AND status IN ('queued','waiting')", [lease, Date.now() + 48e4, (/* @__PURE__ */ new Date()).toISOString(), j.id]);
       const a = decode(db.one("SELECT data_json FROM speaking_attempts WHERE id=?", [j.attempt_id]));
       if (j.kind === "assessment") {
@@ -28562,9 +31393,9 @@ function createSpeakingService(options2) {
     if (!job) return false;
     let assessment, feedback, failure2 = "";
     try {
-      if (!job.attempt.audioExpiresAt || job.attempt.audioExpiresAt <= (/* @__PURE__ */ new Date()).toISOString() || Date.now() - (await import_promises7.default.stat(file(job.attempt.id))).mtimeMs >= 864e5) throw new SpeakingError(410, "AUDIO_EXPIRED", "B\u1EA3n thu \u0111\xE3 h\u1EBFt th\u1EDDi h\u1EA1n ch\u1EA5m l\u1EA1i. H\xE3y t\u1EA1o l\u01B0\u1EE3t m\u1EDBi.");
-      const wav = await import_promises7.default.readFile(file(job.attempt.id));
-      if (import_node_crypto25.default.createHash("sha256").update(wav).digest("hex") !== job.attempt.audioHash) throw new SpeakingError(422, "AUDIO_INTEGRITY", "B\u1EA3n thu l\u01B0u tr\u1EEF kh\xF4ng c\xF2n nguy\xEAn v\u1EB9n.");
+      if (!job.attempt.audioExpiresAt || job.attempt.audioExpiresAt <= (/* @__PURE__ */ new Date()).toISOString() || Date.now() - (await import_promises8.default.stat(file(job.attempt.id))).mtimeMs >= 864e5) throw new SpeakingError(410, "AUDIO_EXPIRED", "B\u1EA3n thu \u0111\xE3 h\u1EBFt th\u1EDDi h\u1EA1n ch\u1EA5m l\u1EA1i. H\xE3y t\u1EA1o l\u01B0\u1EE3t m\u1EDBi.");
+      const wav = await import_promises8.default.readFile(file(job.attempt.id));
+      if (import_node_crypto30.default.createHash("sha256").update(wav).digest("hex") !== job.attempt.audioHash) throw new SpeakingError(422, "AUDIO_INTEGRITY", "B\u1EA3n thu l\u01B0u tr\u1EEF kh\xF4ng c\xF2n nguy\xEAn v\u1EB9n.");
       if (job.kind === "assessment") {
         assessment = await options2.providers[job.attempt.lesson.provider].assess({ lesson: job.attempt.lesson, wav, durationSeconds: job.attempt.durationSeconds });
         if (assessment.provider !== job.attempt.lesson.provider || assessment.schemaVersion !== 1 || !Number.isFinite(assessment.score) || assessment.score < 0 || assessment.score > 100) throw new SpeakingError(502, "PROVIDER_RESPONSE", "K\u1EBFt qu\u1EA3 d\u1ECBch v\u1EE5 kh\xF4ng kh\u1EDBp c\u1EA5u h\xECnh l\u01B0\u1EE3t \u0111\u1ECDc.");
@@ -28633,11 +31464,11 @@ function createSpeakingService(options2) {
     async audio(actor, id3, staff) {
       const candidate = await load(id3), a = await access(actor, id3, void 0, candidate.ownerKey === actor.ownerKey ? void 0 : staff);
       if (!a.audioHash || !a.audioExpiresAt || a.audioExpiresAt <= (/* @__PURE__ */ new Date()).toISOString()) throw new SpeakingError(410, "AUDIO_EXPIRED", "B\u1EA3n thu \u0111\xE3 h\u1EBFt th\u1EDDi h\u1EA1n nghe l\u1EA1i.");
-      const recording = await import_promises7.default.stat(file(id3)).catch(() => {
+      const recording = await import_promises8.default.stat(file(id3)).catch(() => {
         throw new SpeakingError(410, "AUDIO_MISSING", "B\u1EA3n thu kh\xF4ng c\xF2n kh\u1EA3 d\u1EE5ng.");
       });
       if (Date.now() - recording.mtimeMs >= 864e5) throw new SpeakingError(410, "AUDIO_EXPIRED", "B\u1EA3n thu \u0111\xE3 h\u1EBFt th\u1EDDi h\u1EA1n 24 gi\u1EDD.");
-      return import_promises7.default.readFile(file(id3)).catch(() => {
+      return import_promises8.default.readFile(file(id3)).catch(() => {
         throw new SpeakingError(410, "AUDIO_MISSING", "B\u1EA3n thu kh\xF4ng c\xF2n kh\u1EA3 d\u1EE5ng.");
       });
     },
@@ -28912,7 +31743,14 @@ var VOCAB_IMAGE_DIR = resolvePersistentDirectory({
   variable: "VOCAB_IMAGE_DIR",
   localDirectory: "vocab-images"
 });
+var maintenanceConfiguration = maintenanceConfig();
+var mediaStorage = new MediaStorage({
+  audio: AUDIO_DIR,
+  "vocab-images": VOCAB_IMAGE_DIR,
+  "listening-media": LISTENING_MEDIA_DIR
+}, maintenanceConfiguration.dataRoot);
 var vocabImageLibraryService = new VocabImageLibraryService({
+  mediaStorage,
   db: adminDb,
   imageDir: VOCAB_IMAGE_DIR,
   publicPrefix: VOCAB_IMAGE_PUBLIC_PREFIX,
@@ -28952,13 +31790,16 @@ app2.use((req, _res, next) => {
   });
 });
 import_fs5.default.mkdirSync(AUDIO_DIR, { recursive: true });
+app2.use(AUDIO_PUBLIC_PREFIX, mediaStorage.serve("audio"));
 app2.use(AUDIO_PUBLIC_PREFIX, import_express26.default.static(AUDIO_DIR));
 import_fs5.default.mkdirSync(LISTENING_MEDIA_DIR, { recursive: true });
+app2.use(LISTENING_MEDIA_PUBLIC_PREFIX, mediaStorage.serve("listening-media"));
 app2.use(LISTENING_MEDIA_PUBLIC_PREFIX, import_express26.default.static(LISTENING_MEDIA_DIR, {
   immutable: true,
   maxAge: "365d"
 }));
 import_fs5.default.mkdirSync(VOCAB_IMAGE_DIR, { recursive: true });
+app2.use(VOCAB_IMAGE_PUBLIC_PREFIX, mediaStorage.serve("vocab-images"));
 app2.use(VOCAB_IMAGE_PUBLIC_PREFIX, import_express26.default.static(VOCAB_IMAGE_DIR, {
   immutable: true,
   maxAge: "365d"
@@ -29981,8 +32822,8 @@ function grammarAttemptToActivity(attempt, set = {}) {
   };
 }
 function leaderboardEventId(sourceType, sourceId) {
-  const hash3 = import_crypto4.default.createHash("sha1").update(`${sourceType}:${sourceId}`).digest("hex");
-  return `leaderboard-${hash3}`;
+  const hash5 = import_crypto4.default.createHash("sha1").update(`${sourceType}:${sourceId}`).digest("hex");
+  return `leaderboard-${hash5}`;
 }
 function getLeaderboardEventTime(data) {
   return data.completedAt || data.endedAt || data.createdAt || data.startedAt || "";
@@ -30376,7 +33217,7 @@ async function requestTtsProviderAudioUrl(text10, settings, fileName) {
   const taskId = await requestAi33TtsTask(text10, settings, fileName);
   return { audioUrl: await pollAi33AudioUrl(taskId) };
 }
-async function downloadAudioToCache(sourceUrl, targetPath, validateAudioUrl) {
+async function downloadAudioToCache(sourceUrl, validateAudioUrl) {
   const resolvedSourceUrl = validateAudioUrl ? validateAudioUrl(sourceUrl) : sourceUrl;
   const res = await fetchWithTimeout(resolvedSourceUrl);
   if (!res.ok) throw new Error(`Audio download failed with HTTP ${res.status}`);
@@ -30389,7 +33230,7 @@ async function downloadAudioToCache(sourceUrl, targetPath, validateAudioUrl) {
   if (buffer.byteLength < 1024) {
     throw new Error("Downloaded TTS file is too small to be valid audio.");
   }
-  writeFileAtomic(targetPath, buffer);
+  return buffer;
 }
 async function generateCachedTtsAudio(inputText, settings, force = false, profile = "vocabulary") {
   const sanitized = profile === "reading" ? normalizeReadingTtsInput(inputText) : sanitizeTtsInput(inputText);
@@ -30397,7 +33238,7 @@ async function generateCachedTtsAudio(inputText, settings, force = false, profil
   const audioHash = createAudioHash(sanitized.text, settings);
   const targetPath = audioFilePath(audioHash);
   const targetUrl = audioPublicUrl(audioHash);
-  if (!force && import_fs5.default.existsSync(targetPath)) {
+  if (!force && mediaStorage.hasAudio(audioFileName(audioHash))) {
     return {
       audioHash,
       audioUrl: targetUrl,
@@ -30409,31 +33250,24 @@ async function generateCachedTtsAudio(inputText, settings, force = false, profil
   const inFlight = ttsInFlight.get(audioHash);
   if (inFlight) return inFlight;
   const generation = (async () => {
-    if (force && import_fs5.default.existsSync(targetPath)) {
-      try {
-        import_fs5.default.unlinkSync(targetPath);
-      } catch (err) {
-        console.warn("Could not remove old TTS cache before regeneration:", err);
-      }
-    }
+    let buffer;
     if (settings.provider === "azure") {
       if (profile !== "reading") throw new Error("Azure TTS is only enabled for reading samples.");
       const azureSettings = azureReadingSettings(process.env, settings.lang);
       if (settings.voice !== azureSettings.voice || settings.speed !== 1) throw new Error("Invalid Azure reading settings.");
-      const buffer = await generateAzureReadingAudio(sanitized.text, azureSettings, process.env, { timeoutMs: TTS_FETCH_TIMEOUT_MS, maxBytes: TTS_MAX_AUDIO_BYTES });
-      writeFileAtomic(targetPath, buffer);
+      buffer = await generateAzureReadingAudio(sanitized.text, azureSettings, process.env, { timeoutMs: TTS_FETCH_TIMEOUT_MS, maxBytes: TTS_MAX_AUDIO_BYTES });
     } else {
       const providerResult = await requestTtsProviderAudioUrl(
         sanitized.text,
         settings,
         audioFileName(audioHash)
       );
-      await downloadAudioToCache(
+      buffer = await downloadAudioToCache(
         providerResult.audioUrl,
-        targetPath,
         providerResult.validateAudioUrl
       );
     }
+    await mediaStorage.write("audio", audioFileName(audioHash), buffer, () => writeFileAtomic(targetPath, buffer), force);
     return {
       audioHash,
       audioUrl: `${targetUrl}?v=${Date.now()}`,
@@ -30502,9 +33336,10 @@ async function processVocabSetAudioJob(job) {
     if (!sanitized.text) continue;
     const audioHash = createAudioHash(sanitized.text, job.settings);
     const targetPath = audioFilePath(audioHash);
-    const existingReady = !job.force && item.audioHash === audioHash && item.audioUrl && import_fs5.default.existsSync(targetPath);
+    const cached = !job.force && mediaStorage.hasAudio(audioFileName(audioHash));
+    const existingReady = cached && item.audioHash === audioHash && item.audioUrl;
     if (existingReady) continue;
-    if (!job.force && import_fs5.default.existsSync(targetPath)) {
+    if (cached) {
       hasInitialUpdates = true;
       items = items.map(
         (current) => current.id === item.id ? mergeItemAudioState(current, {
@@ -30936,10 +33771,10 @@ async function loadReadyLeaderboardEvents(timing, requestedCutoff = "") {
   });
   return mergeLeaderboardEvents(events);
 }
-var maintenanceConfiguration = maintenanceConfig();
 var maintenanceService = createMaintenance(maintenanceConfiguration);
+var mediaJobs = new MediaJobs(mediaStorage, maintenanceService.withMediaRelease);
 var hostingInventoryService = createHostingInventory(inventoryConfig(maintenanceConfiguration));
-app2.use("/api/admin/maintenance", createFixedWindowRateLimiter({ namespace: "maintenance", windowMs: 6e4, maxCost: 120, key: (req) => getRequestNetworkKey(req), message: "C\xF3 qu\xE1 nhi\u1EC1u y\xEAu c\u1EA7u maintenance." }), createMaintenanceRouter({ service: maintenanceService, inventory: hostingInventoryService, authenticateUser, requireSuperAdmin: requireRole(["super_admin"]) }));
+app2.use("/api/admin/maintenance", createFixedWindowRateLimiter({ namespace: "maintenance", windowMs: 6e4, maxCost: 120, key: (req) => getRequestNetworkKey(req), message: "C\xF3 qu\xE1 nhi\u1EC1u y\xEAu c\u1EA7u maintenance." }), createMaintenanceRouter({ media: mediaJobs, service: maintenanceService, inventory: hostingInventoryService, authenticateUser, requireSuperAdmin: requireRole(["super_admin"]) }));
 var PHONE_AUTH_WINDOW_MS = 10 * 60 * 1e3;
 var PHONE_AUTH_MAX_ATTEMPTS = 5;
 var phoneAuthRateLimit = new FixedWindowRateLimitStore(PHONE_AUTH_WINDOW_MS, PHONE_AUTH_MAX_ATTEMPTS);
@@ -31456,6 +34291,7 @@ app2.use(
 app2.use(
   "/api/listening",
   createMoverLegacyRouter({
+    mediaStorage,
     db: adminDb,
     authenticateUser,
     authenticateOptionalUser,
@@ -31479,6 +34315,7 @@ app2.use(
 app2.use(
   "/api/mover-reading-writing",
   createMoverReadingWritingRouter({
+    mediaStorage,
     db: adminDb,
     authenticateUser,
     authenticateOptionalUser,
@@ -32324,4 +35161,12 @@ start().catch(async (err) => {
   await shutdownStorage().catch(() => void 0);
   process.exit(1);
 });
+/*! Bundled license information:
+
+aws4fetch/dist/aws4fetch.esm.js:
+  (**
+   * @license MIT <https://opensource.org/licenses/MIT>
+   * @copyright Michael Hart 2024
+   *)
+*/
 //# sourceMappingURL=server.cjs.map

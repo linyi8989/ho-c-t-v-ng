@@ -19,6 +19,7 @@ interface DocumentDatabase {
 }
 
 export interface VocabImageLibraryOptions {
+  mediaStorage?: import('../media/storage').MediaStorage;
   db: DocumentDatabase;
   imageDir: string;
   publicPrefix: string;
@@ -198,21 +199,25 @@ export class VocabImageLibraryService {
       throw httpError(409, "Mã ảnh quản lý đã tồn tại với nội dung khác.");
     }
 
-    fs.mkdirSync(this.options.imageDir, { recursive: true });
-    const finalPath = path.join(this.options.imageDir, storageKey);
-    if (!fs.existsSync(finalPath)) {
-      const temporaryPath = path.join(this.options.imageDir, `.tmp-${process.pid}-${crypto.randomUUID()}`);
-      try {
-        fs.writeFileSync(temporaryPath, input.bytes, { flag: "wx" });
+    const writeLocal = () => {
+      fs.mkdirSync(this.options.imageDir, { recursive: true });
+      const finalPath = path.join(this.options.imageDir, storageKey);
+      if (!fs.existsSync(finalPath)) {
+        const temporaryPath = path.join(this.options.imageDir, `.tmp-${process.pid}-${crypto.randomUUID()}`);
         try {
-          fs.renameSync(temporaryPath, finalPath);
-        } catch (error: any) {
-          if (!fs.existsSync(finalPath)) throw error;
+          fs.writeFileSync(temporaryPath, input.bytes, { flag: "wx" });
+          try {
+            fs.renameSync(temporaryPath, finalPath);
+          } catch (error: any) {
+            if (!fs.existsSync(finalPath)) throw error;
+          }
+        } finally {
+          if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
         }
-      } finally {
-        if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
       }
-    }
+    };
+    if (this.options.mediaStorage) await this.options.mediaStorage.write('vocab-images',storageKey,input.bytes,writeLocal);
+    else writeLocal();
 
     const timestamp = this.now().toISOString();
     const asset: VocabImageAsset = {

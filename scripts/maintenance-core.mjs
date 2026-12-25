@@ -669,5 +669,12 @@ export function createMaintenance(config) {
     }
     return { dryRun: false, results };
   }
-  return { summary, scan, previewMedia, verifyBackup, previewDelete, deleteBackup, downloadTicket, download, createBackup, pin, hold, policy, cleanup, quarantineAction, automate, config };
+  const withMediaRelease = (actor, action) => locked(actor, 'media.r2.release', async state => {
+    const held = (group, name) => {
+      const id = hash(({audio:'tts','listening-media':'listening','vocab-images':'vocab'})[group]+':'+name);
+      return state.holds[id]?.until > Date.now() || Boolean(state.pins[id]);
+    };
+    return action(held);
+  });
+  return { summary, scan, previewMedia, verifyBackup, previewDelete, deleteBackup, downloadTicket, download, createBackup, pin, hold, policy, cleanup, quarantineAction, automate, config, withMediaRelease };
 }

@@ -4,6 +4,8 @@ import { createMaintenance, maintenanceConfig } from "./scripts/maintenance-core
 import { createHostingInventory } from "./scripts/hosting-inventory-core.mjs";
 import { inventoryConfig } from "./scripts/hosting-inventory-store.mjs";
 import { createMaintenanceRouter } from "./src/server/maintenance/router.js";
+import { MediaStorage } from "./src/server/media/storage.js";
+import { MediaJobs } from "./src/server/media/jobs.js";
 import path from "path";
 import crypto from "crypto";
 import {
@@ -204,7 +206,12 @@ const VOCAB_IMAGE_DIR = resolvePersistentDirectory({
   variable: "VOCAB_IMAGE_DIR",
   localDirectory: "vocab-images"
 });
+const maintenanceConfiguration = maintenanceConfig();
+const mediaStorage = new MediaStorage({
+  audio: AUDIO_DIR, 'vocab-images': VOCAB_IMAGE_DIR, 'listening-media': LISTENING_MEDIA_DIR,
+}, maintenanceConfiguration.dataRoot);
 const vocabImageLibraryService = new VocabImageLibraryService({
+  mediaStorage,
   db: adminDb,
   imageDir: VOCAB_IMAGE_DIR,
   publicPrefix: VOCAB_IMAGE_PUBLIC_PREFIX,
@@ -260,13 +267,16 @@ app.use((req, _res, next) => {
   });
 });
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
+app.use(AUDIO_PUBLIC_PREFIX, mediaStorage.serve('audio'));
 app.use(AUDIO_PUBLIC_PREFIX, express.static(AUDIO_DIR));
 fs.mkdirSync(LISTENING_MEDIA_DIR, { recursive: true });
+app.use(LISTENING_MEDIA_PUBLIC_PREFIX, mediaStorage.serve('listening-media'));
 app.use(LISTENING_MEDIA_PUBLIC_PREFIX, express.static(LISTENING_MEDIA_DIR, {
   immutable: true,
   maxAge: "365d"
 }));
 fs.mkdirSync(VOCAB_IMAGE_DIR, { recursive: true });
+app.use(VOCAB_IMAGE_PUBLIC_PREFIX, mediaStorage.serve('vocab-images'));
 app.use(VOCAB_IMAGE_PUBLIC_PREFIX, express.static(VOCAB_IMAGE_DIR, {
   immutable: true,
   maxAge: "365d"
@@ -1968,7 +1978,6 @@ async function requestTtsProviderAudioUrl(
 
 async function downloadAudioToCache(
   sourceUrl: string,
-  targetPath: string,
   validateAudioUrl?: (value: string) => string
 ) {
   const resolvedSourceUrl = validateAudioUrl ? validateAudioUrl(sourceUrl) : sourceUrl;
@@ -1983,7 +1992,7 @@ async function downloadAudioToCache(
   if (buffer.byteLength < 1024) {
     throw new Error("Downloaded TTS file is too small to be valid audio.");
   }
-  writeFileAtomic(targetPath, buffer);
+  return buffer;
 }
 
 async function generateCachedTtsAudio(inputText: string, settings: Required<TtsSettings>, force = false, profile: 'vocabulary' | 'reading' = 'vocabulary') {
@@ -1994,7 +2003,7 @@ async function generateCachedTtsAudio(inputText: string, settings: Required<TtsS
   const targetPath = audioFilePath(audioHash);
   const targetUrl = audioPublicUrl(audioHash);
 
-  if (!force && fs.existsSync(targetPath)) {
+  if (!force && mediaStorage.hasAudio(audioFileName(audioHash))) {
     return {
       audioHash,
       audioUrl: targetUrl,
@@ -2008,32 +2017,24 @@ async function generateCachedTtsAudio(inputText: string, settings: Required<TtsS
   if (inFlight) return inFlight;
 
   const generation = (async () => {
-    if (force && fs.existsSync(targetPath)) {
-      try {
-        fs.unlinkSync(targetPath);
-      } catch (err) {
-        console.warn("Could not remove old TTS cache before regeneration:", err);
-      }
-    }
-
+    let buffer: Buffer;
     if (settings.provider === 'azure') {
       if (profile !== 'reading') throw new Error('Azure TTS is only enabled for reading samples.');
       const azureSettings = azureReadingSettings(process.env, settings.lang);
       if (settings.voice !== azureSettings.voice || settings.speed !== 1) throw new Error('Invalid Azure reading settings.');
-      const buffer = await generateAzureReadingAudio(sanitized.text, azureSettings, process.env, { timeoutMs: TTS_FETCH_TIMEOUT_MS, maxBytes: TTS_MAX_AUDIO_BYTES });
-      writeFileAtomic(targetPath, buffer);
+      buffer = await generateAzureReadingAudio(sanitized.text, azureSettings, process.env, { timeoutMs: TTS_FETCH_TIMEOUT_MS, maxBytes: TTS_MAX_AUDIO_BYTES });
     } else {
       const providerResult = await requestTtsProviderAudioUrl(
         sanitized.text,
         settings,
         audioFileName(audioHash)
       );
-      await downloadAudioToCache(
+      buffer = await downloadAudioToCache(
         providerResult.audioUrl,
-        targetPath,
         providerResult.validateAudioUrl
       );
     }
+    await mediaStorage.write('audio',audioFileName(audioHash),buffer,()=>writeFileAtomic(targetPath,buffer),force);
     return {
       audioHash,
       audioUrl: `${targetUrl}?v=${Date.now()}`,
@@ -2117,11 +2118,12 @@ async function processVocabSetAudioJob(job: TtsQueueJob) {
 
     const audioHash = createAudioHash(sanitized.text, job.settings);
     const targetPath = audioFilePath(audioHash);
-    const existingReady = !job.force && item.audioHash === audioHash && item.audioUrl && fs.existsSync(targetPath);
+    const cached = !job.force && mediaStorage.hasAudio(audioFileName(audioHash));
+    const existingReady = cached && item.audioHash === audioHash && item.audioUrl;
 
     if (existingReady) continue;
 
-    if (!job.force && fs.existsSync(targetPath)) {
+    if (cached) {
       hasInitialUpdates = true;
       items = items.map((current: any) => current.id === item.id
         ? mergeItemAudioState(current, {
@@ -2671,10 +2673,10 @@ async function loadReadyLeaderboardEvents(timing?: ReturnType<typeof createApiTi
   return mergeLeaderboardEvents(events);
 }
 
-const maintenanceConfiguration = maintenanceConfig();
 const maintenanceService = createMaintenance(maintenanceConfiguration);
+const mediaJobs = new MediaJobs(mediaStorage,maintenanceService.withMediaRelease);
 const hostingInventoryService = createHostingInventory(inventoryConfig(maintenanceConfiguration));
-app.use('/api/admin/maintenance', createFixedWindowRateLimiter({ namespace: 'maintenance', windowMs: 60000, maxCost: 120, key: req => getRequestNetworkKey(req), message: 'Có quá nhiều yêu cầu maintenance.' }), createMaintenanceRouter({ service: maintenanceService, inventory: hostingInventoryService, authenticateUser, requireSuperAdmin: requireRole(['super_admin']) }));
+app.use('/api/admin/maintenance', createFixedWindowRateLimiter({ namespace: 'maintenance', windowMs: 60000, maxCost: 120, key: req => getRequestNetworkKey(req), message: 'Có quá nhiều yêu cầu maintenance.' }), createMaintenanceRouter({ media: mediaJobs, service: maintenanceService, inventory: hostingInventoryService, authenticateUser, requireSuperAdmin: requireRole(['super_admin']) }));
 
 const PHONE_AUTH_WINDOW_MS = 10 * 60 * 1000;
 const PHONE_AUTH_MAX_ATTEMPTS = 5;
@@ -3202,6 +3204,7 @@ app.use(
 app.use(
   "/api/listening",
   createMoverLegacyRouter({
+    mediaStorage,
     db: adminDb,
     authenticateUser,
     authenticateOptionalUser,
@@ -3230,6 +3233,7 @@ app.use(
 app.use(
   "/api/mover-reading-writing",
   createMoverReadingWritingRouter({
+    mediaStorage,
     db: adminDb,
     authenticateUser,
     authenticateOptionalUser,

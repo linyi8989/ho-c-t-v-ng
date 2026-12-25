@@ -1,4 +1,7 @@
 import express from 'express';
+import { probeR2 } from './r2Probe';
+import type { MediaJobs } from '../media/jobs';
+import { MediaError } from '../media/r2Objects';
 import { createHostingInventoryRouter } from './hostingInventoryRouter';
 import type { createHostingInventory } from '../../../scripts/hosting-inventory-core.mjs';
 import { pipeline } from 'node:stream/promises';
@@ -6,6 +9,7 @@ import { MaintenanceError } from '../../../scripts/maintenance-core.mjs';
 import type { createMaintenance } from '../../../scripts/maintenance-core.mjs';
 
 interface Options {
+  media?: MediaJobs;
   service: ReturnType<typeof createMaintenance>;
   inventory?: ReturnType<typeof createHostingInventory>;
   authenticateUser: express.RequestHandler;
@@ -16,7 +20,7 @@ export function createMaintenanceRouter(options: Options) {
   let scanning: Promise<unknown> | null = null, scanError = '';
   const sendError = (res: express.Response, error: unknown) => {
     if (res.headersSent) { res.destroy(); return; }
-    const known = error instanceof MaintenanceError;
+    const known = error instanceof MaintenanceError || error instanceof MediaError;
     res.status(known ? error.status : 500).json({ error: known ? error.message : 'Không thể hoàn tất maintenance. Xem trạng thái tác vụ và thử lại.' });
   };
   const handle = (action: (req: express.Request, res: express.Response) => Promise<unknown>): express.RequestHandler =>
@@ -35,6 +39,26 @@ export function createMaintenanceRouter(options: Options) {
   }));
   router.use(options.authenticateUser, options.requireSuperAdmin);
   router.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
+  router.post('/r2/probe', handle(async (req, res) => {
+    if (Object.keys(req.query).length || Object.keys(req.body ?? {}).length) {
+      return res.status(400).json({error: 'Chỉ kiểm tra hai tệp mẫu đã định sẵn.'});
+    }
+    const result = await probeR2(process.env);
+    res.status('error' in result ? 503 : 200).json(result);
+  }));
+  const media = options.media;
+  if (media) {
+    router.get('/r2/catalog',handle(async (_req,res)=>{
+      const bytes = media.backup();
+      res.set({'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="media-r2.sqlite"','X-Content-Type-Options':'nosniff'});
+      res.end(bytes);
+    }));
+    router.get('/r2/status', handle(async (_req,res)=>res.json(media.status())));
+    router.post('/r2/usage', handle(async (_req,res)=>res.json(await media.refresh())));
+    router.post('/r2/destination', handle(async (req,res)=>res.json(await media.destination(req.user!.id,req.body?.destination))));
+    router.post('/r2/preview', handle(async (req,res)=>res.json(await media.preview(req.user!.id,req.body?.action,req.body?.groups,req.body?.replaceId))));
+    router.post('/r2/step', handle(async (req,res)=>res.json(await media.step(req.user!.id,req.body || {}))));
+  }
   if (options.inventory) router.use('/inventory', createHostingInventoryRouter(options.inventory,service));
   router.get('/overview', handle(async (req, res) => {
     const d=await service.summary(req.user!.id);

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HardDrive, RefreshCw } from 'lucide-react';
 import { formatBytes, maintenanceCleanupDecision, maintenanceStatus, maintenanceStatusDescription, type MaintenanceFile, type MaintenanceSummary } from '../../../shared/maintenance';
 import MediaPreview from './MediaPreview';
+import R2Probe from './R2Probe';
+import MediaManager from './MediaManager';
 import {isCleanupFile} from './storageTrends';
 import MaintenanceScrollRegion from './MaintenanceScrollRegion';
 import MaintenanceDashboard from './MaintenanceDashboard';
@@ -103,6 +105,8 @@ export default function MaintenancePanel({ token }: { token: string }) {
     {tab==='files'&&notice && <p role="status" className="maintenance-notice">{notice}</p>}
     {!data && !error && <p role="status">Đang tải thông tin…</p>}
     {tab==='overview'&&<MaintenanceDashboard data={data} hosting={hosting} trends={trends} hostingError={hostingError}/>}
+    {tab==='files' && <R2Probe request={request} />}
+    {tab==='files' && <MediaManager request={request} token={token} />}
     {tab==='files'&&<p role="status" className="maintenance-muted">Ứng dụng: {applicationScanning?'Đang quét':latest?.complete?'Đã quét đủ phạm vi':latest?'Báo cáo chưa đủ phạm vi':'Chưa quét'}. Hosting: {hosting?.latest?scanStatus[hosting.latest.status]||hosting.latest.status:'Chưa quét'}{hosting?.latest&&['paused','interrupted','failed'].includes(hosting.latest.status)?'. Bấm Quét tất cả để tiếp tục phần hosting.':''}{hosting?.latest?.reason&&' · '+hosting.latest.reason}{hostingError&&' · '+hostingError}</p>}
     {tab === 'files' && <section className="maintenance-card">
       <h3>Bản thu & file nghi ngờ mồ côi</h3>

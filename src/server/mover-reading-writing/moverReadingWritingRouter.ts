@@ -46,6 +46,7 @@ import { createMoverReadingWritingSmartImportCandidate } from './moverReadingWri
 type Middleware = express.RequestHandler;
 
 export interface MoverReadingWritingRouterDependencies {
+  mediaStorage?: import('../media/storage').MediaStorage;
   db: any;
   authenticateUser: Middleware;
   authenticateOptionalUser: Middleware;
@@ -492,7 +493,11 @@ export function createMoverReadingWritingRouter(dependencies: MoverReadingWritin
         const filePath = path.resolve(mediaDir, storageKey);
         if (!filePath.startsWith(`${root}${path.sep}`)) throw apiError(400, 'Đường dẫn ảnh nguồn vượt ngoài thư mục media.');
         let data: Buffer;
-        try { data = await fs.promises.readFile(filePath); }
+        try {
+          data = dependencies.mediaStorage
+            ? await dependencies.mediaStorage.readImage(storageKey,SMART_IMPORT_IMAGE_MAX_BYTES)
+            : await fs.promises.readFile(filePath);
+        }
         catch { throw apiError(404, 'File ảnh nguồn không còn tồn tại trên máy chủ.'); }
         if (!data.length || data.length > SMART_IMPORT_IMAGE_MAX_BYTES || !hasValidImageMagic(data, asset.mimeType)) {
           throw apiError(415, 'File ảnh nguồn không hợp lệ hoặc vượt giới hạn 10 MB.');

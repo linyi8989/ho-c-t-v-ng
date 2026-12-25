@@ -77,19 +77,18 @@ The exact application dependency baseline from the current
 
 Current source/build/deployment ledger:
 
-- Current Git baseline: `ea4fefc`.
-  The working tree also contains the local update described in section 230.
-- Current local release build (generated 2026-11-29 with canonical
+- Current Git baseline: `1648481`.
+  The working tree also contains the local updates described in sections 231–232.
+- Current local release build (generated 2026-12-25 with canonical
   `npm run build` under the release Node 22.16.0 runtime):
-  `dist/client/assets/index-NoEcJmH8.js` and `dist/client/assets/index-DPjNJtlz.css`.
+  `dist/client/assets/index-ko9YRPRc.js` and `dist/client/assets/index-DPjNJtlz.css`.
   IOE/Violympic admin/student/review and exam-library admin ship as lazy chunks.
   Screen, admin, Firestore,
   Listening, and individual game code continue to ship as lazy chunks.
-- Current local server bundle: `dist/server.cjs` (1,738,599 bytes), SHA-256
-  `d1d69848b64dfc9264119676d83097640f613e422c52ee76f1d1545edccebcdc`.
-  Section 230 verifies release `984bb93a196c9d4229a4560947bb900246d91abf64c699dd13572f7198a58a30`,
-  129 manifest files, 559 resolved relative imports and native SQLite/WAL API
-  checks for sentence-rearrangement input. Student History remains in the built client.
+- Current local server bundle: `dist/server.cjs` (1,906,203 bytes), SHA-256
+  `ec4a1b9614de7014da6611beab7665a36444b7f8a2bdd801d268097fe896eead`.
+  Section 232 verifies release `9197f0efaac7ada024bc8eb9efaa56ee8c36251b4cc1f829d8710aa1e028d26d`
+  with 129 manifest files and 559 relative imports. Student History remains in the built client.
 - Last independently confirmed production UI artifact from the host terminal:
   `index-gODK9tEe.js` and `index-C7ymBAj4.css`.
 - Therefore the current local artifact remains **pending host
@@ -7143,3 +7142,18 @@ Rollout and verification:
 - Baseline87 Grammar tests passed; two new service regressions failed before implementation and now pass. Final89 Grammar,51 server-domain and6 compiled legacy tests pass, plus TypeScript, canonical Node22 build and native startup smoke. The original typed/MCQ theme suite still passes. Real-component browser QA passes16 geometry cases at1366/390/320px, computed contrast, disabled/loading/correct/incorrect states, no-button policy, autosave privacy, latest-text flush, duplicate-check prevention, error/retry, editing/rechecking and return navigation. Desktop/mobile correct and incorrect screenshots were inspected. Disposable native SQLite/WAL API QA verifies activation and same-text checks, answer/explanation privacy, policy rejection, independent post-submit redaction, final grading and actual History.
 - Evidence `.data/grammar-sentence-feedback-qa` and reusable browser report/screenshots `.data/grammar-rearrange-qa`. Backup `before/local-test-2026-11-29T14-18-15-282Z.sqlite` has quick_check=ok; final fingerprints match all58 main tables/1,503 rows. All129 manifest hashes/lengths and559 relative imports resolve, with Student History retained; the ledger records matching client/server artifacts. Usage: `docs/grammar-sentence-rearrange.md`. Localhost3002 was restarted using only this project's verified launcher. No test answers were sent to the main database, and no commit/push, live AI call or hosting deployment was performed. Deploy matching client/server artifacts and restart Node/Passenger for rollout.
 - Post-restart read/prepare-only QA uses the actual `tesssst` lesson and backend: all five snapshots remain cards; the real learner renders the check button exactly when the saved teacher option is enabled, with no reset or routine-status panel. Actual desktop/mobile screenshots were captured; the proxy rejects activation/answer/submit and records zero answer writes. Main database fingerprints still match after this check.
+
+## 231. Private R2 media check for Super Admin
+
+- Open **Dung lượng & Dọn dẹp → File & Dọn dẹp → Kiểm tra R2**. `src/components/admin/maintenance/R2Probe.tsx` uses the maintenance panel's authenticated POST helper on demand. It displays separate results and renders a temporary image and audio player. The existing storage scan runs independently.
+- `POST /api/admin/maintenance/r2/probe` in `src/server/maintenance/router.ts` runs behind the existing rate limit, authentication, Super Admin guard and private no-store policy. It accepts no file parameters. `r2Probe.ts` uses only the server settings in `docs/maintenance-cpanel-runbook.md`. A server-side range read checks the first 32 bytes of the two fixed sample objects. A successful check returns a five-minute signed GET link for that sample only. Treat these links as private. Never log or persist them.
+- `aws4fetch` is pinned at build time and bundled into the server artifact. All existing lesson reads, uploads, SQLite, storage paths, DNS and bucket permissions remain unchanged. No automatic checks, data transfer jobs or deletion. Roll back with the previous matched server/client release.
+- Local checks cover signed requests, failures, role and input restrictions, the compiled route and the browser with simulated R2 responses and local JPEG/MP3 files at 1180, 390 and 320 px. No live credentials used. Verify both samples and playback on cPanel after deployment and Passenger restart.
+
+## 232. Hybrid media storage and supervised R2 transfer
+
+- Super Admin opens **Dung lượng & Dọn dẹp → File & Dọn dẹp → Lưu trữ ảnh và audio**. The operator runbook is `docs/maintenance-cpanel-runbook.md`. The UI in `MediaManager.tsx` uses the authenticated maintenance router, with GET `/r2/status` and `/r2/catalog`, POST `/r2/usage`, `/r2/destination`, `/r2/preview` and `/r2/step`. The separate two-file probe is unchanged. No job starts on page load. A single current job survives browser/Passenger restarts. Each request processes up to eight files and the browser controls continuation.
+- `src/server/media/catalog.ts` lazily creates a dedicated WAL SQLite file named `media-r2.sqlite` next to the main database. It holds bucket binding, estimated usage, write reservations, locks, SHA-256 mappings, current work and audit. Back it up separately. No migration of lesson tables, attempts, paths or version snapshots. `r2Objects.ts` signs S3 requests with aws4fetch and parses paginated bucket listings with fast-xml-parser. Both ship in the server bundle. The 9.5 GB guard is scoped to the configured bucket and application writes.
+- `jobs.ts` accepts only the configured audio, vocab-images and listening-media roots and supported top-level hash names. It skips temporary sources, private recordings and links. Copy and activate are separate, with full remote verification before activation. Deleting verified hosting duplicates is a separate explicit, backup-attested action with fresh checks and a maintenance hold guard. Restore never deletes R2 objects. `scripts/media-reference-index.mjs` preserves staged and active local files during orphan checks.
+- `storage.ts` routes legacy paths ahead of Express static serving. Same-origin reads support canvas, byte ranges and verified local fallback while a matching copy exists. R2-only browser audio may redirect to a private signed GET. Listening and Mover smart imports resolve remote image bytes after owner checks. TTS checks the catalog before provider calls and publishes a new content version only after verification. Vocab image and listening writers use the same destination setting. Hosting remains the default. Protect the catalog during backup/restore. To roll back, restore active items to hosting before reverting the software.
+- Local evidence in `.data/r2-media-1798194441535` includes two pre-change SQLite backups with quick checks, unchanged main database fingerprints, TypeScript, build and browser checks at 1180/390/320 px. Tests cover permissions, staged reads, interruption, checksums, holds, quota, ranges, catalog export and recovery. The real bucket listing and local audio preview were read-only. Writes and physical removal were tested only with disposable fixtures. Production deploy, actual transfer and cPanel playback are pending.

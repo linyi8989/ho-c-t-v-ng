@@ -154,6 +154,12 @@ test('HTTP API enforces server role and streams ticketed downloads',async()=>{
   try{
     assert.equal((await fetch(origin+'/summary')).status,401);assert.equal((await fetch(origin+'/summary',{headers:{'x-test-role':'teacher'}})).status,403);
     assert.equal((await fetch(origin+'/summary',{headers:{'x-test-role':'super_admin'}})).status,200);
+    const probeUrl = origin + '/r2/probe';
+    assert.equal((await fetch(probeUrl, {method:'POST'})).status,401);
+    assert.equal((await fetch(probeUrl, {method:'POST',headers:{'x-test-role':'teacher'}})).status,403);
+    const forged = await fetch(probeUrl, {method:'POST',headers:{'x-test-role':'super_admin','content-type':'application/json'},body:JSON.stringify({key:'other.mp3'})});
+    assert.equal(forged.status,400);
+    assert.match(forged.headers.get('cache-control')!,/no-store/);
     await fs.mkdir(f.config.listeningRoot,{recursive:true});
     const name='f'.repeat(64)+'.png';await fs.writeFile(path.join(f.config.listeningRoot,name),previewPng);
     await f.service.scan('admin');const image=(await f.service.summary('admin')).latest!.entries.find(e=>e.name===name)!;

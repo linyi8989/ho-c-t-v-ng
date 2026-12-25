@@ -1,4 +1,9 @@
 import {cleanupCategory,type CleanupCategory} from './hostingInventory';
+export type R2ProbeFile = { key: 'test/test.jpg' | 'test/test.mp3' } & (
+  | { url: string; bytes: number; error?: never }
+  | { error: string; url?: never; bytes?: never }
+);
+export type R2ProbeResult = { error: string } | { files: R2ProbeFile[] };
 export interface MaintenanceFile {
   id: string; rootId: string; relative: string; name: string; bytes: number; modifiedAt: string;
   kind: string; status: string; reason: string; pinned?: boolean; verified?: boolean;

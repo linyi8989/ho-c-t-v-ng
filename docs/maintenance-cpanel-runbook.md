@@ -1,6 +1,34 @@
 # Vận hành Dung lượng & Dọn dẹp trên cPanel
 
-## Giao diện tinh giản hiện tại — 10/10/2026
+## Kiểm tra ảnh và MP3 trên R2
+
+1. Giữ kho ở chế độ riêng tư. Trong môi trường Node.js trên cPanel, đặt `R2_ENDPOINT` bằng địa chỉ HTTPS S3 API của tài khoản, `R2_BUCKET_NAME` bằng tên kho, cùng `R2_ACCESS_KEY_ID` và `R2_SECRET_ACCESS_KEY`. Dùng cặp khóa S3 và giữ kín. Chỉ cần quyền đọc tệp trong kho cho bước thử.
+2. Triển khai đồng bộ client và server từ `npm run build`, khởi động lại Passenger để nạp môi trường. Thư viện ký đã nằm trong `dist/server.cjs`.
+3. Super Admin mở **Dung lượng & Dọn dẹp → File & Dọn dẹp → Kiểm tra R2**. Không cần quét hosting. Chỉ khi bấm nút, máy chủ mới đọc 32 byte đầu của `test/test.jpg` và `test/test.mp3`. Nếu báo 2/2, kiểm tra thêm ảnh hiện đúng, nghe và tua được MP3 trên trình duyệt. Liên kết tạm có hiệu lực 5 phút. Không chia sẻ liên kết hoặc bản ghi mạng. Bấm lại để cấp liên kết mới.
+4. Nếu lỗi, kiểm tra tên biến, địa chỉ S3 không kèm đường dẫn, tên kho, quyền đọc và tên tệp phân biệt hoa thường. Nếu chỉ một tệp lỗi, kiểm tra định dạng thật của tệp đó. Giữ nguyên DNS và Public Access. Riêng nút kiểm tra không sao chép hay xóa dữ liệu.
+
+## Chuyển ảnh và audio sang R2
+
+**Trước khi chuyển** hãy sao lưu SQLite và ba thư mục media ra nơi độc lập, đối chiếu khả năng phục hồi và kiểm tra dung lượng còn trống trên cPanel. Tránh tạo thêm một tệp ZIP lớn trên hosting. Dùng một máy chủ ghi cho mỗi kho. Không chạy song song chuyển trên localhost và cPanel. Máy nào chạy ứng dụng sẽ quét các thư mục trên máy đó.
+
+Triển khai đồng bộ bản build và scripts bằng quy trình cPanel hiện có, khởi động lại Passenger và kiểm tra 2/2 mẫu trên host thật. Cần quyền Object Read & Write giới hạn trong kho. API không gọi lệnh xóa R2. Tệp mới mặc định lưu trên hosting.
+
+### Thử nhóm nhỏ
+
+1. Super Admin mở **Dung lượng & Dọn dẹp → File & Dọn dẹp → Lưu trữ ảnh và audio**. Chọn riêng **Audio từ vựng và mẫu Speaking**. Chọn **Sao chép và xác minh → Quét và xem trước**. Quét chỉ lưu danh sách và số liệu. Xem số tệp và dung lượng trước khi bấm chạy.
+2. Nhấn **Sao chép và xác minh** bên dưới kết quả. Giữ tab mở. Mỗi yêu cầu xử lý tối đa 8 tệp tuần tự và dừng nhận tệp tiếp theo sau khoảng 8 giây. Tạm dừng có hiệu lực sau đợt đang chạy. Nếu đóng tab, mở lại rồi nhấn **Tiếp tục**. Khi lỗi, giải quyết nguyên nhân rồi nhấn **Thử lại**. Sau sự cố tiến trình, khóa có thể giữ tối đa 3 phút. Quét mới thay danh sách đang dở cần đánh dấu xác nhận. Kết quả từng tệp đã lưu vẫn còn.
+3. Khi không còn lỗi, giữ nguyên nhóm. Chọn **Chuyển nguồn đọc sang R2 → Quét và xem trước**, đối chiếu rồi bấm **Chuyển nguồn đọc sang R2**. Máy chủ xác minh lại từng tệp trước khi dùng. Bản gốc vẫn ở hosting. Dùng cửa sổ riêng tư kiểm tra phát, tua, phát lại, URL bài cũ, tạo audio và xem lịch sử.
+4. Thực hiện lần lượt cho **Ảnh từ vựng** rồi **Ảnh và audio bài tập, đề thi**. Kiểm tra Ngữ pháp, IOE, Listening, đề thi, cắt ảnh và nhập đề thông minh. Chỉ tệp tên băm do ứng dụng quản lý ở cấp đầu của ba thư mục, tối đa 50 MiB, được đưa vào danh sách. Thư mục tạm, liên kết, tệp lạ, PDF và bản thu học sinh nằm ngoài phạm vi. Kiểm kê riêng tệp bị bỏ qua, không xóa nguyên thư mục.
+5. Khi đã thử thành công, có thể chọn **Đổi nơi lưu → Lưu tệp mới vào R2**. Tùy chọn này độc lập với nguồn đọc tệp cũ. Kiểm tra upload mới từ trình soạn đề. Nếu R2 lỗi, xử lý lỗi hoặc chủ động chọn lại hosting sau khi kiểm tra dung lượng trống.
+
+### Sao lưu, giải phóng dung lượng và khôi phục
+
+- Danh mục `media-r2.sqlite` nằm cùng thư mục với `SQLITE_DB_PATH`, ngoài thư mục deploy. Cần giữ cả danh mục khi sao lưu website. Nhấn **Tải bản sao danh mục** lúc không chạy tác vụ và lưu bản mới sau mỗi thay đổi. Bản tải này chỉ chứa thông tin ánh xạ tệp và tiến độ. Sao lưu riêng database chính, ảnh và audio. Nếu mất danh mục, dừng ghi, phục hồi bản danh mục đúng thời điểm cùng dữ liệu tương ứng trước khi mở lại. Không chép riêng tệp SQLite đang chạy khi có WAL.
+- Chỉ chọn **Gỡ bản trùng trên hosting** sau khi đã thử các bài và kiểm tra bản sao độc lập. Quét xem trước lần nữa, kiểm tra nhóm, số tệp và dung lượng, tích xác nhận rồi gõ nguyên cụm yêu cầu. Đây là thao tác xóa vật lý bản hosting. Ứng dụng dựa trên xác nhận sao lưu của quản trị viên, không tự kiểm chứng được bản cất ngoài hệ thống. Mỗi tệp phải còn khớp SHA-256 với bản R2 đang hoạt động và không bị giữ. Khi lỗi, dừng để kiểm tra. Tệp đã xử lý thành công trước đó vẫn giữ trạng thái mới.
+- Để quay lại, chọn hosting cho tệp mới. Kiểm tra quota cPanel còn đủ chỗ, chọn **Khôi phục về hosting**, quét, xác nhận và thử lại các bài. Hệ thống dùng bản tại chỗ nếu trùng khớp hoặc tải bản R2 đã xác minh nếu còn thiếu. Nếu có tệp trùng tên khác nội dung thì dừng để xử lý riêng. Chỉ quay lại bản phần mềm cũ khi không còn tệp đang phụ thuộc R2. Khôi phục không xóa bản R2.
+- **Cập nhật dung lượng R2** đo toàn bộ đối tượng trong kho đã cấu hình, gồm hai tệp thử và các phiên bản TTS cũ. Số liệu giữa các lần đo là ước tính có tính cả dung lượng giữ trước. Tệp lỗi có thể làm ước tính cao hơn thực tế. Đo lại sau khi dừng ghi. Cảnh báo tại 8 và 9 GB, giới hạn ghi mới của ứng dụng tại 9,5 GB thập phân. Các kho khác, lượt thao tác API và ghi từ công cụ ngoài ứng dụng không chịu giới hạn này. Theo dõi chi phí toàn tài khoản trên Cloudflare.
+
+## Giao diện tinh giản — 10/10/2026
 
 - **Tổng quan** chỉ hiển thị: dung lượng/quota và hai khung thư mục ứng dụng/hosting. Mỗi dòng có tên, đường dẫn, chức năng và biểu đồ cột nhỏ bên phải. Hosting hiển thị thư mục cấp đầu (đã gồm con), so hai lượt quét đầy đủ giữ chi tiết; ứng dụng dùng tối đa14 mốc theo ngày có sẵn. Chưa đủ mốc/partial/khác phạm vi không kết luận giảm hoặc đã sạch.
 - **File & Dọn dẹp** có một nút **Quét tất cả**, yêu cầu scanner ứng dụng và collector tài khoản. Hosting cần MAINTENANCE_INVENTORY_EXECUTOR=process và quyền đọc account root. Hai phần báo lỗi riêng; phần khả dụng vẫn chạy. Nếu collector dừng vì budget, cùng nút yêu cầu tiếp tục từ hàng chờ. Đợi lượt worker dừng hẳn trước khi bấm lại; giới hạn I/O/time cũ vẫn giữ.
@@ -10,7 +38,7 @@
 - Không thêm biến môi trường/schema. Deploy đủ dist/server.cjs, dist/client/* và scripts/*.mjs rồi restart Passenger. Sau deploy thử Quét tất cả, đối chiếu cPanel và kiểm tra hai mốc trước khi đọc tăng/giảm. Local PASS không thay nghiệm thu quyền đọc/process/LVE trên host thật.
 
 ## Trạng thái
-Module đã có code V1, V2a (backup local + dọn có duyệt) và engine V3 tắt mặc định, được kiểm thử trên fixture local. Không có cron production được đăng ký bởi task này. Không xóa dữ liệu thật, không push/deploy. Chỉ kích hoạt từng bước sau khi số liệu V1 được đối chiếu trên cPanel. Chuyển trực tiếp R2/Azure và email chưa được triển khai/kết nối; cần chốt dịch vụ, credential và kiểm chứng riêng.
+Tác vụ R2 chạy theo yêu cầu của Super Admin, độc lập với chức năng dọn dẹp tự động. Không đăng ký cron để chuyển hoặc xóa media. Cần kiểm chứng riêng trên hosting sau khi triển khai.
 
 ## Vị trí và quyền
 - Tab Dung lượng & Dọn dẹp + thẻ Tổng quan chỉ super admin.

@@ -46,6 +46,7 @@ import { createListeningPdfTransientSourceStore } from '../listening-pdf-import/
 type Middleware = express.RequestHandler;
 
 export interface ListeningRouterDependencies {
+  mediaStorage?: import('../media/storage').MediaStorage;
   db: any;
   authenticateUser: Middleware;
   authenticateOptionalUser: Middleware;
@@ -545,12 +546,16 @@ export function createListeningRouter(dependencies: ListeningRouterDependencies)
 
         const digest = sha256(buffer);
         const storageKey = `${digest}${extension}`;
-        const finalPath = path.join(mediaDir, storageKey);
-        temporaryPath = path.join(mediaDir, `.${digest}.${crypto.randomUUID()}.tmp`);
-        fs.writeFileSync(temporaryPath, buffer, { flag: 'wx' });
-        if (fs.existsSync(finalPath)) fs.unlinkSync(temporaryPath);
-        else fs.renameSync(temporaryPath, finalPath);
-        temporaryPath = '';
+        const writeLocal = () => {
+          const finalPath = path.join(mediaDir, storageKey);
+          temporaryPath = path.join(mediaDir, `.${digest}.${crypto.randomUUID()}.tmp`);
+          fs.writeFileSync(temporaryPath, buffer, { flag: 'wx' });
+          if (fs.existsSync(finalPath)) fs.unlinkSync(temporaryPath);
+          else fs.renameSync(temporaryPath, finalPath);
+          temporaryPath = '';
+        };
+        if (dependencies.mediaStorage) await dependencies.mediaStorage.write('listening-media',storageKey,buffer,writeLocal);
+        else writeLocal();
 
         const existingSnapshot = await db.collection('listening_assets').where('storageKey', '==', storageKey).get();
         let existing: any = null;
@@ -827,7 +832,9 @@ export function createListeningRouter(dependencies: ListeningRouterDependencies)
         const root = path.resolve(mediaDir);
         const filePath = path.resolve(mediaDir, asset.storageKey);
         if (!filePath.startsWith(`${root}${path.sep}`)) throw apiError(400, 'Đường dẫn ảnh nguồn không hợp lệ.');
-        const data = await fs.promises.readFile(filePath);
+        const data = dependencies.mediaStorage
+          ? await dependencies.mediaStorage.readImage(asset.storageKey,IMAGE_MAX_BYTES)
+          : await fs.promises.readFile(filePath);
         if (data.length > IMAGE_MAX_BYTES) throw apiError(413, 'Một ảnh nguồn vượt quá giới hạn dung lượng.');
         totalImageBytes += data.length;
         if (totalImageBytes > 30 * 1024 * 1024) throw apiError(413, 'Tổng dung lượng ảnh nguồn vượt quá 30 MB.');

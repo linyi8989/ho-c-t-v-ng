@@ -1,4 +1,6 @@
 import path from 'node:path';
+import fs from 'node:fs';
+import Database from 'better-sqlite3';
 const MEDIA_FILE_NAME = /^[a-f0-9]{64}\.(?:gif|jpe?g|m4a|mp3|ogg|png|wav|webp)$/i;
 const TTS_FILE_NAME = /^[a-f0-9]{64}\.mp3$/i;
 function tableExists(db, name) { return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name)); }
@@ -104,6 +106,20 @@ export function loadMediaReferences(db) {
       if (path.basename(key) === key) vocab.add(key);
       const name = fileNameFromPublicUrl(row.public_url, '/vocab-images');
       if (name) vocab.add(name);
+    }
+  }
+  // Preserve both staged copies and fallbacks, including TTS with no current lesson.
+  if (db.name && db.name !== ':memory:') {
+    const sidecar = path.join(path.dirname(db.name), 'media-r2.sqlite');
+    if (fs.existsSync(sidecar)) {
+      const media = new Database(sidecar, { readonly: true, fileMustExist: true });
+      try {
+        for (const { groupId, name } of media.prepare('SELECT groupId,name FROM files').iterate()) {
+          if (groupId === 'audio') tts.add(name);
+          if (groupId === 'listening-media') listening.add(name);
+          if (groupId === 'vocab-images') vocab.add(name);
+        }
+      } finally { media.close(); }
     }
   }
   return { listening, tts, vocab };
