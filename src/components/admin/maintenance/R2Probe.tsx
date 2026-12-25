@@ -47,7 +47,7 @@ export default function R2Probe({ request }: Props) {
 
   return <section id="maintenance-r2" className="maintenance-card" aria-label="Kiểm tra Cloudflare R2">
     <div className="maintenance-header">
-      <div><h3>Cloudflare R2</h3><small>Chỉ kiểm tra ảnh và MP3 trong thư mục test. Các bài học vẫn dùng tệp trên hosting.</small></div>
+      <div><h3>Cloudflare R2</h3><small>Chỉ kiểm tra ảnh và MP3 trong thư mục test. Thao tác này giữ nguyên nguồn đọc của bài học.</small></div>
       <button id="maintenance-r2-check" type="button" data-kind="secondary" disabled={pending} onClick={check}>
         {pending ? 'Đang kiểm tra…' : 'Kiểm tra R2'}
       </button>

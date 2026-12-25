@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { mediaActions, mediaGroups, mediaLimit, releasePhrase, type MediaAction, type MediaGroup, type MediaStatus } from '../../../shared/r2Media';
+import { mediaActions, mediaGroups, mediaLimit, nextStepDelay, releasePhrase, transferRate, type MediaAction, type MediaGroup, type MediaJob, type MediaStatus } from '../../../shared/r2Media';
 import { formatBytes } from '../../../shared/maintenance';
 
 type Props = {token:string;request:(endpoint:string,body?:unknown,signal?:AbortSignal)=>Promise<MediaStatus>};
 const groupNames = Object.keys(mediaGroups) as MediaGroup[];
 const actions = Object.keys(mediaActions) as MediaAction[];
+function canResume(job:MediaJob):job is MediaJob & {action:MediaAction} {
+  return Object.hasOwn(mediaActions,job.action);
+}
 const gb = (value:number) => (value/1e9).toLocaleString('vi-VN',{maximumFractionDigits:3})+' GB';
+const speed = (value:number) => value<0.01 ? '< 0,01' : value.toLocaleString('vi-VN',{maximumFractionDigits:2});
+function duration(seconds:number) {
+  if(seconds<60) return seconds+' giây';
+  const minutes=Math.ceil(seconds/60);
+  if(minutes<60) return minutes+' phút';
+  return Math.floor(minutes/60)+' giờ '+(minutes%60)+' phút';
+}
 const detail:Record<MediaAction,string> = {
-  copy:'Chép từng tệp lên R2 và đối chiếu SHA-256. Website vẫn đọc bản gốc.',
-  activate:'Kiểm tra lại các bản đã sao chép trước khi chuyển nguồn đọc. Vẫn giữ tệp trên hosting.',
+  direct:'Dùng R2 ngay khi tải lên thành công. Tận dụng bản chờ đã khớp và giữ bản gốc trên hosting.',
   restore:'Đưa từng tệp về hosting và chuyển nguồn đọc sau khi xác minh. Vẫn giữ bản R2. Kiểm tra dung lượng trống trên cPanel trước.',
   release:'Chỉ gỡ tệp trên hosting nếu website đã đọc từ R2 và hai bản còn khớp. Cần thử bài học và sao lưu độc lập trước.',
 };
@@ -16,8 +25,10 @@ const detail:Record<MediaAction,string> = {
 export default function MediaManager({request,token}:Props) {
   const [status,setStatus] = useState<MediaStatus|null>(null);
   const [groups,setGroups] = useState<MediaGroup[]>(['audio']);
-  const [action,setAction] = useState<MediaAction>('copy');
+  const [action,setAction] = useState<MediaAction>('direct');
   const [busy,setBusy] = useState('');
+  const [rate,setRate] = useState<ReturnType<typeof transferRate>>(null);
+  const [waiting,setWaiting] = useState(false);
   const [error,setError] = useState('');
   const [phrase,setPhrase] = useState('');
   const [backup,setBackup] = useState(false);
@@ -25,8 +36,9 @@ export default function MediaManager({request,token}:Props) {
   const [policy,setPolicy] = useState(false);
   const stop = useRef(false);
   const controller = useRef<AbortController|null>(null);
-  const job = status?.job;
-  const remaining = job && job.total>job.done;
+  const saved = status?.job;
+  const job = saved && canResume(saved) ? saved : null;
+  const remaining = saved && saved.total>saved.done;
   const destructive = job?.action==='release';
   const running = busy==='step' || busy==='pausing';
 
@@ -51,26 +63,46 @@ export default function MediaManager({request,token}:Props) {
     controller.current=current;
     stop.current=false;
     setBusy(command); setError('');
+    const started=performance.now();
+    if(command==='step'||command==='preview'||command==='status') setRate(null);
     try {
       let retry = Boolean(job?.failed);
+      let hostRetries=0;
       do {
         const body = command==='status' ? undefined : command==='preview'
-          ? {action,groups,replaceId:replace ? job?.id : undefined}
+          ? {action,groups,replaceId:replace ? saved?.id : undefined}
           : command==='destination' ? {destination:status?.destination==='r2'?'local':'r2'}
-          : command==='step' ? {id:job?.id,backup,confirmation:phrase,retry} : {};
-        const next = await request('/r2/'+command,body,current.signal);
+          : command==='step' ? {id:job?.id,backup,confirmation:phrase,retry,slow:hostRetries>0} : {};
+        let next:MediaStatus;
+        try {
+          next=await request('/r2/'+command,body,current.signal);
+        } catch(e) {
+          const temporary=e instanceof TypeError || (e instanceof Error && 'status' in e &&
+            [408,429,502,503,504,508].includes(Number(e.status)));
+          if(command!=='step' || job?.action!=='direct' || !temporary || hostRetries>=2 || current.signal.aborted || stop.current) throw e;
+          setWaiting(true);
+          await new Promise(resolve=>setTimeout(resolve,++hostRetries===1?1000:3000));
+          continue;
+        }
+        hostRetries=0;
+        setWaiting(false);
         if(current.signal.aborted) return;
         if(!next || !Array.isArray(next.managed)) throw new Error('Máy chủ chưa hỗ trợ quản lý media R2.');
+        if(command==='status' && next.job && !canResume(next.job))
+          setGroups(next.job.groups);
+        if(command==='step' && job?.action==='direct' && next.job)
+          setRate(transferRate(job,next.job,performance.now()-started));
         setStatus(next);
         setPolicy(false);
         retry=false;
         if(command!=='step' || !next.job || next.job.done===next.job.total || next.job.failed || stop.current) break;
-        await new Promise(resolve=>setTimeout(resolve,750));
+        const delay=nextStepDelay(next.job);
+        await new Promise(resolve=>setTimeout(resolve,delay));
       } while (!current.signal.aborted && !stop.current);
     } catch(e) {
       if(!current.signal.aborted) setError(e instanceof Error ? e.message : 'Không cập nhật được tiến độ.');
     } finally {
-      if(controller.current===current) { controller.current=null; setBusy(''); resetConfirm(); }
+      if(controller.current===current) { controller.current=null; setBusy(''); setWaiting(false); resetConfirm(); }
     }
   }
   useEffect(()=>{
@@ -129,6 +161,13 @@ export default function MediaManager({request,token}:Props) {
         {job.total>0 && <>
           <progress value={job.done} max={job.total} aria-label="Tiến độ xử lý"/>
           <p role="status">{running?'Đang chạy':!remaining?'Đã hoàn tất':job.done||job.failed?'Đã dừng':'Chờ xác nhận'} · {job.done}/{job.total} thành công · {job.failed} lỗi</p>
+          {job.action==='direct' && (running||rate) && <div id="r2-speed">
+            <span>Tốc độ xử lý <b>{rate?speed(rate.megabytes)+' MB/s':'Đang đo…'}</b></span>
+            {rate && <span><b>{speed(rate.files)} tệp/giây</b></span>}
+            {rate && running && remaining && <span>Còn khoảng <b>{duration(rate.remaining)}</b></span>}
+          </div>}
+          {job.action==='direct' && busy==='step' && (waiting||!!job.backoff) && !job.failed &&
+            <small role="status">Đang giảm tốc và thử lại do lỗi tạm thời.</small>}
           {job.failed>0 && <div role="alert" className="maintenance-error">{job.errors.map(e=><div key={e.key}>{e.key} — {e.message}</div>)}</div>}
           {remaining && !running && <>
             <p>{detail[job.action]}</p>
@@ -143,7 +182,7 @@ export default function MediaManager({request,token}:Props) {
           {busy==='step' && <button type="button" onClick={()=>{stop.current=true;setBusy('pausing');}}>Tạm dừng</button>}
           {busy==='pausing' && <p>Đang hoàn tất nhóm tệp hiện tại…</p>}
           {remaining && <small>Giữ tab mở trong lúc chạy. Có thể tiếp tục sau khi dừng.</small>}
-          {!remaining && job.action==='copy' && <small>Chọn “Chuyển nguồn đọc sang R2” và quét lại khi bạn muốn thử nguồn mới.</small>}
+          {!remaining && job.action==='direct' && <small>Các tệp đã xử lý đang dùng R2. Bản gốc vẫn còn trên hosting.</small>}
         </>}
       </div>}
     </>}

@@ -3989,11 +3989,13 @@ async function probeR2(env, read = fetch) {
 var import_node_crypto4 = require("node:crypto");
 var import_fast_xml_parser = __toESM(require_fxp(), 1);
 var MediaError = class extends Error {
-  constructor(message, status = 409) {
+  constructor(message, status = 409, transient = false) {
     super(message);
     this.status = status;
+    this.transient = transient;
   }
 };
+var temporaryStatus = (status) => status === 408 || status === 429 || status >= 500;
 var hash4 = (data) => (0, import_node_crypto4.createHash)("sha256").update(data).digest("hex");
 var types = {
   jpg: "image/jpeg",
@@ -4021,12 +4023,12 @@ function r2Objects(env, send = fetch) {
       const signed = await client.sign(base + suffix, init);
       return await send(signed, { redirect: "error", signal: AbortSignal.timeout(45e3) });
     } catch {
-      throw new MediaError("Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c v\u1EDBi R2. Ki\u1EC3m tra m\u1EA1ng r\u1ED3i th\u1EED l\u1EA1i.", 503);
+      throw new MediaError("Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c v\u1EDBi R2. Ki\u1EC3m tra m\u1EA1ng r\u1ED3i th\u1EED l\u1EA1i.", 503, true);
     }
   }
   async function reject(response) {
     await response.body?.cancel();
-    throw new MediaError("R2 tr\u1EA3 v\u1EC1 HTTP " + response.status + ". Ki\u1EC3m tra kho, quy\u1EC1n v\xE0 t\xEAn t\u1EC7p.", 502);
+    throw new MediaError("R2 tr\u1EA3 v\u1EC1 HTTP " + response.status + ". Ki\u1EC3m tra kho, quy\u1EC1n v\xE0 t\xEAn t\u1EC7p.", 502, temporaryStatus(response.status));
   }
   return {
     id: hash4(base),
@@ -4064,7 +4066,8 @@ function r2Objects(env, send = fetch) {
       const res = await request("/" + key2, { method: "PUT", headers: {
         "Content-Type": mime,
         "If-None-Match": "*",
-        "x-amz-content-sha256": hash4(data)
+        "x-amz-content-sha256": hash4(data),
+        "Content-MD5": (0, import_node_crypto4.createHash)("md5").update(data).digest("base64")
       }, body: new Uint8Array(data) });
       if (!res.ok && res.status !== 412) return reject(res);
       await res.body?.cancel();
@@ -4074,6 +4077,15 @@ function r2Objects(env, send = fetch) {
       return (await client.sign(base + "/" + key2 + "?X-Amz-Expires=3600", { method: "GET", aws: { signQuery: true } })).url;
     }
   };
+}
+async function checkObjectHeaders(store, key2, data) {
+  const res = await store.read(key2, void 0, true);
+  await res.body?.cancel();
+  if (temporaryStatus(res.status)) throw new MediaError("R2 t\u1EA1m th\u1EDDi ch\u01B0a tr\u1EA3 \u0111\u01B0\u1EE3c th\xF4ng tin t\u1EC7p.", 502, true);
+  const etag = res.headers.get("etag")?.replace(/^"([a-fA-F0-9]{32})"$/, "$1").toLowerCase();
+  if (res.status !== 200 || Number(res.headers.get("content-length")) !== data.length || etag !== (0, import_node_crypto4.createHash)("md5").update(data).digest("hex")) {
+    throw new MediaError("Kh\xF4ng x\xE1c nh\u1EADn \u0111\u01B0\u1EE3c t\u1EC7p tr\xEAn R2. Ki\u1EC3m tra quy\u1EC1n \u0111\u1ECDc, dung l\u01B0\u1EE3ng v\xE0 m\xE3 ETag c\u1EE7a t\u1EC7p.");
+  }
 }
 async function* chunksOf(body) {
   const reader = body.getReader();
@@ -4302,12 +4314,12 @@ var mediaGroups = {
   "listening-media": "\u1EA2nh v\xE0 audio b\xE0i t\u1EADp, \u0111\u1EC1 thi"
 };
 var mediaActions = {
-  copy: "Sao ch\xE9p v\xE0 x\xE1c minh",
-  activate: "Chuy\u1EC3n ngu\u1ED3n \u0111\u1ECDc sang R2",
+  direct: "T\u1EA3i l\xEAn v\xE0 d\xF9ng ngay",
   restore: "Kh\xF4i ph\u1EE5c v\u1EC1 hosting",
   release: "G\u1EE1 b\u1EA3n tr\xF9ng tr\xEAn hosting"
 };
 var mediaLimit = 95e8;
+var transferParallelism = 6;
 var releasePhrase = (job) => "G\u1EE0 " + job.total + " B\u1EA2N TR\xD9NG";
 
 // src/server/media/catalog.ts
@@ -4414,7 +4426,9 @@ var Catalog = class {
       db.prepare("INSERT INTO reservations VALUES(?,?)").run(owner, Date.now() + 18e4);
     }).immediate();
     try {
-      if (!await send()) this.db.prepare("UPDATE config SET used=used-?").run(size);
+      const created = await send();
+      if (!created) this.db.prepare("UPDATE config SET used=used-?").run(size);
+      return created;
     } finally {
       this.db.prepare("DELETE FROM reservations WHERE owner=? OR untilMs<?").run(owner, Date.now());
     }
@@ -4425,7 +4439,9 @@ var Catalog = class {
     const managed = this.db.prepare('SELECT groupId AS "group",sum(active) active,count(*)-sum(active) staged,sum(bytes) bytes FROM files GROUP BY groupId').all();
     const job = json ? JSON.parse(json) : null;
     if (job) {
-      const stats = this.db.prepare("SELECT count(*) total,coalesce(sum(size),0) bytes,count(*) FILTER(WHERE state='done') done,count(*) FILTER(WHERE state='error') failed FROM queue").get();
+      const stats = this.db.prepare(`SELECT count(*) total,coalesce(sum(size),0) bytes,
+        count(*) FILTER(WHERE state='done') done,coalesce(sum(size) FILTER(WHERE state='done'),0) doneBytes,
+        count(*) FILTER(WHERE state='error') failed FROM queue`).get();
       Object.assign(job, stats);
       job.errors = this.db.prepare("SELECT groupId||'/'||name AS key,message FROM queue WHERE state='error' LIMIT 20").all();
     }
@@ -4465,19 +4481,17 @@ var MediaStorage = class {
     const current = import_node_fs7.default.lstatSync(this.target(file.groupId, file.name), { throwIfNoEntry: false });
     return current && allowedFile(current) && stamp(current) === file.local;
   }
-  async upload(group, name, data, local, active, own) {
+  async upload(group, name, data, local, own) {
     const mime = mediaType(group, name);
     if (!mime || !data.length || data.length > 50 * 1024 * 1024) throw new MediaError("T\u1EC7p media v\u01B0\u1EE3t ph\u1EA1m vi h\u1ED7 tr\u1EE3.");
     const digest = hash4(data);
     if (group !== "audio" && !name.startsWith(digest + ".")) throw new MediaError("N\u1ED9i dung t\u1EC7p kh\xF4ng kh\u1EDBp m\xE3 SHA-256 trong t\xEAn.");
     const remote = group + "/" + (group === "audio" ? name.slice(0, 64) + "/" + digest + ".mp3" : name);
-    const file = { groupId: group, name, remote, digest, bytes: data.length, active, local };
+    const file = { groupId: group, name, remote, digest, bytes: data.length, active: 1, local };
     const store = this.remote();
     const previous = this.catalog.entry(group, name);
-    if (previous?.remote !== remote) {
-      await this.catalog.reservedPut(store, data.length, () => store.put(remote, data, mime));
-    }
-    await verifiedRead(store, file);
+    const created = previous?.remote !== remote && await this.catalog.reservedPut(store, data.length, () => store.put(remote, data, mime));
+    if (!created || !local) await checkObjectHeaders(store, remote, data);
     own();
     if (local && !this.matches(file)) throw new MediaError("B\u1EA3n tr\xEAn hosting \u0111\xE3 thay \u0111\u1ED5i trong khi sao ch\xE9p.");
     this.catalog.save(file);
@@ -4493,7 +4507,7 @@ var MediaStorage = class {
       if (current?.active && !force) return;
       if (this.catalog.settings().destination === "r2") {
         if (!force && !current && import_node_fs7.default.existsSync(this.target(group, name))) return;
-        await this.upload(group, name, data, null, 1, own);
+        await this.upload(group, name, data, null, own);
         return;
       }
       writeLocal();
@@ -4600,6 +4614,15 @@ var MediaStorage = class {
 // src/server/media/jobs.ts
 var import_node_crypto7 = require("node:crypto");
 var import_node_fs8 = __toESM(require("node:fs"), 1);
+function parallelLimit(size) {
+  if (size > 8 * 1024 * 1024) return 1;
+  if (size >= 1024 * 1024) return 2;
+  return transferParallelism;
+}
+function temporaryFailure(error) {
+  if (error instanceof MediaError) return error.transient;
+  return error instanceof Error && "code" in error && ["EMFILE", "ENFILE", "EAGAIN", "EBUSY", "SQLITE_BUSY"].includes(String(error.code));
+}
 var MediaJobs = class {
   constructor(storage, releaseGuard) {
     this.storage = storage;
@@ -4644,7 +4667,8 @@ var MediaJobs = class {
       const current = this.status().job;
       if (current && current.total > current.done && current.id !== replaceId)
         throw new MediaError("C\xF2n \u0111\u1EE3t \u0111ang d\u1EDF. Ki\u1EC3m tra danh s\xE1ch tr\u01B0\u1EDBc khi qu\xE9t l\u1EA1i.");
-      if (action === "copy") await this.catalog.refresh(store);
+      const uploading = action === "direct";
+      if (uploading) await this.catalog.refresh(store);
       const tasks = [];
       let skipped = 0;
       for (const group of groups) {
@@ -4664,12 +4688,12 @@ var MediaJobs = class {
             continue;
           }
           const file = byName.get(child.name);
-          if (action === "copy" && file?.active || action === "activate" && (!file || file.active) || action === "release" && (!file?.active || !file.local)) {
+          if (uploading && file?.active || action === "release" && (!file?.active || !file.local)) {
             skipped++;
             continue;
           }
           const stat = await import_node_fs8.promises.lstat(this.storage.target(group, child.name));
-          if (!allowedFile(stat) || action !== "copy" && stamp(stat) !== file?.local) {
+          if (!allowedFile(stat) || !uploading && stamp(stat) !== file?.local) {
             skipped++;
             continue;
           }
@@ -4709,9 +4733,10 @@ var MediaJobs = class {
     } finally {
       await handle.close();
     }
-    if (job.action === "copy") {
+    if (job.action === "direct") {
+      if (file?.active && file.local === task.stamp && storage.matches(file)) return;
       if (file?.active) throw new MediaError("T\u1EC7p \u0111\xE3 chuy\u1EC3n sang R2. H\xE3y qu\xE9t l\u1EA1i.");
-      await storage.upload(group, name, data, task.stamp, 0, check);
+      await storage.upload(group, name, data, task.stamp, check);
       return;
     }
     if (!file || file.local !== task.stamp || file.digest !== hash4(data)) throw new MediaError("B\u1EA3n g\u1ED1c \u0111\xE3 thay \u0111\u1ED5i.");
@@ -4719,10 +4744,6 @@ var MediaJobs = class {
     check();
     safeRoot(storage.roots[group]);
     if (!storage.matches(file)) throw new MediaError("T\u1EC7p hosting \u0111\xE3 thay \u0111\u1ED5i.");
-    if (job.action === "activate") {
-      this.catalog.save({ ...file, active: 1 });
-      return;
-    }
     if (job.action !== "release" || !file.active || !held || held(group, name)) throw new MediaError("T\u1EC7p \u0111ang \u0111\u01B0\u1EE3c b\u1EA3o v\u1EC7.");
     this.catalog.audit(actor, "release-intent", JSON.stringify({ id: job.id, group, name, sha256: file.digest }));
     import_node_fs8.default.unlinkSync(target);
@@ -4731,36 +4752,70 @@ var MediaJobs = class {
   }
   async step(actor, input) {
     return this.catalog.lock("job", async (owner) => {
-      const job = this.status().job;
+      const status = this.status();
+      const job = status.job;
       if (!job || job.id !== input.id) throw new MediaError("\u0110\u1EE3t x\u1EED l\xFD \u0111\xE3 thay \u0111\u1ED5i. H\xE3y t\u1EA3i l\u1EA1i trang.");
+      if (!Object.hasOwn(mediaActions, job.action))
+        throw new MediaError("\u0110\u1EE3t c\u0169 \u0111\xE3 d\u1EEBng. H\xE3y t\u1EA3i l\u1EA1i trang v\xE0 qu\xE9t b\u1EB1ng \u201CT\u1EA3i l\xEAn v\xE0 d\xF9ng ngay\u201D.");
       if (job.action === "release" && (input.backup !== true || input.confirmation !== releasePhrase(job)))
         throw new MediaError("C\u1EA7n b\u1EA3n sao l\u01B0u \u0111\u1ED9c l\u1EADp v\xE0 x\xE1c nh\u1EADn \u0111\xFAng s\u1ED1 t\u1EC7p.", 400);
       const db = this.catalog.db;
+      if (job.failed && input.retry !== true) return status;
       if (input.retry === true) db.prepare("UPDATE queue SET state='waiting',message='' WHERE state='error'").run();
-      const batch = db.prepare("SELECT * FROM queue WHERE state='waiting' ORDER BY rowid LIMIT 8").all();
+      const direct = job.action === "direct";
+      const batch = db.prepare("SELECT * FROM queue WHERE state='waiting' ORDER BY rowid LIMIT ?").all(direct ? 32 : 8);
+      const limit = direct && input.slow !== true ? job.parallelism ?? transferParallelism : 1;
+      const backoff = input.retry === true ? 0 : job.backoff ?? 0;
+      let slowDown = false;
+      if (direct && batch.length && (status.measured || 0) < Date.now() - 14 * 6e4)
+        await this.catalog.refresh(this.storage.remote());
       const started = Date.now();
-      const run2 = async (held) => {
-        for (const item of batch) {
-          if (Date.now() - started > 8e3) break;
-          owner();
-          let failure2 = "";
-          try {
-            await this.catalog.lock(item.groupId + "/" + item.name, async (own) => {
-              await this.execute(item, job, actor, () => {
-                own();
-                owner();
-              }, held);
-            });
-          } catch (e) {
-            failure2 = e instanceof MediaError ? e.message : "Kh\xF4ng x\u1EED l\xFD \u0111\u01B0\u1EE3c t\u1EC7p. Ki\u1EC3m tra quy\u1EC1n v\xE0 dung l\u01B0\u1EE3ng.";
+      const update = db.prepare("UPDATE queue SET state=?,message=? WHERE groupId=? AND name=?");
+      const processFile = async (item, held) => {
+        owner();
+        let failure2 = "";
+        try {
+          await this.catalog.lock(item.groupId + "/" + item.name, async (own) => {
+            await this.execute(item, job, actor, () => {
+              own();
+              owner();
+            }, held);
+          });
+        } catch (e) {
+          if (direct && temporaryFailure(e)) {
+            slowDown = true;
+            if (backoff < 2) return false;
           }
-          owner();
-          db.prepare("UPDATE queue SET state=?,message=? WHERE groupId=? AND name=?").run(failure2 ? "error" : "done", failure2, item.groupId, item.name);
-          if (failure2) break;
+          failure2 = e instanceof MediaError ? e.message : "Kh\xF4ng x\u1EED l\xFD \u0111\u01B0\u1EE3c t\u1EC7p. Ki\u1EC3m tra quy\u1EC1n v\xE0 dung l\u01B0\u1EE3ng.";
+        }
+        owner();
+        update.run(failure2 ? "error" : "done", failure2, item.groupId, item.name);
+        return !failure2;
+      };
+      const run2 = async (held) => {
+        for (let offset = 0; offset < batch.length && Date.now() - started < 8e3; ) {
+          let width = 0, cap = limit;
+          while (width < cap && offset + width < batch.length) {
+            const nextLimit = parallelLimit(batch[offset + width].size);
+            if (width >= nextLimit) break;
+            cap = Math.min(cap, nextLimit);
+            width++;
+          }
+          const results = await Promise.allSettled(batch.slice(offset, offset + width).map((item) => processFile(item, held)));
+          const rejected = results.find((r) => r.status === "rejected");
+          if (rejected) throw rejected.reason;
+          if (results.some((r) => r.status === "fulfilled" && !r.value)) break;
+          offset += width;
         }
       };
       if (job.action === "release") await this.releaseGuard(actor, run2);
       else await run2();
+      if (direct && (slowDown || job.backoff || limit < transferParallelism)) {
+        owner();
+        const parallelism = slowDown ? Math.max(1, Math.floor(limit / 2)) : Math.min(transferParallelism, limit + 1);
+        const metadata = JSON.parse(this.catalog.settings().job);
+        db.prepare("UPDATE config SET job=?").run(JSON.stringify({ ...metadata, parallelism, backoff: slowDown ? Math.min(backoff + 1, 2) : 0 }));
+      }
       const result = this.status();
       this.catalog.audit(actor, "step", JSON.stringify({ id: job.id, done: result.job?.done, failed: result.job?.failed }));
       return result;

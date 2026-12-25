@@ -112,7 +112,9 @@ export class Catalog {
       db.prepare('INSERT INTO reservations VALUES(?,?)').run(owner,Date.now()+180000);
     }).immediate();
     try {
-      if (!await send()) this.db.prepare('UPDATE config SET used=used-?').run(size);
+      const created=await send();
+      if (!created) this.db.prepare('UPDATE config SET used=used-?').run(size);
+      return created;
     } finally {
       this.db.prepare('DELETE FROM reservations WHERE owner=? OR untilMs<?').run(owner,Date.now());
     }
@@ -123,7 +125,9 @@ export class Catalog {
     const managed = this.db.prepare('SELECT groupId AS "group",sum(active) active,count(*)-sum(active) staged,sum(bytes) bytes FROM files GROUP BY groupId').all();
     const job:MediaJob|null = json ? JSON.parse(json) : null;
     if(job) {
-      const stats = this.db.prepare("SELECT count(*) total,coalesce(sum(size),0) bytes,count(*) FILTER(WHERE state='done') done,count(*) FILTER(WHERE state='error') failed FROM queue").get();
+      const stats = this.db.prepare(`SELECT count(*) total,coalesce(sum(size),0) bytes,
+        count(*) FILTER(WHERE state='done') done,coalesce(sum(size) FILTER(WHERE state='done'),0) doneBytes,
+        count(*) FILTER(WHERE state='error') failed FROM queue`).get();
       Object.assign(job,stats);
       job.errors = this.db.prepare("SELECT groupId||'/'||name AS key,message FROM queue WHERE state='error' LIMIT 20").all();
     }

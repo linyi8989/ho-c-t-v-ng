@@ -5,7 +5,7 @@ import type { RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { MediaGroup } from '../../shared/r2Media';
 import { Catalog, type Entry } from './catalog';
-import { chunksOf, hash, mediaType, MediaError, r2Objects, verifiedRead, type ObjectStore } from './r2Objects';
+import { checkObjectHeaders, chunksOf, hash, mediaType, MediaError, r2Objects, verifiedRead, type ObjectStore } from './r2Objects';
 
 export type MediaRoots = Record<MediaGroup,string>;
 export const stamp = (stat: fs.Stats) => [stat.dev,stat.ino,stat.size,stat.mtimeMs,stat.ctimeMs].join(':');
@@ -39,20 +39,21 @@ export class MediaStorage {
     const current = fs.lstatSync(this.target(file.groupId,file.name),{throwIfNoEntry:false});
     return current && allowedFile(current) && stamp(current) === file.local;
   }
-  async upload(group:MediaGroup,name:string,data:Buffer,local:string|null,active:number,own:()=>void) {
+  async upload(group:MediaGroup,name:string,data:Buffer,local:string|null,own:()=>void) {
     const mime = mediaType(group,name);
     if(!mime || !data.length || data.length > 50*1024*1024) throw new MediaError('Tệp media vượt phạm vi hỗ trợ.');
     const digest = hash(data);
     if(group !== 'audio' && !name.startsWith(digest + '.')) throw new MediaError('Nội dung tệp không khớp mã SHA-256 trong tên.');
     // TTS logical keys hash the input, not the audio. Never replace the last good version.
     const remote = group + '/' + (group === 'audio' ? name.slice(0,64) + '/' + digest + '.mp3' : name);
-    const file:Entry = {groupId:group,name,remote,digest,bytes:data.length,active,local};
+    const file:Entry = {groupId:group,name,remote,digest,bytes:data.length,active:1,local};
     const store = this.remote();
     const previous = this.catalog.entry(group,name);
-    if(previous?.remote !== remote) {
+    const created = previous?.remote !== remote &&
       await this.catalog.reservedPut(store,data.length,()=>store.put(remote,data,mime));
-    }
-    await verifiedRead(store,file);
+    // Fresh direct transfers retain the original as fallback. For R2-only
+    // writes and reused keys, confirm read access and identity without a GET.
+    if(!created || !local) await checkObjectHeaders(store,remote,data);
     own();
     if (local && !this.matches(file)) throw new MediaError('Bản trên hosting đã thay đổi trong khi sao chép.');
     this.catalog.save(file);
@@ -65,7 +66,7 @@ export class MediaStorage {
       if(current?.active && !force) return;
       if(this.catalog.settings().destination === 'r2') {
         if(!force && !current && fs.existsSync(this.target(group,name))) return;
-        await this.upload(group,name,data,null,1,own);
+        await this.upload(group,name,data,null,own);
         return;
       }
       writeLocal();

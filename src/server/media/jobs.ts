@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs, { promises as files } from 'node:fs';
-import { mediaActions, mediaGroups, mediaLimit, releasePhrase, type MediaAction, type MediaGroup, type MediaJob } from '../../shared/r2Media';
+import { mediaActions, mediaGroups, mediaLimit, releasePhrase, transferParallelism, type MediaAction, type MediaGroup, type MediaJob } from '../../shared/r2Media';
 import { hash, mediaType, MediaError, verifiedRead } from './r2Objects';
 import { allowedFile, MediaStorage, safeRoot, stamp } from './storage';
 import type { Entry } from './catalog';
@@ -8,6 +8,20 @@ import type { Entry } from './catalog';
 interface Task { groupId:MediaGroup; name:string; size:number; stamp:string }
 type Held = (group:MediaGroup,name:string)=>boolean;
 type ReleaseGuard = (actor:string,action:(held:Held)=>Promise<void>)=>Promise<unknown>;
+
+// Limit the group before opening any files. A large file must never overlap
+// another group: PUT can temporarily hold multiple copies of each buffer.
+function parallelLimit(size:number) {
+  if(size>8*1024*1024) return 1;
+  if(size>=1024*1024) return 2;
+  return transferParallelism;
+}
+
+function temporaryFailure(error:unknown) {
+  if(error instanceof MediaError) return error.transient;
+  return error instanceof Error && 'code' in error &&
+    ['EMFILE','ENFILE','EAGAIN','EBUSY','SQLITE_BUSY'].includes(String(error.code));
+}
 
 export class MediaJobs {
   constructor(private storage:MediaStorage, private releaseGuard:ReleaseGuard) {}
@@ -48,7 +62,8 @@ export class MediaJobs {
       const current = this.status().job;
       if (current && current.total>current.done && current.id!==replaceId)
         throw new MediaError('Còn đợt đang dở. Kiểm tra danh sách trước khi quét lại.');
-      if(action==='copy') await this.catalog.refresh(store);
+      const uploading=action==='direct';
+      if(uploading) await this.catalog.refresh(store);
       const tasks:Task[] = [];
       let skipped=0;
       for(const group of groups) {
@@ -65,10 +80,10 @@ export class MediaJobs {
         for await (const child of dir) {
           if(!child.isFile() || !mediaType(group,child.name)) { skipped++; continue; }
           const file = byName.get(child.name);
-          if(action==='copy' && file?.active || action==='activate' && (!file || file.active) ||
+          if(uploading && file?.active ||
              action==='release' && (!file?.active || !file.local)) { skipped++; continue; }
           const stat = await files.lstat(this.storage.target(group,child.name));
-          if(!allowedFile(stat) || (action!=='copy' && stamp(stat)!==file?.local)) { skipped++; continue; }
+          if(!allowedFile(stat) || (!uploading && stamp(stat)!==file?.local)) { skipped++; continue; }
           tasks.push({groupId:group,name:child.name,size:stat.size,stamp:stamp(stat)});
         }
       }
@@ -104,9 +119,11 @@ export class MediaJobs {
       if(stamp(await handle.stat())!==task.stamp) throw new MediaError('Tệp đã đổi khi mở.');
       data = await handle.readFile();
     } finally { await handle.close(); }
-    if(job.action==='copy') {
+    if(job.action==='direct') {
+      // A restart can occur between saving the mapping and marking the queue row done.
+      if(file?.active && file.local===task.stamp && storage.matches(file)) return;
       if(file?.active) throw new MediaError('Tệp đã chuyển sang R2. Hãy quét lại.');
-      await storage.upload(group,name,data,task.stamp,0,check);
+      await storage.upload(group,name,data,task.stamp,check);
       return;
     }
     if(!file || file.local!==task.stamp || file.digest!==hash(data)) throw new MediaError('Bản gốc đã thay đổi.');
@@ -114,10 +131,6 @@ export class MediaJobs {
     check();
     safeRoot(storage.roots[group]);
     if(!storage.matches(file)) throw new MediaError('Tệp hosting đã thay đổi.');
-    if(job.action==='activate') {
-      this.catalog.save({...file,active:1});
-      return;
-    }
     if(job.action!=='release' || !file.active || !held || held(group,name)) throw new MediaError('Tệp đang được bảo vệ.');
     this.catalog.audit(actor,'release-intent',JSON.stringify({id:job.id,group,name,sha256:file.digest}));
     // The remote mapping remains active even if Passenger stops before the second update.
@@ -126,34 +139,72 @@ export class MediaJobs {
     this.catalog.audit(actor,'released',group+'/'+name);
   }
 
-  async step(actor:string,input:{id?:string;confirmation?:string;backup?:boolean;retry?:boolean}) {
+  async step(actor:string,input:{id?:string;confirmation?:string;backup?:boolean;retry?:boolean;slow?:boolean}) {
     return this.catalog.lock('job',async owner=>{
-      const job = this.status().job;
+      const status=this.status();
+      const job = status.job;
       if(!job || job.id!==input.id) throw new MediaError('Đợt xử lý đã thay đổi. Hãy tải lại trang.');
+      if(!Object.hasOwn(mediaActions,job.action))
+        throw new MediaError('Đợt cũ đã dừng. Hãy tải lại trang và quét bằng “Tải lên và dùng ngay”.');
       if(job.action==='release' && (input.backup!==true || input.confirmation!==releasePhrase(job)))
         throw new MediaError('Cần bản sao lưu độc lập và xác nhận đúng số tệp.',400);
       const db = this.catalog.db;
+      if(job.failed && input.retry!==true) return status;
       if(input.retry===true) db.prepare("UPDATE queue SET state='waiting',message='' WHERE state='error'").run();
-      const batch:Task[] = db.prepare("SELECT * FROM queue WHERE state='waiting' ORDER BY rowid LIMIT 8").all();
+      const direct=job.action==='direct';
+      const batch:Task[] = db.prepare("SELECT * FROM queue WHERE state='waiting' ORDER BY rowid LIMIT ?").all(direct?32:8);
+      const limit=direct && input.slow!==true ? job.parallelism ?? transferParallelism : 1;
+      const backoff=input.retry===true ? 0 : job.backoff ?? 0;
+      let slowDown=false;
+      // Refresh once before workers start, never in competition with their reservations.
+      if(direct && batch.length && (status.measured||0)<Date.now()-14*60000)
+        await this.catalog.refresh(this.storage.remote());
       const started=Date.now();
+      const update=db.prepare('UPDATE queue SET state=?,message=? WHERE groupId=? AND name=?');
+      const processFile=async (item:Task,held?:Held)=>{
+        owner();
+        let failure = '';
+        try {
+          await this.catalog.lock(item.groupId+'/'+item.name,async own=>{
+            await this.execute(item,job,actor,()=>{own();owner();},held);
+          });
+        } catch(e) {
+          if(direct && temporaryFailure(e)) {
+            slowDown=true;
+            // Leave this row waiting for a bounded retry in the next request.
+            if(backoff<2) return false;
+          }
+          failure = e instanceof MediaError ? e.message : 'Không xử lý được tệp. Kiểm tra quyền và dung lượng.';
+        }
+        owner();
+        update.run(failure?'error':'done',failure,item.groupId,item.name);
+        return !failure;
+      };
       const run = async (held?:Held)=>{
-        for(const item of batch) {
-          if(Date.now()-started>8000) break;
-          owner();
-          let failure = '';
-          try {
-            await this.catalog.lock(item.groupId+'/'+item.name,async own=>{
-              await this.execute(item,job,actor,()=>{own();owner();},held);
-            });
-          } catch(e) { failure = e instanceof MediaError ? e.message : 'Không xử lý được tệp. Kiểm tra quyền và dung lượng.'; }
-          owner();
-          db.prepare('UPDATE queue SET state=?,message=? WHERE groupId=? AND name=?')
-            .run(failure?'error':'done',failure,item.groupId,item.name);
-          if (failure) break;
+        for(let offset=0;offset<batch.length && Date.now()-started<8000;) {
+          let width=0,cap=limit;
+          while(width<cap && offset+width<batch.length) {
+            const nextLimit=parallelLimit(batch[offset+width].size);
+            if(width>=nextLimit) break;
+            cap=Math.min(cap,nextLimit);
+            width++;
+          }
+          // Hold the job lease until all in-flight writes have settled, even on a DB error.
+          const results=await Promise.allSettled(batch.slice(offset,offset+width).map(item=>processFile(item,held)));
+          const rejected=results.find(r=>r.status==='rejected');
+          if(rejected) throw rejected.reason;
+          if(results.some(r=>r.status==='fulfilled' && !r.value)) break;
+          offset+=width;
         }
       };
       if(job.action==='release') await this.releaseGuard(actor,run);
       else await run();
+      if(direct && (slowDown || job.backoff || limit<transferParallelism)) {
+        owner();
+        const parallelism=slowDown ? Math.max(1,Math.floor(limit/2)) : Math.min(transferParallelism,limit+1);
+        const metadata=JSON.parse(this.catalog.settings().job!);
+        db.prepare('UPDATE config SET job=?').run(JSON.stringify({...metadata,parallelism,backoff:slowDown?Math.min(backoff+1,2):0}));
+      }
       const result = this.status();
       this.catalog.audit(actor,'step',JSON.stringify({id:job.id,done:result.job?.done,failed:result.job?.failed}));
       return result;

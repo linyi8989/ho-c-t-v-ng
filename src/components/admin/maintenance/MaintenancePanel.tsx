@@ -28,7 +28,7 @@ export default function MaintenancePanel({ token }: { token: string }) {
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'Không thể thực hiện yêu cầu.');
+    if (!response.ok) throw Object.assign(new Error(result.error || 'Không thể thực hiện yêu cầu.'), {status:response.status});
     return result as T;
   }, [token]);
   const refresh = useCallback(async (signal?: AbortSignal) => {

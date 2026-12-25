@@ -13,13 +13,23 @@
 
 Triển khai đồng bộ bản build và scripts bằng quy trình cPanel hiện có, khởi động lại Passenger và kiểm tra 2/2 mẫu trên host thật. Cần quyền Object Read & Write giới hạn trong kho. API không gọi lệnh xóa R2. Tệp mới mặc định lưu trên hosting.
 
-### Thử nhóm nhỏ
+### Tải lên và dùng ngay
 
-1. Super Admin mở **Dung lượng & Dọn dẹp → File & Dọn dẹp → Lưu trữ ảnh và audio**. Chọn riêng **Audio từ vựng và mẫu Speaking**. Chọn **Sao chép và xác minh → Quét và xem trước**. Quét chỉ lưu danh sách và số liệu. Xem số tệp và dung lượng trước khi bấm chạy.
-2. Nhấn **Sao chép và xác minh** bên dưới kết quả. Giữ tab mở. Mỗi yêu cầu xử lý tối đa 8 tệp tuần tự và dừng nhận tệp tiếp theo sau khoảng 8 giây. Tạm dừng có hiệu lực sau đợt đang chạy. Nếu đóng tab, mở lại rồi nhấn **Tiếp tục**. Khi lỗi, giải quyết nguyên nhân rồi nhấn **Thử lại**. Sau sự cố tiến trình, khóa có thể giữ tối đa 3 phút. Quét mới thay danh sách đang dở cần đánh dấu xác nhận. Kết quả từng tệp đã lưu vẫn còn.
-3. Khi không còn lỗi, giữ nguyên nhóm. Chọn **Chuyển nguồn đọc sang R2 → Quét và xem trước**, đối chiếu rồi bấm **Chuyển nguồn đọc sang R2**. Máy chủ xác minh lại từng tệp trước khi dùng. Bản gốc vẫn ở hosting. Dùng cửa sổ riêng tư kiểm tra phát, tua, phát lại, URL bài cũ, tạo audio và xem lịch sử.
-4. Thực hiện lần lượt cho **Ảnh từ vựng** rồi **Ảnh và audio bài tập, đề thi**. Kiểm tra Ngữ pháp, IOE, Listening, đề thi, cắt ảnh và nhập đề thông minh. Chỉ tệp tên băm do ứng dụng quản lý ở cấp đầu của ba thư mục, tối đa 50 MiB, được đưa vào danh sách. Thư mục tạm, liên kết, tệp lạ, PDF và bản thu học sinh nằm ngoài phạm vi. Kiểm kê riêng tệp bị bỏ qua, không xóa nguyên thư mục.
-5. Khi đã thử thành công, có thể chọn **Đổi nơi lưu → Lưu tệp mới vào R2**. Tùy chọn này độc lập với nguồn đọc tệp cũ. Kiểm tra upload mới từ trình soạn đề. Nếu R2 lỗi, xử lý lỗi hoặc chủ động chọn lại hosting sau khi kiểm tra dung lượng trống.
+1. Nếu có đợt đang chạy, nhấn **Tạm dừng** và chờ dừng hẳn trước khi triển khai. Tải bản sao danh mục. Sau khi cập nhật, tải lại Dashboard. Với đợt cũ hai bước, hãy quét lại cùng nhóm để dùng các bản chờ. Các đợt mới có thể tạm dừng và tiếp tục.
+2. Trong **Lưu trữ ảnh và audio**, chọn riêng nhóm cần chuyển, chọn **Tải lên và dùng ngay**. Nếu chuyển từ một đợt sao chép chưa xong, kiểm tra đúng nhóm rồi tích **Thay danh sách đang dở bằng lượt quét mới**. Thao tác này thay hàng đợi, giữ các bản đã xử lý. Chọn **Quét và xem trước**, kiểm tra số tệp và dung lượng.
+3. Bấm **Tải lên và dùng ngay** dưới kết quả, giữ tab mở. Mỗi tệp mới chuyển dùng R2 ngay khi ghi thành công và bản gốc còn khớp. Ứng dụng bỏ qua tệp đã dùng R2. Với bản chờ hoặc khóa đã tồn tại, ứng dụng chỉ kiểm tra thông tin tệp trên R2 (dung lượng và ETag của tệp tải một lần). Nếu không khớp, dừng để kiểm tra. Bản gốc trên hosting được giữ lại. Không cần chạy bước chuyển nguồn riêng.
+4. Kiểm tra vài bài cũ bằng cửa sổ riêng tư, phát và tua audio, mở ảnh và thử tạo mới trước khi chuyển nhóm tiếp theo. Tùy chọn **Nơi lưu tệp mới** vẫn độc lập. Tệp mới ghi thẳng vào R2 chỉ kiểm tra thông tin sau khi ghi và có thể không có bản trên hosting. Cần sao lưu cả các tệp này từ R2.
+5. Tải lại bản sao danh mục sau khi hoàn tất. Chỉ cân nhắc **Gỡ bản trùng trên hosting** khi đã thử bài và sao lưu độc lập. Bước gỡ vẫn đọc đủ nội dung từ R2 để đối chiếu với bản gốc. Không xóa trực tiếp thư mục trong cPanel.
+
+### Phạm vi và cách tiếp tục
+
+- Super Admin mở **Dung lượng & Dọn dẹp → File & Dọn dẹp → Lưu trữ ảnh và audio**. Thử riêng nhóm **Audio từ vựng và mẫu Speaking**, sau đó đến **Ảnh từ vựng** và **Ảnh và audio bài tập, đề thi**.
+- Chỉ xử lý tệp có tên băm hợp lệ ở cấp đầu, tối đa 50 MiB. Thư mục tạm, liên kết, PDF và bản thu học sinh nằm ngoài phạm vi.
+- **Tải lên và dùng ngay** xử lý tối đa 32 tệp mỗi yêu cầu, nghỉ 50 ms trước yêu cầu kế tiếp khi chạy bình thường. Dưới 1 MiB chạy tối đa 6 tệp cùng lúc, từ 1 đến 8 MiB tối đa 2 tệp, trên 8 MiB chạy riêng. Sau khoảng 8 giây, máy chủ dừng nhận nhóm tiếp theo và chờ các lượt đang chạy hoàn tất. Khôi phục và gỡ bản trùng vẫn xử lý tuần tự, tối đa 8 tệp mỗi yêu cầu.
+- Dashboard tính MB/s, tệp/giây và thời gian còn lại từ số tệp và dung lượng đã xử lý trong lần chạy hiện tại. Số liệu cập nhật sau mỗi phản hồi, bao gồm bản chờ được dùng lại. Đây là tốc độ xử lý, có thể cao hơn tốc độ mạng. Khi tiếp tục, số liệu được tính lại từ thời điểm tiếp tục.
+- Khi R2 báo lỗi tạm thời, hệ thống giảm từ 6 xuống 3 rồi 1 tệp, tự thử lại sau 0,5 và 2 giây. Nếu mất kết nối tới hosting hoặc hosting báo quá tải, Dashboard thử lại sau 1 và 3 giây, bắt đầu lại với 1 tệp cùng lúc. Khi thành công, mức song song tăng dần. Các lỗi quyền, nội dung không khớp hoặc chạm ngưỡng dung lượng cần xử lý trước khi nhấn **Thử lại**.
+- **Tạm dừng** có hiệu lực sau yêu cầu hiện tại. Giữ tab mở khi chạy. Nếu đã đóng tab, mở lại rồi nhấn **Tiếp tục**. Không mở nhiều tab để tăng tốc. Khóa có thể còn hiệu lực tối đa 3 phút sau sự cố.
+- Chọn **Đổi nơi lưu → Lưu tệp mới vào R2** nếu cần. Kiểm tra upload từ trình soạn đề.
 
 ### Sao lưu, giải phóng dung lượng và khôi phục
 

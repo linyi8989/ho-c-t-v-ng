@@ -4,8 +4,9 @@ import { r2Config } from '../maintenance/r2Probe';
 import type { MediaGroup } from '../../shared/r2Media';
 
 export class MediaError extends Error {
-  constructor(message: string, readonly status = 409) { super(message); }
+  constructor(message: string, readonly status = 409, readonly transient = false) { super(message); }
 }
+const temporaryStatus = (status:number) => status===408 || status===429 || status>=500;
 export const hash = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 export const types: Record<string,string> = {
   jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', gif:'image/gif', webp:'image/webp',
@@ -35,11 +36,11 @@ export function r2Objects(env: NodeJS.ProcessEnv, send: typeof fetch = fetch): O
     try {
       const signed = await client.sign(base + suffix, init);
       return await send(signed, { redirect: 'error', signal: AbortSignal.timeout(45_000) });
-    } catch { throw new MediaError('Không kết nối được với R2. Kiểm tra mạng rồi thử lại.', 503); }
+    } catch { throw new MediaError('Không kết nối được với R2. Kiểm tra mạng rồi thử lại.', 503, true); }
   }
   async function reject(response: Response): Promise<never> {
     await response.body?.cancel();
-    throw new MediaError('R2 trả về HTTP ' + response.status + '. Kiểm tra kho, quyền và tên tệp.', 502);
+    throw new MediaError('R2 trả về HTTP ' + response.status + '. Kiểm tra kho, quyền và tên tệp.', 502, temporaryStatus(response.status));
   }
   return {
     id: hash(base), bucket,
@@ -77,6 +78,7 @@ export function r2Objects(env: NodeJS.ProcessEnv, send: typeof fetch = fetch): O
     async put(key, data, mime) {
       const res = await request('/' + key, {method:'PUT', headers:{
         'Content-Type':mime,'If-None-Match':'*','x-amz-content-sha256':hash(data),
+        'Content-MD5':createHash('md5').update(data).digest('base64'),
       }, body:new Uint8Array(data)});
       if (!res.ok && res.status !== 412) return reject(res);
       await res.body?.cancel();
@@ -89,6 +91,19 @@ export function r2Objects(env: NodeJS.ProcessEnv, send: typeof fetch = fetch): O
 }
 
 export interface ObjectInfo { remote: string; digest: string; bytes: number }
+// Our uploads use single-part PUT. A 412 only proves that the key exists.
+// Never activate an existing object on length alone or accept a multipart ETag.
+export async function checkObjectHeaders(store:ObjectStore,key:string,data:Buffer) {
+  const res=await store.read(key,undefined,true);
+  await res.body?.cancel();
+  if(temporaryStatus(res.status)) throw new MediaError('R2 tạm thời chưa trả được thông tin tệp.',502,true);
+  const etag=res.headers.get('etag')?.replace(/^"([a-fA-F0-9]{32})"$/, '$1').toLowerCase();
+  if(res.status!==200 || Number(res.headers.get('content-length'))!==data.length ||
+      etag!==createHash('md5').update(data).digest('hex')) {
+    throw new MediaError('Không xác nhận được tệp trên R2. Kiểm tra quyền đọc, dung lượng và mã ETag của tệp.');
+  }
+}
+
 export async function* chunksOf(body: ReadableStream<Uint8Array>) {
   const reader = body.getReader();
   try {
