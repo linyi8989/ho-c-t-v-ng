@@ -1,3 +1,4 @@
+import { readIoePaper, sampleIoeQuestions, saveIoePaper } from './ioePapers';
 import express from 'express';
 import { getPracticeReport, getMistakeTopic, mistakeScope } from './practice';
 import { CompetitionError, buildImportPrompt, parseScope, parseQuestionFilters, record, text } from '../../shared/competition/import';
@@ -16,7 +17,7 @@ function integer(value: unknown, min: number, max: number, fallback?: number) {
   if (!Number.isInteger(n) || n! < min || n! > max) throw new CompetitionError(400, 'INVALID_INPUT', 'Số không hợp lệ.');
   return n!;
 }
-const publicPaper = (p: Paper) => ({ id: p.id, title: p.title, subject: p.subject, grade: p.grade, level: p.level, total: p.total, durationMinutes: p.durationMinutes, visibility: p.visibility });
+const publicPaper = (p: Paper) => ({ id: p.id, title: p.title, subject: p.subject, grade: p.grade, level: p.level, total: p.total, durationMinutes: p.durationMinutes, visibility: p.visibility, description: p.description, allowRetry: p.allowRetry });
 export function createCompetitionRouter(options: Options) {
   const router = express.Router(), engine = createCompetitionEngine(options.ticketSecret);
   const sendError = (res: express.Response, error: unknown) => {
@@ -39,6 +40,7 @@ export function createCompetitionRouter(options: Options) {
     next();
   });
   router.use(options.rateLimit);
+  router.get('/ioe-papers', handle(async (_req, res) => res.json((await listPapers(undefined, true)).map(publicPaper))));
   router.get('/papers', handle(async (_req, res) => res.json((await listPapers()).map(publicPaper))));
   router.get('/bank-topics', handle(async (_req, res) => res.json(await listBankTopics())));
   router.get('/practice', handle(async (req, res) => res.json(await getPracticeReport((await resolveLearningHistoryActor(req)).ownerKey))));
@@ -68,6 +70,10 @@ export function createCompetitionRouter(options: Options) {
     if (!Array.isArray(ids) || !ids.length || ids.length > 100 || ids.some(id => typeof id !== 'string' || id.length > 160) || new Set(ids).size !== ids.length) throw new CompetitionError(400, 'INVALID_INPUT', 'Chọn từ 1 đến 100 câu khác nhau.');
     res.json(await archiveQuestions(staff(req), ids));
   }));
+  router.get('/admin/ioe-papers', handle(async (req, res) => res.json(await listPapers(staff(req), true))));
+  router.get('/admin/ioe-papers/:id', handle(async (req, res) => res.json(await readIoePaper(staff(req), req.params.id))));
+  router.post('/admin/ioe-papers', handle(async (req, res) => res.status(201).json(await saveIoePaper(staff(req), req.body))));
+  router.post('/admin/ioe-sample', handle(async (req, res) => res.json(await sampleIoeQuestions(staff(req), req.body))));
   router.get('/admin/papers', handle(async (req, res) => res.json(await listPapers(staff(req)))));
   router.post('/admin/papers', handle(async (req, res) => {
     if (req.body.visibility !== 'public' && req.body.visibility !== 'assignment') throw new CompetitionError(400, 'INVALID_INPUT', 'Chọn công khai hoặc giao lớp.');

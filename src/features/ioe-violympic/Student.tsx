@@ -12,7 +12,7 @@ import StudentPortal from './StudentPortal';
 import StudentModuleHeader from '../../components/student/StudentModuleHeader';
 import './competition.css';
 
-interface SavedRun { id: string; ticket: string; clientRunId: string; answers: Record<string, AssessmentUserAnswer>; revision: number; access: string; actorKind: 'user' | 'guest'; actorId: string }
+interface SavedRun { id: string; ticket: string; clientRunId: string; launchId?: string; answers: Record<string, AssessmentUserAnswer>; revision: number; access: string; actorKind: 'user' | 'guest'; actorId: string }
 function getSaved(key: string): SavedRun | null { try { const value = JSON.parse(sessionStorage.getItem(key) || 'null'); return value && typeof value.id === 'string' && typeof value.ticket === 'string' && typeof value.actorId === 'string' ? value : null; } catch { return null; } }
 function setSaved(key: string, value: SavedRun) { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* Server remains authoritative if browser storage is unavailable. */ } }
 export function CompetitionEntry({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -36,7 +36,11 @@ export default function CompetitionStudent({ paperId, access = '', onNavigate }:
   const run = useRef<SavedRun | null>(null), preparingId = useRef(launchId || crypto.randomUUID());
   const expiryRetryAt = useRef(0);
   const autoStarted = useRef(''), answerInFlight = useRef(false), preparing = useRef(false);
-  const immediateStart = !!paperId?.startsWith('bank-') && new URLSearchParams(window.location.search).get('start') === 'now';
+  const bankStart = !!paperId?.startsWith('bank-') && new URLSearchParams(window.location.search).get('start') === 'now';
+  const fixedIoe = paper ? paper.subject === 'english' && !('source' in paper)
+    : session?.questions[0]?.subject === 'english' && !session.source;
+  // A directory click carries a run ID. Opening a shared link alone must not start the clock.
+  const immediateStart = bankStart || (fixedIoe && (!!launchId || session?.status === 'prepared'));
   const actorId = user?.id || getStoredGuestId(), storageKey = `ioe-violympic:${paperId || 'directory'}:${actorId}`;
   const storageKeyRef = useRef(storageKey), tokenRef = useRef(token), userRef = useRef(user);
   tokenRef.current = token; userRef.current = user;
@@ -84,17 +88,25 @@ export default function CompetitionStudent({ paperId, access = '', onNavigate }:
       const capability = await request<{ enabled: boolean; reason: string }>('/capabilities', { signal: controller.signal });
       if (!capability.enabled) throw new Error(capability.reason);
       if (!paperId) {
-        const [data, bank] = await Promise.all([request<PublicPaper[]>('/papers', { signal: controller.signal }), request<BankTopic[]>('/bank-topics', { signal: controller.signal })]);
+        const [data, bank] = await Promise.all([request<PublicPaper[]>('/ioe-papers', { signal: controller.signal }), request<BankTopic[]>('/bank-topics', { signal: controller.signal })]);
         if (!cancelled) { setPapers(data); setTopics(bank); } return;
       }
       if (cancelled) return;
       storageKeyRef.current = storageKey;
       try { const backup = JSON.parse(sessionStorage.getItem(`${storageKey}:answers-backup`) || 'null'); if (backup && typeof backup === 'object') setLocalBackup(backup); } catch { /* Optional backup. */ }
       const saved = getSaved(storageKey);
-      if (saved && saved.access === access && saved.actorId === actorId && (!immediateStart || !launchId || saved.clientRunId === launchId)) {
+      if (saved && saved.access === access && saved.actorId === actorId && (!bankStart || !launchId || saved.clientRunId === launchId)) {
         run.current = saved;
         const restored = await api<AttemptSession>(`/attempts/${saved.id}`);
         if (cancelled) return;
+        if (restored.status === 'completed' && launchId && launchId !== (saved.launchId ?? saved.clientRunId) && !bankStart) {
+          run.current = null;
+          const info = await request<PublicPaper | MistakeTopic>(`/papers/${paperId}${access ? `?access=${encodeURIComponent(access)}` : ''}`, { signal: controller.signal, headers: headers() });
+          if (!cancelled) setPaper(info);
+          return;
+        }
+        // Reopening an unfinished paper keeps the server run, even after refreshing the new URL.
+        if (launchId && !restored.source && restored.questions[0]?.subject === 'english') run.current = { ...saved, launchId };
         if (restored.revision !== saved.revision && JSON.stringify(saved.answers) !== JSON.stringify(restored.answers)) { keepBackup(saved.answers); setNotice('Server có phiên bản mới hơn. Đã giữ bản sao câu trả lời trên thiết bị để em tải xuống kiểm tra.'); }
         apply(restored, true);
         if (restored.status === 'active' && restored.revision === saved.revision && saved.answers) { answersRef.current = saved.answers; setAnswers(saved.answers); dirty.current = 1; store(); setNotice('Đã khôi phục câu trả lời trên thiết bị; đang đồng bộ với server.'); }
@@ -201,6 +213,12 @@ export default function CompetitionStudent({ paperId, access = '', onNavigate }:
   useEffect(() => { document.querySelector('#ioe-violympic-student .competition-question-nav button[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }); }, [index]);
   const sync = async () => { const current = sessionRef.current; if (!current) return; const next = await api<AttemptSession>(`/attempts/${current.id}`); keepBackup(answersRef.current); apply(next, true); conflict.current = false; setError(''); setNotice('Đã đồng bộ với server và giữ bản sao câu trả lời trên thiết bị.'); if (next.status === 'completed') await loadReview(next.id); };
   const reset = () => {
+    if (fixedIoe && session?.status === 'completed' && paperId) {
+      const query = new URLSearchParams({ run: crypto.randomUUID() });
+      if (access) query.set('access', access);
+      onNavigate(`/ioe-violympic/paper/${paperId}?${query}`);
+      return;
+    }
     try { sessionStorage.removeItem(storageKeyRef.current); } catch { /* optional */ }
     run.current = null; sessionRef.current = null; setSession(null); setReview(null); setAnswers({}); answersRef.current = {};
     preparingId.current = crypto.randomUUID(); dirty.current = 0; acknowledged.current = 0; conflict.current = false;
@@ -217,15 +235,20 @@ export default function CompetitionStudent({ paperId, access = '', onNavigate }:
     {!loading && paperId && !paper && !session && error && <button type="button" onClick={reset}>Tải lại đề</button>}
     {!paperId && <StudentPortal topics={topics} papers={papers} loading={loading} failed={!!error} practice={practice} practiceLoading={practiceLoading} practiceError={practiceError}
       studentName={user?.name || name} onRefresh={() => setRefresh(value => value + 1)} onNavigate={onNavigate} />}
-    {paper && !session && !immediateStart && <section className="competition-card"><h2>{paper.title}</h2><p>{paper.total} câu · {paper.durationMinutes} phút · Chấm điểm trên server</p>
+    {paper && !session && !immediateStart && <section className="competition-card"><h2>{paper.title}</h2>{paper.description && <p>{paper.description}</p>}{paper.allowRetry === false && <p>Đề này chỉ được làm một lần.</p>}<p>{paper.total} câu · {paper.durationMinutes} phút · Chấm điểm trên server</p>
       {'source' in paper && paper.source === 'bank' && <p role="status">{paper.available}/{paper.total} câu khác nhau trong kho chung. {paper.ready ? 'Mỗi lượt lấy bộ câu mới từ ngân hàng.' : `Còn thiếu ${paper.total - paper.available} câu để bắt đầu.`}</p>}
       {'source' in paper && paper.source === 'mistakes' && <p role="status">{paper.available} câu sai còn cần luyện trong nhóm này. {paper.ready ? `Lượt này luyện ${paper.total} câu; làm đúng để gỡ khỏi danh sách cần luyện.` : 'Em đã luyện hết câu sai trong nhóm này.'}</p>}
       {!user && <label>Tên học sinh theo hồ sơ của B<input maxLength={20} value={name} onChange={e => setName(e.target.value)} /></label>}
-      <button type="button" className="competition-primary" disabled={busy || loading || ('ready' in paper && !paper.ready)} onClick={() => void prepare()}>Chuẩn bị bài</button>
+      <button type="button" className="competition-primary" disabled={busy || loading || authLoading || ('ready' in paper && !paper.ready)} onClick={() => void prepare(fixedIoe)}>{fixedIoe ? 'Làm bài' : 'Chuẩn bị bài'}</button>
     </section>}
-    {immediateStart && !loading && (!session || session.status === 'prepared') && <section className="competition-card">{busy ? <p role="status">Đang mở bài thi…</p> : <>{!user && !getStoredGuestAccessCredential(getStoredGuestId()) && <label>Tên học sinh<input maxLength={20} value={name} onChange={e => setName(e.target.value)} /></label>}<button type="button" className="competition-primary" disabled={busy || authLoading} onClick={() => void prepare(true)}>Thi thử ngay</button></>}</section>}
+    {immediateStart && !loading && (!session || session.status === 'prepared') && <section className="competition-card">
+      {busy || authLoading || (!error && (user || getStoredGuestAccessCredential(getStoredGuestId()))) ? <p role="status">Đang mở bài thi…</p> : <>
+        {!user && !getStoredGuestAccessCredential(getStoredGuestId()) && <label>Tên học sinh<input maxLength={20} value={name} onChange={e => setName(e.target.value)} /></label>}
+        <button type="button" className="competition-primary" onClick={() => void prepare(true)}>{error ? 'Thử lại' : fixedIoe ? 'Làm bài' : 'Thi thử ngay'}</button>
+      </>}
+    </section>}
     {session?.status === 'prepared' && !immediateStart && <section className="competition-card"><h2>{session.title}</h2><p>Đã chuẩn bị {session.questions.length} câu. Đồng hồ bắt đầu khi em bấm Bắt đầu.</p>
-      <button type="button" className="competition-primary" disabled={busy} onClick={() => { setBusy(true); void api<AttemptSession>(`/attempts/${session.id}/activate`, 'POST', {}).then(next => apply(next, true)).catch(e => setError(e.message)).finally(() => setBusy(false)); }}>Bắt đầu</button><button type="button" disabled={busy} onClick={reset}>Chuẩn bị lượt mới</button></section>}
+      <button type="button" className="competition-primary" disabled={busy} onClick={() => { setBusy(true); void api<AttemptSession>(`/attempts/${session.id}/activate`, 'POST', {}).then(next => apply(next, true)).catch(e => setError(e.message)).finally(() => setBusy(false)); }}>Bắt đầu</button>{session.allowRetry !== false && <button type="button" disabled={busy} onClick={reset}>Chuẩn bị lượt mới</button>}</section>}
     {session?.status === 'active' && <>
       <header className="competition-player-header"><div className="competition-player-topline"><h2>{session.title}</h2><span className="competition-timer" aria-label="Thời gian còn lại">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span>
         <button type="button" className="competition-primary competition-submit" disabled={busy || conflict.current} onClick={() => void submit()}>Nộp bài</button></div>
@@ -237,6 +260,6 @@ export default function CompetitionStudent({ paperId, access = '', onNavigate }:
       {['choice', 'text-entry'].includes(session.questions[index]?.interaction) && <p>Nhập hoặc chọn đáp án rồi nhấn Enter để sang câu tiếp. Ở câu cuối, bấm Nộp bài.</p>}
       <div className="competition-toolbar competition-answer-navigation"><button type="button" disabled={busy || index === 0} onClick={() => setIndex(index - 1)}>Câu trước</button><button type="button" className="competition-primary" disabled={busy || conflict.current || !hasAnswer(answers[session.questions[index]?.id])} onClick={() => void answerAndNext()}>Trả Lời</button><button type="button" disabled={busy || index >= session.questions.length - 1} onClick={() => setIndex(index + 1)}>Câu tiếp</button></div>
     </>}
-    {session?.status === 'completed' && <><div className="competition-card"><h2>Đã hoàn thành bài</h2>{session.result && <p className="competition-score">{session.result.rawScore}/{session.result.maxScore} điểm · {session.result.score}%</p>}<p>Kết quả đã gắn vào lịch sử học sinh hiện có của B.</p><button type="button" onClick={reset}>Làm lại với lượt mới</button></div>{review ? <CompetitionReview {...review} /> : <button type="button" onClick={() => void loadReview(session.id).catch(e => setError(e.message))}>Xem lời giải</button>}</>}
+    {session?.status === 'completed' && <><div className="competition-card"><h2>Đã hoàn thành bài</h2>{session.result && <p className="competition-score">{session.result.rawScore}/{session.result.maxScore} điểm · {session.result.score}%</p>}<p>{session.source === 'mistakes' ? 'Các câu em vừa làm đúng đã được gỡ khỏi danh sách luyện tập.' : 'Kết quả đã lưu vào lịch sử học tập.'}</p>{session.allowRetry !== false && <button type="button" onClick={reset}>{session.source === 'mistakes' ? 'Cập nhật câu cần luyện' : 'Làm lại với lượt mới'}</button>}</div>{review ? <CompetitionReview {...review} /> : <button type="button" onClick={() => void loadReview(session.id).catch(e => setError(e.message))}>Xem lời giải</button>}</>}
   </div></div></main>;
 }

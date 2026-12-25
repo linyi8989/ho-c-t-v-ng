@@ -80,8 +80,7 @@
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-timer { padding: 6px 14px; border: 2px solid #f2d197; border-radius: 18px; background: #fff1cc; }
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-player-header .competition-primary:not(:disabled) { background: #07683f linear-gradient(#078152,#07683f) !important; border-color: #6dd1a0 !important; box-shadow: inset 0 3px #86e3b3,0 4px #075d3e,0 7px 12px #184f3830 !important; }
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-question { padding: 26px; margin: 24px 0 16px; background: #fff; border: 2px solid #c6e5ff; border-radius: 28px; box-shadow: 0 4px 12px #42658014; }
-:is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-prompt { padding: 18px; background: linear-gradient(#f8fcff,#edf7ff); border-radius: 20px; font-size: clamp(18px,2vw,23px); font-weight: 800; line-height: 1.5; margin: 14px 0; }
-:is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-option { border-radius: 20px; padding: 16px 18px; font-size: 17px; }
+:is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-option { border-radius: 20px; padding: 16px 18px; }
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-answer-navigation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: center; padding-top: 8px; gap: 12px; }
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-answer-navigation button { max-width: 100%; min-width: 0; white-space: normal; }
 :is(#root,#app-root) #ioe-violympic-student[data-student-module-theme] .competition-answer-navigation button:nth-child(1) { justify-self: start; }

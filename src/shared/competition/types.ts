@@ -17,19 +17,24 @@ export type PlayableQuestion = Omit<Question, 'ownerId' | 'revision' | 'sourceNu
 export interface Blueprint extends Scope { total: number; durationMinutes: number; domains: Record<string, number>; difficulties: Record<string, number> }
 export interface Paper extends Scope {
   id: string; ownerId: string; title: string; versionId: string; visibility: 'public' | 'assignment';
-  status: 'published' | 'archived'; total: number; durationMinutes: number; createdAt: string;
+  status: 'draft' | 'published' | 'archived';
+  description?: string; shuffleQuestions?: boolean; shuffleOptions?: boolean; allowRetry?: boolean; showExplanation?: boolean; contributeOnPublish?: boolean;
+  total: number; durationMinutes: number; createdAt: string;
   blueprint: Blueprint; relaxed: boolean; warnings: string[]; source?: 'bank' | 'mistakes';
 }
-export type PublicPaper = Pick<Paper, 'id' | 'title' | 'subject' | 'grade' | 'level' | 'total' | 'durationMinutes' | 'visibility'>;
+export type PublicPaper = Pick<Paper, 'id' | 'title' | 'subject' | 'grade' | 'level' | 'total' | 'durationMinutes' | 'visibility' | 'description' | 'allowRetry'>;
+export const PRACTICE_LIMIT = 50;
+export interface PaperForm { id?: string; versionId?: string; title: string; description: string; durationMinutes: number; visibility: Paper['visibility']; shuffleQuestions: boolean; shuffleOptions: boolean; allowRetry: boolean; showExplanation: boolean; addToBank: boolean }
+export interface PaperSaveResult { paper: Paper; added: number; skipped: number; conflicts: number[] }
 export interface BankTopic extends PublicPaper { source: 'bank'; available: number; storedCount: number; ready: boolean }
 export interface MistakeTopic extends PublicPaper { source: 'mistakes'; available: number; ready: boolean; previews: { id: string; prompt: string }[] }
-export interface PracticeReport { topics: MistakeTopic[]; pendingCount: number; completedCount: number; lastScore: number | null }
+export interface PracticeReport { topics: MistakeTopic[]; pendingCount: number; completedCount: number; lastScore: number | null; scores?: Record<string, number> }
 export interface ReviewRow { question: PlayableQuestion; studentAnswer: string; correctAnswer: string; submittedAnswer?: AssessmentUserAnswer; correctOptionId?: string; isCorrect: boolean; unanswered: boolean; pointsAwarded: number; explanation: string }
 export interface Result { id: string; title: string; score: number; rawScore: number; maxScore: number; correctCount: number; incorrectCount: number; unansweredCount: number; durationSeconds: number; completedAt: string }
 export interface AttemptSession {
   id: string; ticket: string; status: 'prepared' | 'active' | 'completed'; title: string;
   questions: PlayableQuestion[]; answers: Record<string, AssessmentUserAnswer>; revision: number;
-  deadline: string | null; serverNow: string; durationMinutes: number; source?: Paper['source']; result?: Result;
+  deadline: string | null; serverNow: string; durationMinutes: number; source?: Paper['source']; allowRetry?: boolean; result?: Result;
 }
 export const SUBJECT_LABELS: Record<Subject, string> = { english: 'IOE Tiếng Anh', math: 'Toán', 'math-english': 'Toán Tiếng Anh', vietnamese: 'Tiếng Việt' };
 export const SUBJECTS = Object.keys(SUBJECT_LABELS) as Subject[];

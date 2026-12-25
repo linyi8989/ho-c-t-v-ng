@@ -173,7 +173,7 @@ async function main() {
    assert(await evaluate("window.qaPreviewWrites.length===0"),'Trying a question never calls a write/attempt/grade endpoint');await evaluate("window.fetch=window.qaPreviewFetch");reports[name+'behavior']={kind,reset:true,reopen:true,escape:true,backdrop:true,focusTrap:true,noWrites:true};
  };
  await cdp.send('Page.navigate',{url:origin+'/admin'});await wait("document.querySelector('#tab-ioe-violympic')");await evaluate("document.querySelector('#tab-ioe-violympic').click()");await wait("document.querySelector('#ioe-violympic-admin .competition-tabs')");
- await wait("document.querySelectorAll('[data-inventory-subject]').length===4");assert(await evaluate("[...document.querySelectorAll('.competition-tabs button')].map(b=>b.textContent.trim()).join('|')==='Tổng quan|Soạn JSON|Ngân hàng|Kết quả'"),'Four revised admin tabs');
+ await wait("document.querySelectorAll('[data-inventory-subject]').length===4");assert(await evaluate("[...document.querySelectorAll('.competition-tabs button')].map(b=>b.textContent.trim()).join('|')==='Tổng quan|Soạn JSON|Ngân hàng|Bộ đề IOE|Kết quả'"),'Admin tabs include IOE paper management');
  if(bankFiltersOnly){
    const bankChecks=await exerciseBankFilters({assert,click,field,wait,evaluate,viewport,metrics,shot,staffFetch});Object.assign(reports,bankChecks.reports);Object.assign(screenshots,bankChecks.screenshots);
    assert(browserErrors.length===0,'Bank filters browser exceptions: '+JSON.stringify(browserErrors));
@@ -212,7 +212,7 @@ async function main() {
  for(const subject of ['english','vietnamese','math-english','math']){
    await field('Môn',subject);await click('Thêm câu thủ công');
    const visible=await evaluate("[...document.querySelectorAll('[data-competition-draft-row] label')].filter(l=>/^(Nhóm kiến thức|Độ khó)/.test(l.textContent)).length");
-   assert(visible===(subject==='english'?2:0),'Authoring metadata follows the actual selection blueprint for '+subject);await click('Bỏ dòng');
+   assert(visible===(subject==='english'?2:0),'Optional authoring metadata is preserved for '+subject);await click('Bỏ dòng');
  }
  await field('Môn','math');await field('Lớp','3');await field('Cấp','school');
  await field('JSON từ ChatGPT',JSON.stringify({questions:[null]}));await click('Ghép vào bảng');assert(await evaluate("document.querySelector('#ioe-violympic-admin [role=alert]').textContent.includes('đối tượng JSON')"),'Malformed row must report an error without crashing React');await field('JSON từ ChatGPT',JSON.stringify({questions:[{prompt:'Câu thiếu đáp án',options:['Một','Hai'],answer:''}]}));await click('Ghép vào bảng');

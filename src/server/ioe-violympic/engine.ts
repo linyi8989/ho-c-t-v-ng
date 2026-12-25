@@ -82,7 +82,7 @@ export function createCompetitionEngine(secret: string, clock: () => number = Da
   };
   const session = (a: StoredAttempt): AttemptSession => ({ id: a.id, ticket: ticket(a), status: a.status, title: a.paper.title,
     questions: a.questions.map((q, i) => ({ ...playable(q), title: q.title.replace(/^\s*(?:Câu(?:\s+hỏi)?|Question)\s*\d+\s*[:.)-]?\s*/iu, '').trim() || `Câu ${i + 1}` })),
-    answers: a.answers, revision: a.revision, deadline: a.deadline, serverNow: nowIso(), durationMinutes: a.paper.durationMinutes, ...(a.paper.source ? { source: a.paper.source } : {}), ...(a.result ? { result: a.result } : {}) });
+    answers: a.answers, revision: a.revision, deadline: a.deadline, serverNow: nowIso(), durationMinutes: a.paper.durationMinutes, ...(a.paper.allowRetry === false ? { allowRetry: false } : {}), ...(a.paper.source ? { source: a.paper.source } : {}), ...(a.result ? { result: a.result } : {}) });
   const persist = (db: SQLiteSynchronousGateway, a: StoredAttempt) => {
     const r = a.result;
     db.run(`UPDATE competition_attempts SET status=?,revision=?,updated_at=?,started_at=?,deadline=?,completed_at=?,score=?,raw_score=?,
@@ -97,7 +97,7 @@ export function createCompetitionEngine(secret: string, clock: () => number = Da
       const answer = a.answers[q.id] || {}, grade = graderRegistry.grade(q.answerSpec, answer);
       return { question: playable(q), studentAnswer: userLabel(q, answer), correctAnswer: answerLabel(q, q.answerSpec), submittedAnswer: answer,
         ...(q.answerSpec.kind === 'single-choice' ? { correctOptionId: q.answerSpec.correctOptionId } : {}),
-        isCorrect: grade.isCorrect, unanswered: grade.errorCode === 'UNANSWERED', pointsAwarded: grade.scoreRatio * 10, explanation: splitTeacherFeedback(q.explanation).explanation };
+        isCorrect: grade.isCorrect, unanswered: grade.errorCode === 'UNANSWERED', pointsAwarded: grade.scoreRatio * 10, explanation: a.paper.showExplanation === false ? '' : splitTeacherFeedback(q.explanation).explanation };
     });
     const rawScore = rows.reduce((n, q) => n + q.pointsAwarded, 0), maxScore = rows.length * 10;
     const result: Result = { id: a.id, title: a.paper.title, score: Math.round(rawScore / maxScore * 10000) / 100, rawScore, maxScore,
@@ -130,12 +130,21 @@ export function createCompetitionEngine(secret: string, clock: () => number = Da
       const row = db.one<{ data_json: string }>('SELECT data_json FROM competition_papers WHERE id=? AND status=\'published\'', [paperId]);
       if (!row) throw new CompetitionError(404, 'PAPER_NOT_FOUND', 'Không tìm thấy đề.');
       paper = decode<Paper>(row);
+      if (paper.allowRetry === false) {
+        const prior = db.one<{ data_json: string }>("SELECT data_json FROM competition_attempts WHERE owner_key=? AND paper_id=? AND (status<>'prepared' OR created_at>?) ORDER BY created_at DESC LIMIT 1",
+          [actor.ownerKey, paper.id, new Date(clock() - 86400000).toISOString()]);
+        if (prior) {
+          const attempt = expire(db, decode<StoredAttempt>(prior));
+          if (attempt.status === 'completed') throw new CompetitionError(409, 'ALREADY_COMPLETED', 'Em đã hoàn thành đề này. Hãy xem lại trong lịch sử.');
+          return session(attempt);
+        }
+      }
       const versionRow = db.one<{ data_json: string }>('SELECT data_json FROM competition_paper_versions WHERE id=? AND paper_id=?', [paper.versionId, paper.id]);
       if (!versionRow) throw new CompetitionError(409, 'PAPER_VERSION_MISSING', 'Đề chưa có bản phát hành.');
       ({ questions } = decode<{ questions: Question[] }>(versionRow));
     }
     const a: StoredAttempt = { ...context, id, ownerKey: actor.ownerKey, studentName, userId: actor.kind === 'user' ? actor.id : null, guestId: actor.kind === 'guest' ? actor.id : null,
-      paper, questions: shuffledSnapshot(questions), answers: {}, status: 'prepared', revision: 0, createdAt, startedAt: null, deadline: null };
+      paper, questions: shuffledSnapshot(questions, paper), answers: {}, status: 'prepared', revision: 0, createdAt, startedAt: null, deadline: null };
     db.run(`INSERT INTO competition_attempts(id,owner_key,paper_id,version_id,client_run_id,status,revision,student_name,user_id,guest_id,class_id,assignment_id,created_at,updated_at,max_score,data_json)
       VALUES (?,?,?,?,?,'prepared',0,?,?,?,?,?,?,?,?,?)`, [id, actor.ownerKey, paper.id, paper.versionId, clientRunId, studentName, a.userId, a.guestId, context.classId || null, context.assignmentId || null, createdAt, createdAt, a.questions.length * 10, JSON.stringify(a)]);
     return session(a);

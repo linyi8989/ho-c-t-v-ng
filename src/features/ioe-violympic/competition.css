@@ -52,10 +52,39 @@
 @media (max-width:600px) { .competition-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .competition-passage, .competition-prompt, .competition-explanation { white-space: pre-wrap; }
 .competition-passage { background: #eff6ff; border-radius: 8px; padding: 14px; margin: 12px 0; }
+/* Use the same type scale in the player, submitted results and History dialog. */
+:is(#ioe-violympic-student, .competition-review) :is(.competition-question, .competition-feedback) {
+  font-family: 'Nunito', sans-serif;
+  font-size: 1.125rem;
+}
+:is(#ioe-violympic-student, .competition-review) .competition-question h3 { font-size: inherit; font-weight: 700; letter-spacing: normal; }
+:is(#ioe-violympic-student, .competition-review) .competition-question :is(label, input, select, button) { font-size: inherit; }
+:is(#ioe-violympic-student, .competition-review) .competition-prompt {
+  font-size: calc(1em + 0.125rem); font-weight: 800; line-height: 1.5;
+  padding: 18px; margin: 14px 0; border-radius: 20px; background: linear-gradient(#f8fcff,#edf7ff);
+}
+@media (max-width: 700px) {
+  :is(#ioe-violympic-student, .competition-review) :is(.competition-question, .competition-feedback) { font-size: 1.0625rem; }
+}
 .competition-media { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-width: 0; }
 .competition-media img { max-width: min(100%,500px); max-height: 380px; object-fit: contain; }
 .competition-media audio { max-width: 100%; }
 .competition-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; margin: 12px 0; }
+.competition-question { container-type: inline-size; }
+.competition-options[data-choice-count] { grid-auto-rows: 1fr; }
+.competition-options[data-choice-count] > div { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.competition-options[data-choice-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container (max-width: 759px) {
+  .competition-options[data-choice-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 439px) {
+  .competition-options[data-choice-count="4"] { grid-template-columns: minmax(0, 1fr); }
+}
+/* Separate audio controls from the shared height of the answer buttons. */
+@supports (grid-template-rows: subgrid) {
+  .competition-options[data-choice-count]:has(audio) { grid-auto-rows: 1fr auto; }
+  .competition-options[data-choice-count]:has(audio) > div { grid-row: span 2; grid-template-rows: subgrid; }
+}
 .competition-root button.competition-option { display: block; width: 100%; text-align: left; white-space: pre-wrap; padding: 14px; }
 .competition-option .competition-media img { width: 100%; max-height: 240px; }
 .competition-answer { margin: 12px 0; }
@@ -114,7 +143,19 @@
 :is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) button.competition-danger { color: #9f1239 !important; background: #fff1f2 !important; border-color: #fda4af !important; }
 :is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) :is(button,input,select,textarea):disabled { color: #334155 !important; background: #e2e8f0 !important; border-color: #94a3b8 !important; opacity: 1 !important; }
 :is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) button[aria-pressed="true"]:disabled { color: #fff !important; background: #1d4ed8 !important; }
-:is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) button[data-correct="true"] { border: 3px solid #15803d !important; }
+/* Keep review colors above the student theme's disabled and pressed button rules. */
+:is(#root, #app-root, body) :is(#ioe-violympic-student, #ioe-violympic-admin, .competition-review) .competition-review-row.is-incorrect button.competition-option:disabled[aria-pressed="true"]:not([data-correct="true"]) {
+  color: #991b1b !important;
+  background: #fee2e2 !important;
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 2px #fecaca !important;
+}
+:is(#root, #app-root, body) :is(#ioe-violympic-student, #ioe-violympic-admin, .competition-review) .competition-review-row button.competition-option:disabled[data-correct="true"] {
+  color: #166534 !important;
+  background: #dcfce7 !important;
+  border: 2px solid #15803d !important;
+  box-shadow: 0 2px #bbf7d0 !important;
+}
 :is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) :is(input,select,textarea):not(:disabled) { color: #172554 !important; background: #fff !important; opacity: 1 !important; }
 :is(#admin-dashboard-container #ioe-violympic-admin, #ioe-violympic-student, #home-ioe-violympic-entry, .competition-review) :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #2563eb !important; outline-offset: 3px !important; }
 .competition-root .competition-error { color: #9f1239 !important; }
@@ -156,3 +197,14 @@
 .competition-preview-header button { flex-shrink:0; }
 .competition-preview-content { padding:16px;min-width:0; }
 @media(max-width:600px) { .competition-preview-header { align-items:flex-start;flex-wrap:wrap;padding:12px; } .competition-preview-content { padding:12px; } }
+
+#ioe-violympic-admin fieldset.competition-card { min-inline-size: 0; }
+#ioe-violympic-admin .ioe-settings .competition-toolbar > label:first-child { flex: 1 1 220px; }
+#ioe-violympic-admin .ioe-settings .ioe-flags label { display: flex; align-items: center; flex: 0 1 auto; gap: 8px; cursor: pointer; }
+#ioe-violympic-admin .ioe-settings input[type="number"] { width: 8rem; }
+#ioe-violympic-student .competition-mistake-previews { list-style: decimal; max-height: 26rem; overflow: auto; padding-inline: 32px 8px; }
+
+@media (max-width: 540px) {
+  #ioe-violympic-admin .competition-editor-option { grid-template-columns: 24px minmax(0, 1fr); }
+  #ioe-violympic-admin .competition-editor-option > button { grid-column: 2; justify-self: start; }
+}

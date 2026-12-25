@@ -13,6 +13,7 @@ import { closeSQLiteStorage, initializeSQLiteStorage, SQLiteFirestore, sqliteImm
 import { importQuestions, normalizeQuestion, parseScope, parseQuestionFilters, buildImportPrompt } from '../../shared/competition/import';
 import { SUBJECT_LABELS, levelsFor, playable, type Scope, type Question, type AttemptSession, type Paper, type OverviewReport, type ResultsPage } from '../../shared/competition/types';
 import type { AssessmentUserAnswer } from '../../shared/competition/answer';
+import { readIoePaper, sampleIoeQuestions, saveIoePaper } from './ioePapers';
 import { blueprint, selectQuestions } from './selection';
 import { graderRegistry } from './graderRegistry';
 import { archiveQuestions, bankScope, createPaper, getBankTopic, inventory, overview, listBankTopics, listPapers, listResults, listBank, saveQuestions, updateQuestion } from './repository';
@@ -87,7 +88,7 @@ test('authoring prompt requests source-aware teaching steps for each subject wit
     assert.ok(prompt.includes('options:[{"text":""},{"text":""},{"text":""},{"text":""}]'));
     assert.doesNotMatch(prompt, /difficulty \(1–5 theo lớp\)/);
   }
-  assert.match(buildImportPrompt({ ...mathScope, subject: 'english' }), /thêm domain.*difficulty/i);
+  assert.doesNotMatch(buildImportPrompt({ ...mathScope, subject: 'english' }), /domain|difficulty/);
 });
 
 test('selected subject prompts isolate language, answer formats and metadata while retaining source and teaching safeguards', () => {
@@ -123,7 +124,7 @@ test('selected subject prompts isolate language, answer formats and metadata whi
   assert.match(prompts.vietnamese, /dấu tiếng Việt/);
   assert.match(prompts.vietnamese, /chi tiết làm bằng chứng.*nghĩa từ/);
   assert.doesNotMatch(prompts.vietnamese, /tiếng Anh|bài nghe/i);
-  assert.match(prompts.english, /domain \(vocabulary\/grammar\/reading\/listening\).*difficulty \(1–5 theo lớp\)/);
+  assert.doesNotMatch(prompts.english, /domain|difficulty/);
   assert.match(prompts.english, /dấu hiệu ngữ pháp/);
   assert.match(prompts.english, /Không bịa nội dung bài nghe/);
   assert.match(prompts.english, /explanation bằng tiếng Việt/);
@@ -242,18 +243,18 @@ test('English Math shares Math import/blueprint/grading while retaining English 
   assert.equal(selectQuestions([...rows, ...rows.map(q => ({ ...q, subject: 'math' as const }))], blueprint(scope)).questions.length, 30);
   assert.throws(() => selectQuestions(rows.slice(0, 29), blueprint(scope)), /còn thiếu 1/);
 });
-test('IOE blueprint honors joint quotas when possible and relaxes without reducing total; math ignores quotas', () => {
-  const scope: Scope = { subject: 'english', grade: 1, level: 'school' }, b = blueprint(scope);
-  assert.equal(b.total, 100); assert.equal(blueprint({ ...scope, grade: 3 }).total, 200);
-  const qs: Question[] = [];
-  Object.keys(b.domains).forEach(domain => Object.keys(b.difficulties).forEach(difficulty => {
-    for (let i = 0; i < 100; i++) qs.push({ ...normalizeQuestion({ prompt: `${domain}/${difficulty}/${i}`, options: ['a', 'b'], answer: 'A', domain, difficulty: Number(difficulty) }, scope), id: `${domain}-${difficulty}-${i}` });
-  }));
-  const exact = selectQuestions(qs, b); assert.equal(exact.questions.length, 100); assert.equal(exact.relaxed, false);
-  Object.entries(b.domains).forEach(([d, n]) => assert.equal(exact.questions.filter(q => q.domain === d).length, n));
-  Object.entries(b.difficulties).forEach(([d, n]) => assert.equal(exact.questions.filter(q => q.difficulty === Number(d)).length, n));
-  const flexible = selectQuestions(qs.filter(q => q.domain === 'vocabulary' && q.difficulty === 1), b);
-  assert.equal(flexible.questions.length, 100); assert.equal(flexible.relaxed, true);
+test('IOE selects distinct random questions without quotas and keeps the standard length', () => {
+  for (const grade of [1, 2, 3, 9]) {
+    const scope: Scope = { subject: 'english', grade, level: 'school' }, b = blueprint(scope);
+    const total = grade <= 2 ? 100 : 200;
+    assert.equal(b.total, total); assert.equal(b.durationMinutes, 30);
+    assert.deepEqual(b.domains, {}); assert.deepEqual(b.difficulties, {});
+    const rows = Array.from({ length: total }, (_, i) => normalizeQuestion({ prompt: 'Item ' + i, answer: 'hello', domain: 'reading', difficulty: 5 }, scope));
+    const result = selectQuestions([...rows, rows[0]], b);
+    assert.equal(result.questions.length, total); assert.equal(result.relaxed, false);
+    assert.equal(new Set(result.questions.map(q => q.prompt)).size, total);
+    assert.throws(() => selectQuestions([...rows.slice(1), rows[1]], b), /còn thiếu 1/);
+  }
   const thirty = Array.from({ length: 30 }, (_, i) => ({ ...normalizeQuestion(fixture(i), mathScope), id: String(i) }));
   assert.equal(selectQuestions(thirty, blueprint(mathScope)).questions.length, 30);
   assert.throws(() => selectQuestions([...thirty.slice(0, 29), thirty[0]], blueprint(mathScope)), /còn thiếu 1/);
@@ -405,6 +406,19 @@ test('actual HTTP module protects staff/private routes and supports larger JSON 
     const payload = Array.from({ length: 10 }, (_, i) => ({ ...fixture(i + 80), passage: 'x'.repeat(16000) }));
     const saved = await call('/admin/questions', staff.id, 'POST', { ...mathScope, requestId: 'http-large-json-fixture', questions: payload, ownerId: other.id });
     assert.equal(saved.status, 201, await saved.text());
+    const ioe = { subject: 'english', grade: 7, level: 'province', title: 'IOE lớp 7', durationMinutes: 12,
+      visibility: 'assignment', status: 'published', questions: [{ prompt: 'My name ___ Lan.', answer: 'is' }], requestId: crypto.randomUUID() };
+    assert.equal((await call('/admin/ioe-papers', actor.id, 'POST', ioe)).status, 403);
+    assert.equal((await call('/admin/ioe-papers', staff.id, 'POST', { ...ioe, subject: 'math' })).status, 400);
+    const privateIoe = await (await call('/admin/ioe-papers', staff.id, 'POST', ioe)).json();
+    assert.equal(privateIoe.paper.total, 1);
+    assert.equal((await call('/papers/' + privateIoe.paper.id, actor.id)).status, 404);
+    assert.equal((await call('/admin/ioe-papers/' + privateIoe.paper.id, actor.id)).status, 403);
+    assert.ok(!(await (await call('/ioe-papers')).json()).some((p: Paper) => p.id === privateIoe.paper.id));
+    const publicIoe = await (await call('/admin/ioe-papers', staff.id, 'POST', { ...ioe, id: privateIoe.paper.id, versionId: privateIoe.paper.versionId, visibility: 'public', requestId: crypto.randomUUID() })).json();
+    const publicInfo = (await (await call('/ioe-papers')).json()).find((p: Paper) => p.id === publicIoe.paper.id);
+    assert.equal(publicInfo.durationMinutes, 12);
+    assert.doesNotMatch(JSON.stringify(publicInfo), /questions|answerSpec|ownerId|versionId/);
     const privateResponse = await call('/admin/papers', staff.id, 'POST', { ...mathScope, title: 'Private fixture', visibility: 'assignment' });
     // Only ten unique new questions after the previous test archived the original bank.
     assert.equal(privateResponse.status, 409);
@@ -514,10 +528,10 @@ test('wrong practice keeps frozen snapshots, excludes unanswered, clears mastere
   assert.equal((await getPracticeReport(stranger.ownerKey)).pendingCount, 0);
   await assert.rejects(engine.prepare(stranger, 'Other', paperId, 'practice-other-run'), /Không còn câu sai/);
   await archiveQuestions(staff, saved.ids);
-  const info = await getMistakeTopic(student.ownerKey, scope); assert.equal(info.available, 13); assert.equal(info.total, 10);
+  const info = await getMistakeTopic(student.ownerKey, scope); assert.equal(info.available, 13); assert.equal(info.total, 13); assert.equal(info.previews.length, 13);
   const [first, retry] = await Promise.all([engine.prepare(student, 'Student', paperId, 'practice-retry-run'), engine.prepare(student, 'Student', paperId, 'practice-retry-run')]);
   assert.equal(first.id, retry.id); assert.equal(first.ticket, retry.ticket); assert.deepEqual(first.questions, retry.questions);
-  assert.equal(first.source, 'mistakes'); assert.equal(first.questions.length, 10);
+  assert.equal(first.source, 'mistakes'); assert.equal(first.questions.length, 13);
   assert.ok(first.questions.every(q => q.media[0].url === '/audio/practice-fixture.mp3' && wrong[q.id]));
   assert.doesNotMatch(JSON.stringify(first), /answerSpec|correctOptionId|explanation/);
   await assert.rejects(engine.resume(stranger, first.id, first.ticket), /Không tìm thấy/);
@@ -669,4 +683,75 @@ test('teacher notes persist through bank edits but stay private in attempts, fro
   for (const payload of [legacyReview, history]) assert.doesNotMatch(JSON.stringify(payload), /teacherNote|PRIVATE_TEACHER|UPDATED_TEACHER|LEGACY_TEACHER|Cần giáo viên kiểm tra/);
   assert.equal((await sqliteQueryOne<{ data_json: string }>('SELECT data_json FROM competition_attempt_details WHERE attempt_id=?', [active.id]))!.data_json, originalDetail, 'Reading sanitizes responses without rewriting History.');
   await assert.rejects(getLearningHistoryDetail(secondActor, active.id), /Không tìm thấy/);
+});
+
+test('IOE paper lifecycle, isolation, duplicate-safe contribution, settings and frozen attempts', async () => {
+  const scope: Scope = { subject: 'english', grade: 6, level: 'national' };
+  const student = { ...actor, id: 'fixed-ioe', ownerKey: 'user:fixed-ioe' };
+  const engine = createCompetitionEngine('isolated-ioe-paper-test-secret');
+  const questions = [
+    { prompt: 'A ___ apple', options: ['red', 'reds'], answer: 'A', explanation: 'Hidden explanation' },
+    { prompt: 'My brother ___ Tom.', answer: 'is' },
+  ];
+  const input = { ...scope, title: 'Đề ngắn', status: 'draft', visibility: 'public', durationMinutes: 7, requestId: crypto.randomUUID(),
+    addToBank: true, shuffleQuestions: false, shuffleOptions: false, allowRetry: false, showExplanation: false, questions };
+  const draft = await saveIoePaper(staff, input);
+  assert.equal(draft.added, 0); assert.equal(draft.paper.contributeOnPublish, true);
+  assert.equal((await getBankTopic(scope)).available, 0);
+  assert.ok(!(await listPapers(undefined, true)).some(p => p.id === draft.paper.id));
+  await assert.rejects(engine.prepare(student, 'Minh', draft.paper.id, 'test-draft'), /Không tìm thấy/);
+  await assert.rejects(readIoePaper(other, draft.paper.id), /không có quyền/);
+  await assert.rejects(saveIoePaper(staff, { ...input, questions: [questions[0], questions[0]] }), /trùng câu/);
+  await assert.rejects(saveIoePaper(staff, { ...input, durationMinutes: 0 }), /Thời gian/);
+  await assert.rejects(saveIoePaper(staff, { ...input, questions: Array(201).fill(questions[0]) }), /200/);
+  await saveQuestions(other, scope, [{ ...questions[0], answer: 'B' }], 'ioe-bank-conflict');
+  const publish = { ...input, id: draft.paper.id, versionId: draft.paper.versionId, status: 'published', requestId: crypto.randomUUID() };
+  const result = await saveIoePaper(staff, publish);
+  assert.equal(result.added, 1); assert.equal(result.skipped, 1); assert.deepEqual(result.conflicts, [1]);
+  assert.deepEqual(await saveIoePaper(staff, publish), result);
+  await assert.rejects(saveIoePaper(staff, { ...publish, requestId: crypto.randomUUID() }), /thay đổi/);
+  assert.equal((await getBankTopic(scope)).available, 2);
+  assert.equal((await getBankTopic(scope)).ready, false);
+  assert.equal((await sampleIoeQuestions(staff, { ...scope, count: 1 }))[0].prompt, questions[1].prompt);
+  await assert.rejects(sampleIoeQuestions(staff, { ...scope, count: 1, omit: [questions[1]] }), /còn thiếu 1/);
+  await assert.rejects(sampleIoeQuestions(staff, { ...scope, count: 2 }), /còn thiếu 1/);
+  const run = await engine.prepare(student, 'Minh', result.paper.id, 'first-run');
+  assert.deepEqual(run.questions.map(q => q.prompt), questions.map(q => q.prompt));
+  assert.deepEqual(run.questions[0].options.map(o => o.text), questions[0].options);
+  assert.equal(run.durationMinutes, 7);
+  const active = await engine.activate(student, run.id, run.ticket);
+  assert.equal((await engine.prepare(student, 'Minh', result.paper.id, 'second-run')).id, run.id);
+  const next = await saveIoePaper(staff, { ...publish, versionId: result.paper.versionId, requestId: crypto.randomUUID(),
+    questions: [questions[1]], title: 'Phiên bản mới' });
+  assert.equal(next.added, 0); assert.equal(next.skipped, 1);
+  const completed = await engine.submit(student, active.id, active.ticket, active.revision, {
+    [run.questions[0].id]: { selectedOptionId: 'option-1' }, [run.questions[1].id]: { textAnswer: 'is' },
+  });
+  assert.equal(completed.result?.maxScore, 20); assert.equal(completed.result?.score, 100);
+  assert.equal((await engine.review(student, active.id, active.ticket)).rows[0].explanation, '');
+  assert.equal((await readIoePaper(staff, result.paper.id)).questions.length, 1);
+  await assert.rejects(engine.prepare(student, 'Minh', result.paper.id, 'third-run'), /hoàn thành/);
+  assert.equal((await getPracticeReport(student.ownerKey)).scores?.[result.paper.id], 100);
+});
+
+test('IOE shows exactly the next 50 missed questions and brings back hidden items after mastery', async () => {
+  const scope: Scope = { subject: 'english', grade: 9, level: 'district' };
+  const student = { ...actor, id: 'ioe-practice', ownerKey: 'user:ioe-practice' };
+  const engine = createCompetitionEngine('isolated-ioe-practice-test-secret');
+  const questions = Array.from({ length: 53 }, (_, i) => ({ prompt: 'Fill gap ' + i, answer: 'correct' }));
+  const { paper } = await saveIoePaper(staff, { ...scope, title: 'Đề luyện', status: 'published', visibility: 'public', durationMinutes: 10, questions, requestId: crypto.randomUUID() });
+  const first = await engine.prepare(student, 'Minh', paper.id, 'practice-paper');
+  const active = await engine.activate(student, first.id, first.ticket);
+  await engine.submit(student, first.id, first.ticket, active.revision,
+    Object.fromEntries(first.questions.slice(0, 52).map(q => [q.id, { textAnswer: 'wrong' }])));
+  const info = await getMistakeTopic(student.ownerKey, scope);
+  assert.equal(info.available, 52); assert.equal(info.total, 50); assert.equal(info.previews.length, 50);
+  const practice = await engine.prepare(student, 'Minh', info.id, 'practice-50');
+  assert.deepEqual(new Set(practice.questions.map(q => q.id)), new Set(info.previews.map(q => q.id)));
+  const started = await engine.activate(student, practice.id, practice.ticket);
+  await engine.submit(student, practice.id, practice.ticket, started.revision,
+    Object.fromEntries(practice.questions.map(q => [q.id, { textAnswer: 'correct' }])));
+  const rest = await getMistakeTopic(student.ownerKey, scope);
+  assert.equal(rest.total, 2); assert.equal(rest.previews.length, 2);
+  assert.ok(rest.previews.every(q => !practice.questions.some(prev => prev.id === q.id)));
 });

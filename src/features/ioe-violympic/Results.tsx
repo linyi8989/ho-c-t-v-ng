@@ -4,7 +4,7 @@ import { adminRequest } from './api';
 import CompetitionReview from './Review';
 
 const EMPTY_FILTERS = { subject: '', grade: '', level: '' };
-export default function CompetitionResults({ token }: { token: string }) {
+export default function CompetitionResults({ token, paper }: { token: string; paper?: { id: string; title: string } }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS), [applied, setApplied] = useState<ResultFilters>({}), [page, setPage] = useState(1);
   const [data, setData] = useState<ResultsPage | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   const [review, setReview] = useState<{ result: Result; rows: ReviewRow[] } | null>(null), [reviewLoading, setReviewLoading] = useState(false);
@@ -12,6 +12,7 @@ export default function CompetitionResults({ token }: { token: string }) {
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError(''); setReview(null);
     const query = new URLSearchParams({ page: String(page) });
+    if (paper) query.set('paperId', paper.id);
     if (applied.subject) query.set('subject', applied.subject);
     if (applied.grade !== undefined) query.set('grade', String(applied.grade));
     if (applied.level) query.set('level', applied.level);
@@ -20,7 +21,7 @@ export default function CompetitionResults({ token }: { token: string }) {
       .catch(e => { if (!controller.signal.aborted) { setData(null); setError(e.message); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [token, page, applied, revision]);
+  }, [token, page, applied, revision, paper?.id]);
   useEffect(() => { setReview(null); setReviewLoading(false); return () => reviewRequest.current?.abort(); }, [token]);
   const busy = loading || reviewLoading;
   const applyFilters = () => {
@@ -35,7 +36,7 @@ export default function CompetitionResults({ token }: { token: string }) {
     finally { if (!controller.signal.aborted) setReviewLoading(false); }
   };
   return <div data-competition-results>
-    <h2>Kết quả IOE/Violympic</h2><p>Mặc định hiển thị tất cả bài đã hoàn thành trong phạm vi quản lý của bạn. Chọn điều kiện rồi bấm Lọc kết quả khi cần.</p>
+    <h2>{paper ? 'Kết quả · ' + paper.title : 'Kết quả IOE/Violympic'}</h2>{!paper && <p>Mặc định hiển thị tất cả bài đã hoàn thành trong phạm vi quản lý của bạn. Chọn điều kiện rồi bấm Lọc kết quả khi cần.</p>}
     <form className="competition-toolbar" aria-label="Bộ lọc kết quả" onSubmit={e => { e.preventDefault(); applyFilters(); }}>
       <label>Môn<select value={filters.subject} disabled={busy} onChange={e => setFilters(old => ({ ...old, subject: e.target.value }))}><option value="">Tất cả môn</option>{Object.entries(SUBJECT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <label>Lớp<select value={filters.grade} disabled={busy} onChange={e => setFilters(old => ({ ...old, grade: e.target.value }))}><option value="">Tất cả lớp</option>{Array.from({ length: 9 }, (_, i) => <option key={i + 1} value={i + 1}>Lớp {i + 1}</option>)}</select></label>

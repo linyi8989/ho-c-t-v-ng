@@ -30,10 +30,11 @@ export default function CompetitionOverview({ token }: { token: string }) {
           <thead><tr><th scope="col">Lớp</th>{INVENTORY_LEVELS.map(level => <th scope="col" key={level} aria-label={LEVEL_LABELS[level]} title={LEVEL_LABELS[level]}>{compactLevelLabels[level]}</th>)}</tr></thead>
           <tbody>{Array.from({ length: 9 }, (_, i) => i + 1).map(grade => <tr key={grade}><th scope="row">Lớp {grade}</th>{INVENTORY_LEVELS.map(level => {
             const cell = report?.inventory.find(row => row.subject === subject && row.grade === grade && row.level === level);
-            return <td key={level} data-inventory-cell={`${subject}:${grade}:${level}`} aria-label={loading || !report ? 'Chưa có số liệu' : `${cell?.count || 0} câu hỏi`}>{count(cell?.count)}</td>;
+            const value = subject === 'english' ? cell?.unique_count : cell?.count;
+            return <td key={level} data-inventory-cell={`${subject}:${grade}:${level}`} aria-label={loading || !report ? 'Chưa có số liệu' : `${value || 0} câu hỏi`}>{count(value)}</td>;
           })}</tr>)}</tbody>
         </table></div>
-        {subject === 'english' && <p className="competition-inventory-summary">Luyện tập: {count(report?.inventory.filter(row => row.subject === subject && row.level === 'practice').reduce((sum, row) => sum + row.count, 0))} câu (đã tính trong tổng).</p>}
+        {subject === 'english' && <p className="competition-inventory-summary">Các ô IOE tính theo số câu không trùng trong phạm vi quản lý. Tổng đã lưu ở cấp Luyện tập: {count(report?.inventory.filter(row => row.subject === subject && row.level === 'practice').reduce((sum, row) => sum + row.count, 0))} câu (đã tính trong tổng).</p>}
       </article>)}
     </div>
     <p>Số câu đang có trong ngân hàng; dấu — nghĩa là chưa có dữ liệu. Người chơi được tính một lần theo danh tính học sinh; lượt làm bài tính từ khi bắt đầu.</p>

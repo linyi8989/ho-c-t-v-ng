@@ -31,11 +31,10 @@ export default function QuestionView({ question: q, number, answer = {}, onChang
     {q.passage && <div className="competition-passage">{q.passage}</div>}
     <p className="competition-prompt">{q.prompt.replace(/^\s*(?:Câu(?:\s+hỏi)?|Question)\s*\d+\s*[:.)-]?\s*/iu, '')}</p>
     <MediaView items={q.media} />
-    {q.interaction === 'choice' ? <div className="competition-options" role="group" aria-label={`Phương án câu ${number}`}>
+    {q.interaction === 'choice' ? <div className="competition-options" data-choice-count={q.options.length} role="group" aria-label={`Phương án câu ${number}`}>
       {q.options.map(o => <div key={o.id}><button type="button" className="competition-option" disabled={disabled} data-correct={correctOptionId === o.id || undefined} aria-pressed={answer.selectedOptionId === o.id} onClick={() => onChange?.({ selectedOptionId: o.id })}
         onKeyDown={e => advanceOnEnter(e, answer.selectedOptionId === o.id)}>
         <span><strong>{o.label}.</strong> {o.text}</span><MediaView items={o.media.filter(m => m.kind === 'image')} />
-        {correctOptionId === o.id && <strong>✓ Đáp án đúng</strong>}
       </button><MediaView items={o.media.filter(m => m.kind === 'audio')} /></div>)}
     </div> : q.interaction === 'ordering' ? <div>
       <p>Chọn các thẻ theo thứ tự. Chọn thẻ đã dùng để gỡ.</p>

@@ -154,7 +154,7 @@ const MATH_ANSWER_GUIDANCE = 'Với trả lời ngắn dạng phân số/thập 
 const MATH_TEACHING_GUIDANCE = 'Giúp trẻ nhận ra dữ kiện và điều cần tìm, nói rõ vì sao chọn phép tính/cách suy luận, rồi tính và kiểm tra kết quả/đơn vị. Với biểu đồ, đọc chú giải và giá trị mỗi biểu tượng trong lời giải. Khi chuyển để hai nhóm bằng nhau, giải thích nhóm này giảm và nhóm kia tăng trước khi dùng nửa hiệu. Dùng tính nhẩm, sơ đồ hoặc loại trừ khi giúp giải nhanh và vừa sức; không ép mọi câu theo một công thức.';
 
 // Only the selected subject's instructions are emitted; the shared rules cover source fidelity and JSON.
-const IMPORT_SUBJECT_PROMPTS: Record<Scope['subject'], { language: string; answers?: string; metadata?: string; teaching: string }> = {
+const IMPORT_SUBJECT_PROMPTS: Record<Scope['subject'], { language: string; answers?: string; teaching: string }> = {
   math: {
     language: 'Giữ nguyên chữ, ký hiệu và đơn vị của đề Toán. Viết explanation bằng tiếng Việt rõ ràng.',
     answers: MATH_ANSWER_GUIDANCE,
@@ -171,7 +171,6 @@ const IMPORT_SUBJECT_PROMPTS: Record<Scope['subject'], { language: string; answe
   },
   english: {
     language: 'Giữ nguyên nội dung tiếng Anh của câu hỏi, đoạn văn, phương án và đáp án. Viết explanation bằng tiếng Việt dễ hiểu; chỉ chú giải nghĩa từ/cấu trúc khi cần.',
-    metadata: 'Thêm domain (vocabulary/grammar/reading/listening) và difficulty (1–5 theo lớp) vì bộ chọn câu của môn này dùng hai tiêu chí đó.',
     teaching: 'Giải thích nghĩa từ, dấu hiệu ngữ pháp hoặc chi tiết làm bằng chứng đọc/nghe giúp chọn hay viết đáp án. Không bịa nội dung bài nghe hoặc đoạn văn chưa có trong nguồn; nếu thiếu thì ghi rõ phần cần giáo viên cung cấp trong teacherNote.',
   },
 };
@@ -185,7 +184,6 @@ export function buildImportPrompt(scope: Scope): string {
     'Chỉ trả một JSON {"questions":[...]}. Mỗi câu gồm title (yêu cầu/tiêu đề nguồn), sourceNumber (số câu nguồn), prompt (nguyên văn câu hỏi), options, answer, explanation (hướng dẫn giải cho học sinh), teacherNote (ghi chú riêng cho giáo viên; không có thì ""). passage chỉ thêm khi nguồn có đoạn văn bằng chữ dùng chung cho nhiều câu, chép nguyên văn; nếu không có thì bỏ hoặc để "". Chỉ dùng các trường được yêu cầu trong prompt này.',
     'Trắc nghiệm một đáp án: options là mảng chuỗi, giữ đủ phương án chữ theo thứ tự nguồn, không ép 4; answer là nhãn A/B/... đúng. Trả lời ngắn: options:[], answer là đáp án nguồn. Không thêm questionType.',
     ...(subjectPrompt.answers ? [subjectPrompt.answers] : []),
-    ...(subjectPrompt.metadata ? [subjectPrompt.metadata] : []),
     'HÌNH ẢNH: giáo viên tự tải ảnh vào câu hỏi/phương án. Không diễn giải hình hoặc biểu đồ thành dữ kiện trong prompt/passage; không dịch hình thành text hoặc emoji/icon. Phương án chỉ có hình giữ chỗ bằng {"text":""}; có chữ và hình thì chỉ chép chữ gốc. Ví dụ options:[{"text":""},{"text":""},{"text":""},{"text":""}], answer giữ nhãn nguồn. Không bỏ phương án hình hay đổi dạng câu; giáo viên gắn ảnh trước khi lưu. Chỉ đọc hình để viết explanation; nhận xét từ hình chỉ nằm trong lời giải.',
     'explanation phải dạy trẻ tư duy và cách làm, không chỉ chép đáp án:',
     '1. Nguồn có hướng dẫn đầy đủ: kiểm tra, giữ cách làm đúng và viết rõ từng bước; bổ sung lý do hoặc bước còn thiếu.',

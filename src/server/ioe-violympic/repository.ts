@@ -35,7 +35,7 @@ export async function validateMediaOwnership(actor: Staff, questions: Question[]
   }
 }
 function scopeWhere(scope: Scope) { return [scope.subject, scope.grade, scope.level]; }
-function bankPool(db: SQLiteSynchronousGateway, actor: Staff | undefined, scope: Scope): Question[] {
+export function bankPool(db: SQLiteSynchronousGateway, actor: Staff | undefined, scope: Scope): Question[] {
   const params: unknown[] = scopeWhere(scope);
   const owned = actor && actor.role !== 'super_admin';
   if (owned) params.push(actor.id);
@@ -93,6 +93,13 @@ export async function listBank(actor: Staff, filters: QuestionFilters, search: s
   ]);
   return { items: rows.map(row => decode<Question>(row)), total: count?.total || 0, page, pageSize: 30 };
 }
+export function insertBankQuestion(db: SQLiteSynchronousGateway, actor: Staff, q: Question, now: string) {
+  const id = crypto.randomUUID(), question: Question = { ...q, id, ownerId: actor.id, revision: 1 };
+  db.run('INSERT INTO competition_questions(id,owner_id,subject,grade,level,revision,fingerprint,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?,?)', [id, actor.id, q.subject, q.grade, q.level, 1, fingerprint(q), now, now, JSON.stringify(question)]);
+  db.run('INSERT INTO competition_question_versions(id,question_id,revision,created_at,data_json) VALUES (?,?,?,?,?)', [`${id}:1`, id, 1, now, JSON.stringify(question)]);
+  registerMedia(db, `${id}:1`, 'question-version', [question], now);
+  return id;
+}
 export async function saveQuestions(actor: Staff, scope: Scope, rows: unknown[], requestId: string) {
   if (!Array.isArray(rows) || rows.length < 1 || rows.length > 50) throw new CompetitionError(400, 'INVALID_BATCH', 'Mỗi lượt lưu từ 1 đến 50 câu.');
   const normalized = rows.map((q, i) => { try { return normalizeQuestion(q, scope); } catch (error) { throw new CompetitionError(422, 'INVALID_BATCH', `Câu ${i + 1}: ${error instanceof Error ? error.message : 'không hợp lệ'}`); } });
@@ -106,12 +113,7 @@ export async function saveQuestions(actor: Staff, scope: Scope, rows: unknown[],
       return decode<{ ids: string[]; count: number }>(existing);
     }
     const now = new Date().toISOString(), ids: string[] = [];
-    for (const q of normalized) {
-      const id = crypto.randomUUID(), question: Question = { ...q, id, ownerId: actor.id, revision: 1 };
-      db.run('INSERT INTO competition_questions(id,owner_id,subject,grade,level,revision,fingerprint,created_at,updated_at,data_json) VALUES (?,?,?,?,?,?,?,?,?,?)', [id, actor.id, scope.subject, scope.grade, scope.level, 1, fingerprint(q), now, now, JSON.stringify(question)]);
-      db.run('INSERT INTO competition_question_versions(id,question_id,revision,created_at,data_json) VALUES (?,?,?,?,?)', [`${id}:1`, id, 1, now, JSON.stringify(question)]);
-      registerMedia(db, `${id}:1`, 'question-version', [question], now); ids.push(id);
-    }
+    for (const q of normalized) ids.push(insertBankQuestion(db, actor, q, now));
     const result = { ids, count: ids.length };
     db.run('INSERT INTO competition_imports(id,owner_id,payload_hash,created_at,data_json) VALUES (?,?,?,?,?)', [importId, actor.id, hash, now, JSON.stringify(result)]);
     return result;
@@ -158,9 +160,9 @@ export async function getPaper(id: string) {
   const row = await queryOne<{ data_json: string }>('SELECT data_json FROM competition_papers WHERE id=?', [id]);
   return row ? decode<Paper>(row) : undefined;
 }
-export async function listPapers(actor?: Staff) {
+export async function listPapers(actor?: Staff, ioeOnly = false) {
   const where = actor ? actor.role === 'super_admin' ? 'status<>\'archived\'' : 'status<>\'archived\' AND owner_id=?' : "status='published' AND visibility='public'";
-  return (await queryAll<{ data_json: string }>(`SELECT data_json FROM competition_papers WHERE ${where} AND COALESCE(json_extract(data_json,'$.source'),'') NOT IN ('bank','mistakes') ORDER BY created_at DESC LIMIT 200`, actor && actor.role !== 'super_admin' ? [actor.id] : [])).map(row => decode<Paper>(row));
+  return (await queryAll<{ data_json: string }>(`SELECT data_json FROM competition_papers WHERE ${where} ${ioeOnly ? "AND subject='english'" : ''} AND COALESCE(json_extract(data_json,'$.source'),'') NOT IN ('bank','mistakes') ORDER BY ${ioeOnly ? 'updated_at DESC' : 'created_at DESC LIMIT 200'}`, actor && actor.role !== 'super_admin' ? [actor.id] : [])).map(row => decode<Paper>(row));
 }
 function inventoryRows(db: SQLiteSynchronousGateway, actor: Staff) {
     const owner = actor.role === 'super_admin' ? '' : 'AND owner_id=?', params = owner ? [actor.id] : [];
@@ -202,7 +204,8 @@ export async function listResults(actor: Staff, filters: ResultFilters, page = 1
     return { items, total, page, pageSize };
   });
 }
-export function shuffledSnapshot(questions: Question[]) {
+export function shuffledSnapshot(questions: Question[], settings: Pick<Paper, 'shuffleQuestions' | 'shuffleOptions'> = {}) {
   const relabel = (options: Question['options']) => shuffle(options).map((o, i) => ({ ...o, label: String.fromCharCode(65 + i) }));
-  return shuffle(questions).map(q => ({ ...q, options: relabel(q.options), ...(q.pairs ? { pairs: { left: relabel(q.pairs.left), right: relabel(q.pairs.right) } } : {}) }));
+  const ordered = settings.shuffleQuestions === false ? questions : shuffle(questions);
+  return ordered.map(q => settings.shuffleOptions === false && q.interaction !== 'ordering' ? q : ({ ...q, options: relabel(q.options), ...(q.pairs ? { pairs: { left: relabel(q.pairs.left), right: relabel(q.pairs.right) } } : {}) }));
 }

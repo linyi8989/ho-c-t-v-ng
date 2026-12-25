@@ -3,8 +3,8 @@ import type { AssessmentUserAnswer } from '../../shared/competition/answer';
 import { LEVEL_LABELS, SUBJECT_LABELS, type PlayableQuestion } from '../../shared/competition/types';
 import QuestionView from './QuestionView';
 
-export default function QuestionPreview({ question, number, onClose }: {
-  question: PlayableQuestion; number: number; onClose: () => void;
+export default function QuestionPreview({ question, number, onClose, total, changeIndex }: {
+  question: PlayableQuestion; number: number; onClose: () => void; total?: number; changeIndex?: (index: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [answer, setAnswer] = useState<AssessmentUserAnswer>({});
@@ -39,6 +39,11 @@ export default function QuestionPreview({ question, number, onClose }: {
     </header>
     <div className="competition-preview-content">
       <p id="ioe-preview-description">Thử trả lời như học sinh. Câu trả lời xem thử không được lưu vào kết quả hoặc lịch sử.</p>
+      {total && changeIndex && <div className="competition-toolbar">
+        <button type="button" disabled={number === 1} onClick={() => { setAnswer({}); changeIndex(number - 2); }}>Câu trước</button>
+        <span>Câu {number}/{total}</span>
+        <button type="button" disabled={number === total} onClick={() => { setAnswer({}); changeIndex(number); }}>Câu tiếp</button>
+      </div>}
       <QuestionView question={question} number={number} answer={answer} onChange={setAnswer} />
       <button type="button" disabled={!answered} onClick={() => setAnswer({})}>Làm lại câu xem thử</button>
     </div>
